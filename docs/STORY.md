@@ -33,7 +33,7 @@ Second person, present. Dry, plain, short. The joke first, the hurt half a sente
 arrive: Underlow from the top of the wall stairs at dusk, roofs below the level of the sea behind you, one ferry's lights far out · letter: the four-word letter in your two hands by a bar lamp (no readable small text except "Customs house. / Before midnight.") ·
 halfpint: Nell in profile at the bar, half full glass, the clock behind her · grating: Wren's hand and half a face behind the bars at street level, rain, lamplight on wet stone · marrow: Marrow behind his neat desk, iron box with two drawers, an empty hook on the wall ·
 bond: the bond held up to a flame, two signatures plainly by one hand · handle: Odd in his hut holding the crank handle out to you, lamp, the sea loud behind him · drawers: the iron box from behind with the handle in it, both drawers sliding out ·
-kitchen: from the dark street, a lit customs house window: Nell in an apron and Corry the warder at a table, his head down · eel: the pit, a huge eel round a chain, lantern light · doors: Low Lane, every door open and lit, people stepping out, someone small whistling in the middle of the street with their back to us ·
+kitchen: from the dark street, a steamed, lit customs house window and nothing you can make out · eel: the pit, a huge eel round a chain, lantern light · doors: Low Lane, every door open and lit, people stepping out, someone small whistling in the middle of the street with their back to us ·
 digging: a chain of thirty people with shovels, chairs and lanterns clearing the wreck from the gate · gate: the sluice gate slamming down against a wall of black sea · wall: Nell on the harbour wall facing us, moon behind, mid-sentence · pails: Nell and Wren coming along the dock, Wren in an apron and cap too big, carrying dinner pails ·
 chain: the bonded hands on one chain by the gangway, fifth one looking hard at nothing · ticket: the blank back of a ferry ticket and a stub of pencil, two hands · sign: Marrow at a dock bollard with a paper, a pen and a lantern, holding the pen out to you
 Endings to add to `endings.js` style, as scenes: low (LOW WATER: morning, tide far out, the whole Lane at breakfast on chairs along the sea wall, two people walking off along it) · four (FOUR WORDS: two people on the dock at dawn on salt sacks, a ticket between them)
@@ -44,6 +44,8 @@ Endings to add to `endings.js` style, as scenes: low (LOW WATER: morning, tide f
 - Wren offers the pencil on every route where you are both free: on the ticket, or on the back of the letter.
 - Marrow's pen also tears up Nell's sale, so there is a reason to look at it when Wren is already out.
 - Nell isn't asked about old jobs. You tell her about Wren; she already knows, because she posted the letter: "I paid extra to get it there by Tuesday. When did you get it?" Hearing it's Corry on the door, she offers. "If you're there he'll have to be at work." Then you can lose your nerve and knock.
+- Your own name is on the bond too, under Wren's, as the witness.
+- Said too early, the confession is refused: "Not down a hole" at the grating, "Later" in the street. It has to be face to face, with nothing else to do.
 - The kitchen is never shown inside: a steamed, lit window and nothing you can make out.
 - Odd knows the call and has been blowing it all evening. He hasn't the teeth, and upstairs they can't hear him.
 - `f.coat` is set when you've told Wren about the coat and you're staying together: from then on Wren wears it, and you're in shirtsleeves.

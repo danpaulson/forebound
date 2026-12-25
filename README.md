@@ -1,13 +1,14 @@
 # The Last Ferry
 
-A text game for people and bots, set in the world of Forebound. You have one night in Underlow, and the last ferry leaves at midnight. Three people need something from you before then.
+A text game for people and bots, set in the world of Forebound. You have one night in Underlow, and the last ferry leaves at midnight. Three people need something from you before then, and one of them is somebody you left here four years ago.
 
 **Play:** <https://forebound.dan.gg>, on a phone or a computer. An adventure in the old King's Quest style: tap to walk, tap things and people, mind the clock. [Words only](https://forebound.dan.gg/text) works too.
 
 - **No dice.** The same choices always give the same night. If it goes wrong, you did that.
 - **Prices up front.** Every choice shows its cost in minutes before you make it. It doesn't show what else that time was for.
 - **Who you were matters.** Six races, six classes and six pasts change what you can do and how fast.
-- **Twelve endings.**
+- **Say what you like.** Pick from the list, or type something nobody offered you. Looking at things is free. "Don't" means don't.
+- **Fourteen endings.**
 
 ## Playing from a bot or a terminal
 
@@ -32,12 +33,15 @@ curl -d "sit with the woman" https://forebound.dan.gg/g/<key>
 
 | File | What |
 |---|---|
-| `src/game.js` | All the rules and all the words. Pure functions: `start`, `view`, `step`. |
+| `src/game.js` | All the rules and nearly all the words. Pure functions: `start`, `view`, `step`. |
+| `src/try.js` | Answers to things you might try that aren't on the list. All written by hand; no model is asked anything. |
+| `src/first.js` | The first telling, frozen, so that nights begun under it can still be finished. |
 | `src/worker.js` | The HTTP side: a Cloudflare Worker with one Durable Object per game. |
 | `public/game/` | The adventure: PixiJS (WebGL) for rooms, people, light, water and rain. It only shows and asks; the server has the rules. |
-| `public/art/` | All the art and sound, as code: no image or audio files. See `docs/ART.md`. |
+| `public/art/` | All the art and sound, as code: no image or audio files. `public/art/scenes/` holds the full pictures. See `docs/ART.md`. |
 | `public/text.html` | The words-only version, and the page for reading along. |
-| `test/` | Random play with all 216 characters: costs stay in the range shown, and every ending can be reached. |
+| `docs/STORY.md` | What's really going on. Spoilers from the first line. |
+| `test/` | Random play with all 216 characters, every ending reached, and the odd orders people do things in. |
 
 ```sh
 npm run dev      # http://localhost:3044
