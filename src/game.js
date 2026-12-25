@@ -1153,7 +1153,7 @@ const FINAL = [
   [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
   [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /^(?!.*\bmy\b).*\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
   [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
-  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(please |just |i )*(stay|(you|he) (should|could|can|must) stay|(ask|tell|beg) (him|the man( with the( small)? case)?),? (to |that he should |he should |you should )?(please )?stay( here)?|say (to him )?(stay|you should stay|he should stay))( please)?$/, "ask tell beg say him man stay he should could can must you here small case that to with"],
+  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(please |just )*(stay|(you|he) (should|could|can|must) stay|(i )?(ask|tell|beg) (him|the man( with the( small)? case)?),? (to |that he should |he should |you should )?(please )?stay( here)?|(i )?say (to him )?(stay|you should stay|he should stay))( please)?$/, "ask tell beg say him man stay he should could can must you here small case that to with"],
   [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],
   [/^Give Marrow the handle/, /\b(give|hand|sell|swap|trade)\b.*\bhandle\b/, "give hand sell swap trade marrow him odd crank handle for of wren bond nell deed house take"],
 ].map(([label, verb, words]) => [label, verb, new Set(`${FILL} ${words}`.split(" "))]);
@@ -1231,20 +1231,26 @@ const LEFT = `"Leave mine," says Wren, from the door. "They've lost me already. 
 const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 function pause(s, raw, low) {
+  low = low.replace(/\b(hrs?|h)\b|(?<=\d)(hours?|hrs?|h)\b/g, " hour").replace(/\b(mins?|m)\b|(?<=\d)(minutes?|mins?|m)\b/g, " minute").replace(/-/g, " ").replace(/ +/g, " ");
   const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
-  const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d))?`));
+  // Half understood is not understood: anything about time left over, and it asks, sooner than take the wrong amount of somebody's night.
+  const over = (x) => new RegExp(`\\d|\\b(${Object.keys(NUMBERS).filter((w) => !/^(an?|one)$/.test(w)).join("|")}|thirty|forty|fifty|half|quarter|past|before|after|hours?|minutes?)\\b`).test(x);
+  const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d)| (thirty|fifteen|forty five)\\b)?(?: ?pm\\b| o'clock\\b)?`));
   let min = 15;
   if (until) {
+    const rest = low.replace(until[0], " "); if (over(rest) || /^ to\b/.test(low.slice(until.index + until[0].length))) return "Until when? Say it like a clock: 11:30.";
     let h = until[2] === "midnight" ? 12 : num(until[2]); if (h > 12 && h < 24) h -= 12;
     if (h < 7 || h > 12) return "The ferry goes at midnight. Whatever you're waiting for, it'll have to be before that.";
-    min = (h - 7) * 60 + (until[4] ? Number(until[4]) : { "half past": 30, "quarter past": 15, "quarter to": -15 }[until[1]] || 0) - s.t;
+    min = (h - 7) * 60 + (until[4] ? Number(until[4]) : { thirty: 30, fifteen: 15, "forty five": 45 }[until[5]] || { "half past": 30, "quarter past": 15, "quarter to": -15 }[until[1]] || 0) - s.t;
   } else if (/\b(until|till|til)\b/.test(low)) return "Until when? Say a time, or how long.";
   else {
-    const hours = low.match(new RegExp(`\\b${n} ?(?:of )?(?:hours?|hrs?|h)\\b`)), mins = low.match(new RegExp(`\\b${n} ?(?:minutes?|mins?|m)\\b`));
-    const half = /\bhalf an? hour\b/.test(low) || /\bhours? and a half\b|\band a half hours?\b/.test(low) ? 30 : 0, whole = hours && !/\bhalf an? hour\b/.test(low) ? num(hours[1]) * 60 : /\band a half hours?\b/.test(low) ? num((low.match(new RegExp(`\\b${n} and a half`)) || [])[1] || 1) * 60 : 0;
-    // Half understood is not understood: ask, sooner than take the wrong amount of somebody's night.
-    if (!half && /\d/.test([hours, mins].reduce((x, m) => (m ? x.replace(m[0], " ") : x), low))) return "How long? Say it in minutes, or say a time.";
-    if (whole || half || mins) min = whole + half + (mins ? num(mins[1]) : 0);
+    let rest = low, sum = 0; const eat = (re, f) => { rest = rest.replace(re, (...m) => { sum += f(m); return " "; }); };
+    eat(/\b(a )?half (an? |of an )?hour\b/, () => 30); eat(/\b((a )?quarter of an|a quarter) hour\b/, () => 15);
+    eat(new RegExp(`\\b${n} and a half hours?\\b`), (m) => num(m[1]) * 60 + 30); eat(/\b(an?|one) hour and a half\b/, () => 90);
+    eat(new RegExp(`\\b${n} (?:of )?hours?\\b`), (m) => num(m[1]) * 60); eat(new RegExp(`\\b${n} minutes?\\b`), (m) => num(m[1]));
+    rest = rest.replace(/\b(a )?(few|couple of|couple) minutes?\b/, " ");
+    if (over(rest)) return "How long? Say it in minutes, or say a time.";
+    if (sum) min = sum;
   }
   if (!(min > 0)) return "That's been and gone.";
   min = Math.min(Math.max(5, Math.round(min / 5) * 5), Math.max(5, MIDNIGHT - s.t));
