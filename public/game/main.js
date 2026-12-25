@@ -1,7 +1,7 @@
 // The adventure: taps, words, and which picture goes with them. Every rule is the server's; this only shows and asks.
 import { World } from "./world.js";
 import { LOOKS, NAMES } from "./looks.js";
-import { HERO, PEOPLE } from "../art/people.js";
+import { HERO as drawHero, PEOPLE } from "../art/people.js";
 import { FACES, HEROFACE } from "../art/faces.js";
 import { title, logo } from "../art/title.js";
 import { map, places } from "../art/map.js";
@@ -10,6 +10,7 @@ import { Sound } from "../art/sound.js";
 import bar from "../art/rooms/bar.js"; import dock from "../art/rooms/dock.js"; import customs from "../art/rooms/customs.js"; import ropewalk from "../art/rooms/ropewalk.js";
 import lane from "../art/rooms/lane.js"; import wall from "../art/rooms/wall.js"; import office from "../art/rooms/office.js";
 
+const heroes = {}, HERO = (r, c) => (heroes[r + c] ||= drawHero(r, c)); // drawn once: the chip keeps every picture it is given
 const ROOMS = { bar, dock, customs, ropewalk, lane, wall, office };
 const PLACE = { bar: "The Half Measure", dock: "The ferry dock", customs: "The customs house", ropewalk: "The Ropewalk", lane: "Low Lane", wall: "The harbour wall", office: "Marrow's office" };
 const RACES = ["human", "dwarf", "gnome", "wood elf", "dark elf", "ogre"], CLASSES = ["warrior", "ranger", "shaman", "rogue", "wizard", "paladin"], PASTS = ["soldier", "gravedigger", "scribe", "burglar", "herder", "fiddler"];
@@ -85,7 +86,7 @@ function cast(from) {
   if (r.id === "customs") { if (f.free !== "force") put("warder", { pose: s.scene === "warder" ? "fight" : "supper" }); if (!f.free) put("wren", { pose: "grate", shadow: false }); }
   if (r.id === "ropewalk" && !f.beaten && !f.purse) for (const id of ["tall", "short"]) put(id, { pose: s.scene === "collectors" ? "fight" : "lean" });
   if (r.id === "lane") { if (f.lane !== "woken") { put("girl", { pose: "hat" }); } put("odd"); if (f.odd && !f.eel) put("eel", { pose: s.scene === "eel" ? "lunge" : "coil", shadow: false }); }
-  if (r.id === "office" && s.minute < 150) put("marrow", { pose: "desk", shadow: false });
+  if (r.id === "office" && s.scene !== "box") put("marrow", { pose: "desk", shadow: false });
   const at = from || r.start; hero = world.add("hero", HERO(s.who.race, s.who.cls), at.x, at.y, { flip: at.x > r.w * 0.6, pose: s.hurt ? "hurt" : "idle" }); world.focus = hero;
   if (f.free && !f.wrenAboard && !["office"].includes(r.id)) world.add("friend", PEOPLE.wren, Math.max(r.walk.x0, at.x - 26), Math.min(r.walk.y1, at.y + 2), { follow: "hero" });
   if (r.id === "wall") { const n = world.add("nell", PEOPLE.nell, at.x + 30, at.y, {}); n.flip = true; }
@@ -102,7 +103,7 @@ async function enter(id, from, quick) {
 
 // ---------- moving ----------
 const spotXY = (id) => { const s = world.room.spots?.[id]; return s && { x: s.x, y: s.y }; };
-async function walkTo(id) { const p = spotXY(id); if (p && hero) { await hero.walk(p.x, p.y); const b = world.room.spots[id].box; if (hero && Math.abs(b[0] + b[2] / 2 - hero.x) > 4) hero.flip = b[0] + b[2] / 2 < hero.x; } }
+async function walkTo(id) { const p = spotXY(id); if (!p || !hero) return true; { if (!(await hero.walk(p.x, p.y))) return false; const b = world.room.spots[id].box; if (hero && Math.abs(b[0] + b[2] / 2 - hero.x) > 4) hero.flip = b[0] + b[2] / 2 < hero.x; } return true; }
 
 world.onstep = () => sound.sfx("step");
 world.onhover = (id, x, y) => { const t = $("tip"), n = id && !busy && game && !game.ending && (NAMES[id]); t.className = n ? "on" : ""; if (n) { t.textContent = id === "nell" && !game.stage.f.nell ? "A woman with silver hair" : id === "wren" && game.stage.f.free ? "An empty cell" : n; t.style.left = Math.min(innerWidth - 180, x + 14) + "px"; t.style.top = y - 34 + "px"; } };
@@ -111,7 +112,7 @@ world.ontap = async (x, y) => {
   const s = game.stage; if (s.scene && s.scene !== "box") return;
   const id = world.spotAt(x, y), w = world.room.walk;
   if (!id) { quiet(); return hero.walk(Math.max(w.x0, Math.min(w.x1, x)), Math.max(w.y0, Math.min(w.y1, y))); }
-  const turn = game.turn; await walkTo(id); if (busy || game.turn !== turn) return;
+  const turn = game.turn; if (!(await walkTo(id)) || busy || game.turn !== turn) return;
   if (id === "exit") return openMap();
   const mine = s.options.filter((o) => o.spot === id), said = LOOKS[id] || LOOKS.empty, k = seen[id] || 0; seen[id] = k + 1; sound.sfx("pick");
   const kids = menu(mine, id === "nell" && !s.f.nell ? "A woman with silver hair" : NAMES[id], id === "wren" && s.f.free ? "The grating's open. Nobody's whistling." : said[Math.min(k, said.length - 1)]);
@@ -150,7 +151,7 @@ async function act(was, d, o) {
   if (/collectors|warder|eel/.test(F || "") && !/better of it/.test(o.label)) { await fight(F, d, w); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
   if (d.ending) return finale(w, d, o);
   const visit = o.spot === "marrow" && s.room === "ropewalk" && !/Break/.test(o.label) ? "office" : null;
-  if (visit) { sound.sfx("door"); await world.fade(1); world.set(office, lookOf({ room: "office" })); cast(); hud(); sound.music("office"); await world.fade(0); await walkTo("marrow"); await tell(text, "marrow"); await enter("ropewalk", spotXYin("ropewalk", "marrow")); return; }
+  if (visit) { sound.sfx("door"); await world.fade(1); world.set(office, lookOf({ room: "office", minute: w.minute })); cast(); hud(); sound.music("office"); await world.fade(0); await walkTo("marrow"); await tell(text, "marrow"); await enter("ropewalk", spotXYin("ropewalk", "marrow")); return; }
   if (/paper|deed|bond|Burn/i.test(o.label)) sound.sfx("paper"); if (/Dig/.test(o.label)) { hero.pose = "dig"; sound.sfx("dig"); await wait(1300); } if (/crank/i.test(o.label)) { world.actors.get("odd") && (world.actors.get("odd").pose = "crank"); sound.sfx("crank"); await wait(1300); }
   if (o.place) sound.sfx("door");
   const changed = s.room !== w.room || (s.scene === "gang" && w.scene !== "gang" && w.scene !== "words"), pre = changed && !o.place && s.scene !== "box" && s.scene !== "gang" && s.scene !== "nellwalk";
@@ -172,7 +173,7 @@ async function fight(F, d, w) {
 async function finale(w, d, o) {
   const key = Object.entries(ENDING).find(([, v]) => v === d.ending)[0], parts = d.text.split("\n\n"), first = ["gang", "words"].includes(w.scene) ? 1 : /last ferry\.|on one chain|made for seven/.test(parts[0]) || !parts.some((p) => /horn goes|last ferry pull away/.test(p)) ? 1 : parts.findIndex((p) => /horn goes|last ferry pull away/.test(p)) + 1;
   if (w.scene === "gang") { sound.sfx("horn"); if (/board|Get on/.test(o.label) || key === "taken") await walkTo("ferry"); if (world.boat) { if (/Get on/.test(o.label) || key === "taken") hero?.gone(); world.sail = 26; } }
-  else sound.sfx("horn");
+  else { if (d.stage.room !== w.room) await enter(d.stage.room); sound.sfx("horn"); if (world.boat) world.sail = 26; }
   await tell(parts.slice(0, first).join("\n\n")); await world.fade(1, 0.9); world.sail = 0; hero = null; document.body.classList.add("title"); world.picture(ending(key)); $("where").textContent = "After the ferry"; $("clock").textContent = "12:00"; sound.music("ending"); sound.ambience("sea"); sound.tension(0); await world.fade(0, 0.9);
   for (const p of parts.slice(first)) await tell(p, /^(Wren|They find|There isn't|The salt)/.test(p) ? "wren" : /^(Nell|You'd said eleven|The barman)/.test(p) ? "nell" : /Odd|Low Lane|handle/.test(p) ? "odd" : /girl with the cat/.test(p) ? "girl" : null);
   if (store.get("game") === url) store.set("game", null); const got = new Set((store.get("endings") || "").split(",").filter(Boolean)); got.add(key); store.set("endings", [...got].join(","));

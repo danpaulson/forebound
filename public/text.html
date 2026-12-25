@@ -101,17 +101,19 @@ async function play(url) {
     const watch = el("p", { className: "dim" }, "To let someone read along: ", el("a", { href: `/w/${id}`, textContent: `${location.host}/w/${id}` }));
     if (d.ending) { forget(url); menu.append(el("p", { className: "dim", textContent: "One of twelve endings." }), watch, el("button", { className: "go", textContent: "Start another night", onclick: () => (location.href = "/text") })); return; }
     d.choices.forEach((c, i) => menu.append(el("button", { textContent: c.replace(/^\d+\. /, ""), onclick: () => move(String(i + 1), d.turn) })));
+    if (d.stage?.scene === "words") { const i = el("input", { maxLength: 60, autocomplete: "off", placeholder: "four words" }), f = el("form", {}, i, el("button", { className: "go", textContent: "Write them" })); i.setAttribute("aria-label", "Four words"); f.style.marginTop = "12px"; f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) move(i.value.trim(), d.turn); }; menu.append(f); }
     menu.append(el("p", { className: "dim", style: "margin-top:20px", textContent: `Carrying: ${d.carrying.join(", ")}` }), watch);
   };
   const move = async (input, turn) => {
     menu.querySelectorAll("button").forEach((b) => (b.disabled = true));
     try {
       let d = await ask(`${url}?turn=${turn}`, { method: "POST", body: input });
+      if (d.error && d.text) { say(d.error); menu.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
       if (!d.text) { say(d.error); menu.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
       let story; [d, story] = await both(url, d); const sec = entry(story.log.at(-1));
       // Moves made elsewhere with the same address are shown too.
       log.replaceChildren(...story.log.slice(0, -1).map((e) => entry(e, true)), sec);
-      if (/^(You'd (win|lose)|It's about even|They're better)/m.test(d.text)) sec.append(...paras(d.text.split("\n\n").at(-1)));
+      if (/^(You'd (win|lose)|It's about even|They're better|\(Write four)/m.test(d.text)) sec.append(...paras(d.text.split("\n\n").at(-1)));
       $("note")?.remove(); show(d);
       sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
     } catch { say(OFF); menu.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
@@ -121,7 +123,7 @@ async function play(url) {
   if (!d.text) { main.replaceChildren(el("h1", { textContent: "No game here" }), el("p", {}, el("a", { href: "/text", textContent: "Start one" }))); forget(url); return; }
   [d, story] = await both(url, d);
   main.replaceChildren(log, menu); log.append(...story.log.map((e, i, a) => entry(e, i < a.length - 1)));
-  if (/^(You'd (win|lose)|It's about even|They're better)/m.test(d.text)) log.lastChild.append(...paras(d.text.split("\n\n").at(-1)));
+  if (/^(You'd (win|lose)|It's about even|They're better|\(Write four)/m.test(d.text)) log.lastChild.append(...paras(d.text.split("\n\n").at(-1)));
   show(d); if (d.turn) log.lastChild.scrollIntoView();
 }
 

@@ -93,3 +93,8 @@ test("four words on the back of the last ticket come back in the spring", () => 
   s = step(s, "I <b>kept</b> your coat").state; assert.ok(!s.f.words.includes("<")); s = by(s, /Stay/);
   assert.equal(s.over, "ticket"); assert.match(s.text, /Come and find me/); assert.match(s.text, /your coat/);
 });
+
+test("the early wait comes after everything a night from before it could already do", () => {
+  const list = choices(night(who("human", "rogue", "scribe"), { t: 250, at: "dock" })).map((c) => c.label);
+  assert.match(list.at(-1), /Wait here/); assert.match(list.at(-2), /^Go to/);
+});

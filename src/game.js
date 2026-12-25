@@ -174,6 +174,11 @@ const free = (s, how) => { s.f.free = how; s.f.wren = true; };
 // c(label, words, [least, most], fn): fn changes the state and returns [minutes, text].
 const c = (label, keys, range, fn) => ({ label, keys, range, fn });
 
+const WAIT = (s) => ["Wait here for the ferry to load", "wait ferry load stay", [0, 60], () => {
+  s.scene = "gang";
+  return [MIDNIGHT - s.t, gangText(s)];
+}];
+
 function here(s) {
   const f = s.f, out = [];
   const add = (...a) => out.push(c(...a));
@@ -240,10 +245,7 @@ Under that, smaller and older: HIGH WATER 12:20. LOW LANE RESIDENTS SEE SLUICEKE
           : "Salt is heavier than it looks and gets into everything you've ever cut. It comes to exactly one ticket."];
       });
     }
-    if (s.t >= 240) add("Wait here for the ferry to load", "wait ferry load stay", [0, 60], () => {
-      s.scene = "gang";
-      return [MIDNIGHT - s.t, gangText(s)];
-    });
+    if (s.t >= 270) add(...WAIT(s));
   }
 
   if (s.at === "customs" && !f.free) {
@@ -374,6 +376,8 @@ A girl of about six is sitting on the nearest step, putting a hat on a cat.`];
     s.at = p;
     return [m, null];
   });
+  // From eleven you can wait too. It comes last, so that numbers in nights begun before this was added still mean the same.
+  if (s.at === "dock" && s.t >= 240 && s.t < 270) add(...WAIT(s));
   return out;
 }
 

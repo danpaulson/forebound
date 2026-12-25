@@ -48,9 +48,9 @@ class Actor {
   }
   // Walks there and resolves when it has arrived.
   walk(x, y) {
-    this.done?.();
-    if (Math.hypot(x - this.x, y - this.y) < 1.5) return Promise.resolve();
-    this.path = { x, y }; return new Promise((r) => (this.done = () => { this.done = null; r(); }));
+    this.done?.(false);
+    if (Math.hypot(x - this.x, y - this.y) < 1.5) return Promise.resolve(true);
+    this.path = { x, y }; return new Promise((r) => (this.done = (there = true) => { this.done = null; r(there); }));
   }
   tick(dt) {
     this.t += dt;
@@ -68,7 +68,7 @@ class Actor {
     this.body.texture = tex(fr[i]); this.body.anchor.set(foot[0] / fr[i].w, foot[1] / fr[i].h);
     this.body.scale.set(this.flip ? -s : s, s); this.shadow.scale.set(s); this.view.position.set(Math.round(this.x), Math.round(this.y)); this.view.zIndex = this.z ?? this.y;
   }
-  gone() { this.done?.(); this.view.destroy({ children: true }); this.world.actors.delete(this.id); }
+  gone() { this.done?.(false); this.view.destroy({ children: true }); this.world.actors.delete(this.id); }
 }
 
 export class World {
@@ -155,7 +155,7 @@ export class World {
     if (this.sail && this.boat) { if (this.boat.away) { this.boat.texture = tex(this.boat.away); this.boat.away = null; } this.boat.x += this.sail * dt; this.boat.alpha = Math.max(0, this.boat.alpha - dt * 0.1); }
     if (this.para) { const w = this.para[0].texture.width, span = Math.max(0, w - this.vw), pan = CALM.matches ? 0.5 : 0.5 + Math.sin(this.time * 0.07) * 0.5; if (this.para[0].destroyed) this.para = null; else { this.scene.x = -Math.round(span / 2); this.para.forEach((s) => (s.x = Math.round((0.5 - pan) * span * s.k))); if (this.logo) { this.logo.x = Math.round(-this.scene.x + this.vw / 2); this.logo.y = 14; const k = Math.min(1, Math.max(1, Math.floor((this.vw * this.zoom) / 206)) / this.zoom); this.logo.scale.set(k); } } }
     else this.look();
-    if (this.rain.visible) { const n = CALM.matches ? 0 : 1; for (const d of this.drops) { d.y += d.v * dt * n; d.x -= d.v * 0.12 * dt * n; if (d.y > H) { d.y = -6; d.x = Math.random() * (this.room.w + 30); } d.p.x = Math.round(d.x); d.p.y = Math.round(d.y); } }
+    if (this.rain.visible && this.room) { const n = CALM.matches ? 0 : 1; for (const d of this.drops) { d.y += d.v * dt * n; d.x -= d.v * 0.12 * dt * n; if (d.y > H) { d.y = -6; d.x = Math.random() * (this.room.w + 30); } d.p.x = Math.round(d.x); d.p.y = Math.round(d.y); } }
     if (!CALM.matches) this.marks.children.forEach((m, i) => { if (m.at) m.y = Math.round(m.at.y + Math.sin(this.time * 3 + i) * 1.4); });
     if (this.fading) { const f = this.fading, s = dt / f.sec, v = this.veil; v.alpha += Math.sign(f.to - v.alpha) * s; if (Math.abs(f.to - v.alpha) <= s) { v.alpha = f.to; this.fading = null; f.r(); } }
   }

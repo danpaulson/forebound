@@ -116,7 +116,7 @@ function mixer(ctx, muted) {
   input.type = "lowpass";
   input.frequency.value = 4200;
   input.Q.value = -3;
-  master.gain.value = muted ? 0 : 1;
+  master.gain.value = muted ? 0 : 1.8;
   input.connect(master);
   const echo = ctx.createDelay(), wet = ctx.createGain();
   echo.delayTime.value = 0.215;
@@ -262,7 +262,7 @@ export class Sound {
   setMuted(value) {
     this.#muted = Boolean(value);
     if (this.#muted) this.#pendingEffect = null;
-    if (this.#ctx) this.#mix.master.gain.setTargetAtTime(this.#muted ? 0 : 1, this.#ctx.currentTime, 0.009);
+    if (this.#ctx) this.#mix.master.gain.setTargetAtTime(this.#muted ? 0 : 1.8, this.#ctx.currentTime, 0.009);
   }
 
   music(name) {
