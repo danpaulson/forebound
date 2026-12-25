@@ -155,6 +155,12 @@ test("the person in front of you knows you mean them", () => {
   assert.match(did({ at: "bar", f: {} }, "sit with the woman"), /^Sit down/);
 });
 
+test("the man looking the wrong way", () => {
+  let s = { ...start(H), at: "dock", t: 245 }; assert.ok(!choices({ ...s, t: 200 }).some((c) => /wrong way/.test(c.label)));
+  s = by(s, /wrong way/); const left = plan({ ...s, t: 290 }, /Wait here/); assert.match(left.text, /gets in the queue/);
+  s = step(s, "ask him to stay").state; assert.equal(s.tickets, 2); assert.equal(s.t, 250); assert.match(plan({ ...s, t: 290 }, /Wait here/, /^Stay/).text, /somebody's shopping/);
+});
+
 test("the last screen says how everybody got on", () => {
   let s = plan(H, ...KNOWING), f = stage(s).fates.map((x) => x.text).join(" "); assert.match(f, /walking home.*Dry\. You said it, and the coat/);
   s = step({ ...start(H), at: "dock", t: 300, scene: "gang" }, "stay").state; assert.match(stage(s).fates.map((x) => x.text).join(" "), /At the salt works/);

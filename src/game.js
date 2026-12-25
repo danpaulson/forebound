@@ -365,6 +365,27 @@ Under that, smaller and older: HIGH WATER 12:20. LOW LANE RESIDENTS SEE SLUICEKE
           : "Salt is heavier than it looks and gets into everything you've ever cut. It comes to exactly one ticket."];
       });
     }
+    // Larry's idea. Everybody else is watching the boat.
+    if (s.t >= 240 && s.t < 295 && !f.away) add("Say something to the man looking the wrong way", "man wrong way facing away back road stranger", [5, 5], () => {
+      f.away = 1;
+      return [5, `Everybody on the dock is watching the ferry. He's got his back to it. He has a small case and his best hat on, and he's looking up the road into town.
+
+"It's behind you," you tell him.
+
+"I know where it is," he says. He's quite polite about it. He doesn't turn round.
+
+There isn't anybody on the road.`];
+    });
+    if (s.t < 295 && f.away === 1) add("Ask him to stay", "ask stay man wrong way back road", [0, 0], () => {
+      f.away = 2; s.tickets++;
+      return [0, `He does look at you then. He's about sixty. He's been crying, but not recently.
+
+"It was going to be somebody else said that," he says.
+
+You say you're sorry.
+
+"No," he says. "No, it turns out it's just the words." He gets his ticket out, and looks round for somewhere to put it, and puts it in your hand. Then he picks up the case and goes back up the road, a bit faster than you'd have thought.`];
+    });
     if (s.t >= 270) add(...WAIT(s));
   }
 
@@ -654,6 +675,7 @@ function gangText(s) {
     : "Six bonded hands go aboard on a chain made for seven, and a man with a list starts counting again from the beginning. Wren is next to you with a collar turned up, looking at the ticket in your hand and being very careful not to say anything about it.");
   f.chain = true;
   lines.push("[[]]");
+  if (f.away === 1) lines.push("The man with the small case looks up the road for as long as it takes them to ring the bell. Then he turns round, and gets in the queue.");
   if (PEN(s)) lines.push(`Marrow is standing by the end bollard with a lantern and a sheet of paper. He has a pen. He doesn't call out or anything. He just holds it where you can see it.`);
   if (f.walked && !f.nellAway) lines.push(f.nellAboard ? `Nell has her fare in her hand. ${f.told ? `She gets as far as the plank and then comes back, which costs her something, with everyone watching. "Short one," she says to you. Then she goes up.` : `"You can turn around now," she says. "I'd like to get on by myself." So you turn around.`}` : `Nell puts her hand inside her coat, where the purse isn't. "Well," she says. She'd forgotten. ${f.free === "nell" ? "She'd got your Wren out of a locked building, and she'd forgotten she hadn't the fare." : "For the whole length of that wall she'd honestly forgotten."}`);
   else if (f.nell && !f.nellAway) lines.push("You look along the queue for silver hair. There isn't any.");
@@ -906,6 +928,9 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
   } else if (f.lanewalk) p.push("At twenty past twelve the sea comes into Low Lane. You'd stood in that street. You'd seen the washing out, and an old man swearing at a gate, and you hadn't asked.");
   else p.push(f.board || f.barman ? "At twenty past twelve there's the high water, the one you'd been told about. You hear in the morning which street it was." : "In the night you hear water, a lot of it, somewhere below you. You never went down to Low Lane, so you don't know what you're listening to.");
 
+  if (f.away === 2) p.push("You see the man with the small case again on the Saturday. He's carrying somebody's shopping. He lifts his hat, and she asks him who that was.");
+  else if (f.away === 1) p.push("There was a man on the dock who only wanted asking.");
+
   if (f.free === "oath" && f.wrenAboard && how === "board") p.push("At dawn there's a warder on the customs house steps with his hat in both hands, looking down an empty street. You gave him your oath. He'd made you say it three times.");
 
   // The two of you
@@ -983,7 +1008,7 @@ const SPOTS = [
   [/^Put the handle in the back|^Take Odd's handle/, "left"], [/song wrong|bond through/, "wren"], [/neat man/, "marrow"], [/Knock on/, "warder"], [/barman/, "barman"], [/loan of the handle/, "handle"], [/^Whistle|Wren do the call/, "doors"], [/at the wreck/, "wreck"], [/Odd his handle/, "gate"], [/Marrow's office/, "marrow"],
   [/^Pull the left/, "left"], [/^Pull the right/, "right"],
   [/Nell['’]s purse|two men in the alley/, "collectors"], [/Marrow/, "marrow"], [/barman/, "barman"], [/Nell|woman/, "nell"],
-  [/notice board/, "board"], [/second ticket/, "foreman"], [/Wait here/, "ferry"],
+  [/wrong way|him to stay/, "away"], [/notice board/, "board"], [/second ticket/, "foreman"], [/Wait here/, "ferry"],
   [/drain/, "drain"], [/roof/, "roof"], [/warder|release/, "warder"], [/Wren/, "wren"],
   [/old man|Tell Odd|Ask Odd/, "odd"], [/off its hook|on its hook/, "handle"], [/door to door/, "doors"], [/crank|spindle/, "gate"], [/wreck/, "wreck"],
 ];
@@ -1138,7 +1163,7 @@ function tries(s, low, to, also = () => true) {
 }
 const SEE = {
   bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/ },
-  dock: { board: /board|notice|list/, foreman: /foreman|salt|sack/, window: /window|clerk|ticket/, ferry: /ferry|boat|ship/, queue: /queue|people/ },
+  dock: { away: /man\b.*(way|back|case|hat|road)|wrong way|stranger/, board: /board|notice|list/, foreman: /foreman|salt|sack/, window: /window|clerk|ticket/, ferry: /ferry|boat|ship/, queue: /queue|people/ },
   customs: { wren: /wren|grating|cell|bars/, warder: /warder|guard|corry/, roof: /roof|ivy|chimney/, drain: /drain/ },
   ropewalk: { marrow: /marrow|window|plate|stair|office/, collectors: /men|man|collector/ },
   lane: { odd: /odd|old man/, gate: /gate|sluice/, wreck: /wreck|boat|eel/, handle: /handle|hut|hook/, doors: /door|house|street/, girl: /girl|child|cat|pim/ },
@@ -1153,6 +1178,7 @@ function look(s, low) {
   if (id === "wreck" && f.dug) return "It's in pieces, up the street, being firewood.";
   if (id === "handle" && f.handle && f.handle !== "back") return "There's a hook, and there's nothing on it.";
   if (id === "gate" && f.lane === "dry") return "It's down. There's a dark line on the wall above it where the sea has got to, and it's still climbing.";
+  if (id === "away") return s.t < 240 || f.away === 2 ? "There's nobody there." : "He's got a small case, and his best hat on, and his back to the boat.";
   if (id === "ferry" && s.t < 240) return "It isn't in yet. There's a light, a long way out, that might be it or might be a star.";
   const k = "saw" + id, n = f[k] || 0; f[k] = n + 1; return LOOKS[id][Math.min(n, LOOKS[id].length - 1)];
 }
