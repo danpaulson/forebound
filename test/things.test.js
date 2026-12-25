@@ -154,3 +154,9 @@ test("and the one after that", () => {
   assert.equal(cost({ t: 285, scene: "nellwalk", f: { nell: 2 } }, "I can give you my ticket"), 0);
   assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "i forged the release").state?.f.told);
 });
+
+test("thinking aloud", () => {
+  const cost = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.equal(cost({ t: 285, scene: "nellwalk", f: { nell: 2 } }, "I can help you get there"), 0); assert.ok(cost({ at: "customs", t: 285, f: { wren: true } }, "Can I get his whistle?") < 10);
+  assert.ok(cost({ at: "lane", t: 200, f: { odd: true } }, "tell everyone to come out and work") < 10); assert.ok(cost({ at: "customs", t: 200, f: { wren: true } }, "I could climb that", { race: "wood elf" }) < 10);
+});

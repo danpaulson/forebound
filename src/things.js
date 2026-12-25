@@ -268,8 +268,8 @@ export function handle(s, x, verb) {
   if (s.at === "customs" && s.f.free === "force" && (/^(keys|books|supper)$/.test(x.id) || (/^(door|sign|windows)$/.test(x.id) && !/^(look|read|listen|smell)$/.test(verb || "look")))) return "You stay on your own side of the street. There's a lamp in every window over there, and there'll be a drawing of you by the morning.";
   if (x.when && !x.when(s)) return x.gone;
   let v = verb || "look"; if (!x[v]) v = (INSTEAD[v] || []).find((y) => x[y]) || "other";
-  const said = line(s, x.id + "_" + v, x[v]);
-  const seen = "wren_" + x.id; if (x.wren && wrenHere(s) && !s.n?.[seen] && (!s.scene || s.scene === "box")) { s.n ||= {}; s.n[seen] = 1; return `${said}\n\n${x.wren}`; }
+  const said = line(s, `${PLACE(s)}_${x.id}_${v}`, x[v]);
+  const seen = `wren_${PLACE(s)}_${x.id}`; if (x.wren && wrenHere(s) && !s.n?.[seen] && (!s.scene || s.scene === "box")) { s.n ||= {}; s.n[seen] = 1; return `${said}\n\n${x.wren}`; }
   return said;
 }
 export const around = (s) => here(s).filter((x) => !x.when || x.when(s)).map((x) => ({ id: x.id, name: x.name }));

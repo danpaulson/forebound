@@ -181,7 +181,7 @@ export default {
   water: { x0: 233, x1: 385, y0: (l) => (l.minute >= 240 && !inPort(l) ? HZ + 11 : HZ + 1), y1: EDGE - 8 }, // everything in the band moves, so only open water is in it
   walk: { x0: 82, x1: 376, y0: 124, y1: 160 }, scale: [0.88, 1], start: { x: 360, y: 146 },
   spots: {
-    window: { x: 86, y: 130, box: [14, 77, 50, 45] }, board: { x: 140, y: 128, box: [114, 56, 50, 58] }, foreman: { x: 206, y: 132, box: [211, 74, 28, 54] },
+    window: { x: 86, y: 130, box: [14, 77, 50, 45] }, board: { x: 140, y: 128, box: [114, 64, 50, 50] }, foreman: { x: 206, y: 132, box: [211, 74, 28, 54] },
     queue: { x: 232, y: 132, box: [236, 82, 62, 44] }, ferry: { x: 334, y: 134, box: [304, 60, 52, 66] }, away: { x: 342, y: 151, box: [304, 94, 24, 60] }, exit: { x: 374, y: 146, box: [364, 78, 36, 100] },
   },
   things: {
