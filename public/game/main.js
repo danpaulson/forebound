@@ -251,7 +251,7 @@ world.onthunder = () => setTimeout(() => sound.sfx("thunder"), 1300 + Math.rando
 const BODY = { queue: "queue1", collectors: "tall" }, FOLK = /^(nell|barman|foreman|warder|odd|girl|collectors|short|away|queue)$/, present = (id) => world.actors.has(BODY[id] || id);
 function hit(x, y) {
   const s = game.stage, calm = !s.scene || s.scene === "box", sure = (id) => id === "exit" || present(id) || s.options.some((o) => o.spot === (id === "short" ? "collectors" : id));
-  const spot = calm && world.spotAt(x, y, sure); if (spot) return { spot }; const names = new Map((s.things || []).filter((t) => !(world.boat && s.room === "dock" && /^(water|moon|far|posts)$/.test(t.id))).map((t) => [t.id, t.name])) /* she's in the way */, t = world.thingAt(x, y, (id) => names.has(id)); if (t) return { ...t, name: names.get(t.id) };
+  const spot = calm && (world.markAt(x, y) || world.spotAt(x, y, sure)); if (spot) return { spot }; const names = new Map((s.things || []).filter((t) => !(world.boat && s.room === "dock" && /^(water|moon|far|posts)$/.test(t.id))).map((t) => [t.id, t.name])) /* she's in the way */, t = world.thingAt(x, y, (id) => names.has(id)); if (t) return { ...t, name: names.get(t.id) };
   const rest = calm && world.spotAt(x, y, (id) => !FOLK.test(id) || present(id)); return rest ? { spot: rest } : null;
 }
 // The thing the words are about: you go and stand in front of it, and the camera has it in the picture until the next move.

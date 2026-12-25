@@ -160,3 +160,10 @@ test("thinking aloud", () => {
   assert.equal(cost({ t: 285, scene: "nellwalk", f: { nell: 2 } }, "I can help you get there"), 0); assert.ok(cost({ at: "customs", t: 285, f: { wren: true } }, "Can I get his whistle?") < 10);
   assert.ok(cost({ at: "lane", t: 200, f: { odd: true } }, "tell everyone to come out and work") < 10); assert.ok(cost({ at: "customs", t: 200, f: { wren: true } }, "I could climb that", { race: "wood elf" }) < 10);
 });
+
+test("thinking aloud, at any hour", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ at: "lane", t: 200, f: { odd: true } }, "tell everyone to get it out") < 10); assert.ok(cost({ at: "customs", t: 20, f: { wren: true } }, "Can I get his whistle?") < 10);
+  assert.ok(cost({ t: 60, f: { nell: 2, wren: true } }, "Should I tell Wren?") < 10); assert.equal(step(at({ t: 60, f: { nell: 2 } }), "I can get the house for you").state?.at ?? "bar", "bar"); assert.equal(step(at({ at: "lane", t: 60, f: { wren: true } }), "I could get Wren here").state?.at ?? "lane", "lane");
+  assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "tell her I think her son deserves the truth").state?.f.told); assert.ok(step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "tell her i signed it").state.f.told);
+});

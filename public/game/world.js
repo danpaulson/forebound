@@ -133,6 +133,8 @@ export class World {
     for (const [id, s] of Object.entries(this.spots || {})) { const [bx, by, bw, bh] = s.box, m = 3; if (this.hidden?.has(id) || (ok && !ok(id))) continue; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = id; area = bw * bh; } }
     return best;
   }
+  // A lamp means what it hangs over, whatever is painted behind it.
+  markAt(x, y) { return this.marks.children.find((m) => m.at && Math.abs(m.at.x - x) <= 6 && Math.abs(m.at.y - y) <= 6)?.at.id || null; }
   // The thing under a finger, of those that may be touched now. Some come in several pieces: which one, too.
   thingAt(x, y, ok) {
     let best = null, area = 1e9;
@@ -260,7 +262,7 @@ export class World {
   mark(ids) {
     this.marks.removeChildren().forEach((x) => x.destroy()); this.logo = null; if (!ids) return;
     const p = (this.pip ||= new Pix(7, 7).art(0, 0, ["...a...", "..aba..", ".abcba.", "abcdcba", ".abcba.", "..aba..", "...a..."], { a: C.ink, b: C.lamp2, c: C.lamp3, d: C.white }));
-    for (const id of ids) { const s = this.spots?.[id]; if (!s || this.hidden?.has(id)) continue; const m = new Sprite(tex(p)); m.anchor.set(0.5); m.at = { x: s.box[0] + s.box[2] / 2, y: Math.max(20, s.box[1] - 5) }; m.position.set(Math.round(m.at.x), Math.round(m.at.y)); this.marks.addChild(m); }
+    for (const id of ids) { const s = this.spots?.[id]; if (!s || this.hidden?.has(id)) continue; const m = new Sprite(tex(p)); m.anchor.set(0.5); m.at = { x: s.box[0] + s.box[2] / 2, y: Math.max(20, s.box[1] - 5) }; m.at.id = id; m.position.set(Math.round(m.at.x), Math.round(m.at.y)); this.marks.addChild(m); }
   }
   tick(dt) {
     this.time += dt; this.dt = dt; if (this.shakeT > 0) this.shakeT -= dt;
