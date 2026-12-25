@@ -75,3 +75,13 @@ test("what Codex found in things, a third time", () => {
   const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["It wasn't my fault", "it wasnt my fault", "I haven't lied", "i havent lied", "I didn't sign it, I never signed anything"]) assert.ok(!step(at(go), x).state?.f.told, x);
   assert.match(step(at({ at: "customs", f: { wren: true } }, { race: "gnome", cls: "rogue" }), "use the drain to free Wren").did || "", /^Get Wren out through the drain/);
 });
+
+test("a name by itself never sets off on anything", () => {
+  const cost = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  for (const x of ["nell", "nell you ok", "id like to talk to nell", "i would like to talk to nell"]) assert.ok(cost({ t: 280, f: { nell: 2 } }, x) < 10, x);
+  assert.match(step(at({ t: 280, f: { nell: 2 } }), "walk with nell").did || "", /^Walk Nell/);
+  for (const x of ["wren you ok", "wren", "how are you wren"]) assert.equal(step(at({ at: "dock", t: 290, f: { free: "drain", wren: true } }), x).state?.at ?? "dock", "dock", x);
+  const k = { at: "customs", t: 215, f: { nell: 2, wren: true, sent: 210 } }; for (const x of ["give nell some space", "make sure nell is ok", "wait for nell", "look at the keys", "look through the kitchen window"]) assert.ok(!step(at(k), x).state?.f.spoiled, x);
+  const box = step(at({ at: "ropewalk", t: 200, scene: "box", f: { nell: 2, trick: true, handle: "sold", bond: "have" } }), "take a look at the hook"); assert.ok(!box.state?.f.deed);
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["I didn't sign Wren's name", "i never forged it", "i didnt do it", "it wasn't me who signed"]) assert.ok(!step(at(go), x).state?.f.told, x); assert.ok(step(at(go), "i signed wren's name").state.f.told);
+});

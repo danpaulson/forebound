@@ -1102,12 +1102,12 @@ It's a while before either of you says anything else.
   }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
-  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed);
+  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours").replace(/^((i|i'd|i'll|let me|let's|just|please|can|could|want to|like to|going to|and|then) )*(take|have|get|grab|steal) (a|another) ((good|quick|closer|long|little|proper|better) )*(look|peek|peep|glance|gander)\b/, "look"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed);
   if (exact) return exact;
   const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
   const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];
   if (s.scene === "box" && s.f.free && !s.f.bond && /\b(left|wren'?s?|bond|your)\b/.test(low) && !/\b(right|nell|deed|hers|both)\b/.test(low)) return LEFT;
-  const denied = OWNUP.test(low) && /\b(\w+n't|never|no|not|if|cannot|refuse|rather|nothing)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""));
+  const denied = (OWNUP.test(low) || /\b(sign|forge|lie|steal|do it|do that|name|bond)\b/.test(low)) && /\b(\w+n't|never|no|not|if|cannot|refuse|rather|nothing)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""));
   if (s.scene === "yourgo" && denied) return "All right. Nothing's happened yet. Say which one you do want.";
   if (s.scene === "yourgo" && OWNUP.test(low) && !asking) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
   // Here, take it: said to somebody, with a ticket in your hand.
@@ -1161,6 +1161,8 @@ It's a while before either of you says anything else.
     const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]), hits = want.filter((w) => all.has(w)).length;
     // Somebody's name is who you're saying it to. It isn't held against the rest of the sentence.
     const names = want.filter((w) => /^(nell|wren|odd|marrow|pim)$/.test(w) && !all.has(w)).length, solid = want.some((w) => all.has(w) && !WEAK.has(w)); if (!solid) return [0, ch, 0];
+    // And a name by itself never sets off on anything.
+    if ((ch.range[1] >= 10 || TRAVEL.test(ch.label)) && !/^(Sit down|Ask|Say|Tell|Go to the grating|Go up and see)/.test(ch.label) && !want.some((w) => all.has(w) && !WEAK.has(w) && !/^(nell|wren|odd|marrow|pim)$/.test(w))) return [0, ch, 0];
     return [hits + (going && TRAVEL.test(ch.label) ? 0.5 : 0), ch, hits / Math.max(1, want.length - names)];
   }).sort((a, b) => b[0] - a[0]);
   const top = scored[0], sure = !!top && (top[2] >= 0.6 || (top[0] >= 2 && top[2] >= 0.4));
