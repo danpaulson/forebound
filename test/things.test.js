@@ -119,3 +119,14 @@ test("work is work, and no costs nothing", () => {
   assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "tell her to confess to her son").state?.f.told);
   assert.match(did({ at: "customs", f: { wren: true } }, "use the drain to get them out", { race: "gnome" }), /^Get Wren/); assert.match(did({ at: "dock" }, "go to work unloading salt", { past: "soldier" }), /^Unload/); assert.match(did({ at: "lane", f: { odd: true } }, "knock on all doors"), /^Go door/);
 });
+
+test("only going is going, and only swinging is swinging", () => {
+  const cost = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; }, bar = { t: 280, f: { nell: 2 } };
+  for (const x of ["go have a word with nell", "go sit with nell", "take nell another drink", "come and talk to nell", "walk over to nell", "bring nell her glass"]) assert.ok(cost(bar, x) < 10, x);
+  for (const x of ["let's go to the ferry with nell", "take her down to the boat", "come on nell, let's go", "walk nell to the dock"]) assert.match(step(at(bar), x).did || step(at(bar), x).ask || "", /^Walk Nell/, x);
+  for (const x of ["put the whistle down now", "drop the whistle", "give up", "please dont blow the whistle"]) assert.ok(step(at({ scene: "warder", at: "customs", f: { wren: true } }), x).error, x);
+  for (const x of ["tell everyone to go inside", "tell them all to go home"]) assert.ok(cost({ at: "lane", t: 200, f: { odd: true } }, x) < 10, x);
+  assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "tell her she can confess to her son").state?.f.told);
+  assert.equal(cost({ t: 280 }, "can't i sleep here?"), 0); assert.equal(cost({ t: 100 }, "sleep"), 30);
+  for (const [place, l] of Object.entries(THINGS)) for (const x of l) { const s = place === "office" ? at({ at: "ropewalk", scene: "box", t: 200 }) : place === "wall" ? at({ t: 240, scene: "nellwalk", f: { nell: 2 } }) : at({ at: place }); if (x.when && !x.when(s)) continue; const r = step(s, `look at ${x.name}`); assert.equal(r.state?.touched, x.id, `${place} ${x.name}`); }
+});

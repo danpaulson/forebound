@@ -248,6 +248,7 @@ export const here = (s) => (THINGS[PLACE(s)] || []);
 // The thing they named. The longest name wins, so that "the street lamp" isn't "the street".
 export function named(s, low, list = here(s)) {
   low = low.replace(/\b(light|board|post|hook|rope|land|water|book) (the|a|an|my|your|up|it)\b/, "$2"); // doing words, there
+  const exact = list.find((x) => low.replace(/^(look at|touch|take) /, "").trim() === x.name.toLowerCase()); if (exact) return exact;
   let best = null; for (const x of list) { const m = low.match(x.re); if (m && m[0].trim() && (!best || m[0].length > best[1])) best = [x, m[0].length]; } return best?.[0] || null;
 }
 const EVERY = Object.values(THINGS).flat();
