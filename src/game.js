@@ -1108,7 +1108,7 @@ It's a while before either of you says anything else.
     if (/^((please|just|then|ok|okay|i|i'll|i will|let's|we|we'll) )*wait( (here|there|around|on the dock|at the dock))*( for| until| till| til) ((the|that|our|my) )?(last )?(ferry|boat|it)( (to )?(loads?|boards?|comes?|arrives?|leaves?|goes?|go|gets here|is here|is loading))?( please)?$/.test(low)) return load;
     return "How long? Say it in minutes, or say you'll wait for the ferry.";
   }
-  if (!s.scene && !boat && !asking && !/\?|\bif\b/.test(low) && /^(i |i'll |just |please )*(stay|sit|rest|stand|linger|hang around)( here| there| around| down)? (for )?(about |another )?((an?|one) (minute|hour|moment)|.{0,12}\b(minutes?|mins?|hours?|hrs?)\b)/.test(low)) return pause(s, raw, low);
+  if (!s.scene && !boat && !asking && !/\?|\bif\b/.test(low) && /^(i |i'll |just |please )*(stay|sit|rest|stand|linger|hang around)( here| there| around| down)?( by the fire| at the bar| in the (bar|pub|corner|dark|rain))? (for )?(about |another )?((an?|one) (minute|hour|moment)|.{0,12}\b(minutes?|mins?|hours?|hrs?)\b)/.test(low)) return pause(s, raw, low);
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
   // Looking is free, and who you're talking to matters more than what the list was about to say.
@@ -1251,10 +1251,10 @@ function pause(s, raw, low) {
   if (/\d*[.,/]\d+ ?(hour|minute)|[½¼¾]/.test(low)) return "How long? Say it in whole minutes.";
   const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
   // Half understood is not understood: anything about time left over, and it asks, sooner than take the wrong amount of somebody's night.
-  const where = Object.entries({ bar: /\b(bar|pub|fire)\b/, dock: /\b(dock|ferry dock|pier|quay)\b/, customs: /\b(customs|grating|warder)\b/, ropewalk: /\b(ropewalk|office)\b/, lane: /\b(lane|sluice|channel)\b/ }).find(([k, re]) => k !== s.at && re.test(low));
+  const where = Object.entries({ bar: /\b(bar|pub|fire)\b/, dock: /\b(dock|pier|quay)\b|\b(at|by|near|beside) the (ferry|boat)\b/, customs: /\b(customs|grating|warder)\b/, ropewalk: /\b(ropewalk|office)\b/, lane: /\b(lane|sluice|channel)\b/ }).find(([k, re]) => k !== s.at && re.test(low));
   if (where) return "You aren't there. Go there first, and wait when you've arrived.";
   // Once the time is taken out, what's left has to be about waiting and nothing else.
-  const over = (x) => TIMEY.test(x) || /[^\x00-\x7f]/.test(x) || x.replace(/[^a-z' ]/g, " ").split(" ").some((w) => w && !/^(please|just|then|ok|okay|so|and|now|i|i'll|i'd|will|would|like|want|to|let's|let|me|we|we'll|you|wait|waiting|sit|stay|stand|rest|linger|hang|stop|go|on|try|here|there|around|about|down|for|at|by|in|the|a|an|another|more|only|maybe|dock|bar|lane|street|fire|with|wren|nell|them|her|him|ferry|boat|it|loads?|comes?|clock|tide|quietly|bit|longer|roughly|almost|nearly|exactly)$/.test(w));
+  const over = (x) => TIMEY.test(x) || /[^\x00-\x7f]/.test(x) || x.replace(/[^a-z' ]/g, " ").split(" ").some((w) => w && !/^(please|just|then|ok|okay|so|and|now|i|i'll|i'd|will|would|like|want|to|let's|let|me|we|we'll|you|wait|waiting|sit|stay|stand|rest|linger|hang|stop|go|on|try|here|there|around|about|down|for|at|by|in|the|a|an|another|more|only|maybe|dock|bar|lane|street|fire|with|wren|nell|them|her|him|ferry|boat|it|loads?|comes?|clock|tide|quietly|pub|corner|dark|rain|bit|longer|roughly|almost|nearly|exactly)$/.test(w));
   const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d)| (thirty|fifteen|forty five)\\b)?(?: ?pm\\b| o'clock\\b)?`));
   let min = 15;
   if (until) {

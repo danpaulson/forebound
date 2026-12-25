@@ -242,6 +242,6 @@ test("a long job is only started by saying so", () => {
   const late = { ...scribe, t: 240 }; assert.equal(step(late, "stay for five minutes").state.t, 245); assert.equal(step(late, "sit here for ten minutes").state.t, 250);
   for (const x of ["stay for an hour?", "should I stay for an hour", "ask the barman if I should wait an hour for the ferry", "ask if I should wait for the ferry", "tell him to wait for the ferry", "how long should I wait for the ferry"]) for (const at of ["bar", "dock"]) { const r = step({ ...late, at }, x); assert.ok(!r.state || r.state.t - 240 <= 10, x); }
   { const r = step(late, "check the ferry schedule"); assert.ok(!r.state || r.state.t < 270); }
-  assert.match(step({ ...start(H) }, "wait at the ferry dock until 12").error, /aren't there/); assert.equal(step(late, "wait at the dock until 11:15").state.t, 255);
-  for (const x of ["rest for 5min", "rest for 5 min", "stay 5m", "wait 5mins"]) assert.equal(step({ ...late, at: "bar" }, x).state.t, 245, x);
+  assert.match(step({ ...start(H) }, "wait at the ferry dock until 12").error, /aren't there/); assert.match(step(start(H), "wait at the ferry until 12").error, /aren't there/); assert.equal(step(late, "wait at the dock until 11:15").state.t, 255);
+  for (const x of ["rest for 5min", "rest for 5 min", "rest by the fire for 5 minutes", "stay 5m", "wait 5mins"]) assert.equal(step({ ...late, at: "bar" }, x).state.t, 245, x);
 });
