@@ -196,8 +196,11 @@ test("you can own up to whoever is there (Larry, 8:30)", () => {
   s = step(step({ ...s, at: "dock", t: 290 }, "wait for the ferry").state, "stay").state; assert.match(s.text, /He knows where it is/); assert.doesNotMatch(s.text, /only one who saw/);
   assert.match(did({ at: "lane", t: 100, f: { odd: true, stole: true, handle: "have" } }, "I took the handle").state.text, /You know where it goes/);
   assert.match(did({ t: 60, f: { nell: 2 } }, "I signed someone's name").state.text, /goes flat/);
-  assert.match(did({ t: 60 }, "ask the barman what he used to do").state.text, /Pilot/);
+  assert.match(did({ t: 60, f: { barman: true } }, "ask barman what he used to do").state.text, /This/);
   assert.match(did({ t: 170, f: { marrow: true } }, "talk to Marrow at his table").state.text, /at supper/);
   assert.match(did({ at: "dock", t: 60 }, "I signed Wren's name").state.text, /to nobody/);
+  assert.match(did(up, "fight the two men").did, /^Have it out/); assert.match(did(up, "hit").did || "x", /^(Have|x|hit)/);
+  assert.match(did({ at: "lane", t: 120, f: { odd: true, stole: true, handle: "sold" } }, "ask Odd what he did before he took this job").did, /^Ask Odd what he did/);
+  assert.ok(!did({ at: "lane", t: 100, f: { odd: true, stole: true, handle: "have" } }, "I took the handle").state.f.owned);
   assert.match(did(up, "Threaten Marrow with my knife and take the bond").state.text, /notary/);
 });

@@ -21,7 +21,7 @@ function hint(s) {
 }
 
 // Owning up. It costs a few minutes and buys nothing.
-const OWN = /\b(sign(ed)?|forged?|confess\w*|guilty|my fault|i did (it|that|sign)|did sign|i lied|truth|own up)\b/, TOOK = /\b(sold|sell|took|taken|stole|stolen|gave|confess\w*|my fault|truth|own up|sorry|i did (it|that)|marrow has|got (it|the handle|your handle))\b/;
+const OWN = /\b(sign(ed)?|forged?|confess\w*|guilty|my fault|i did (it|that|sign)|did sign|i lied|truth|own up)\b/, TOOK = /\bi(?:'ve| have|'d| had)?\b(?: \w+){0,3} (sold|sell|took|taken|stole|stolen|gave|given|got|did it|did that|confess)\b|\bi confess\b|\b(my fault|own up|sorry)\b|\bmarrow('s| has) (got )?(it|the|your) ?(handle)?/;
 const marrowNear = (s) => s.f.marrow && ((rope(s) && s.t < 150) || has.marrow(s)) && (!s.to || s.to === "marrow");
 
 export const TRY = [
@@ -34,7 +34,7 @@ Odd stops blowing. He wipes his mouth.
 You tell him.
 
 "Well," says Odd. "That's more than it cost." He turns round to the water. He doesn't lift his hand to you again.`, `"You said," says Odd. He doesn't turn round.`] },
-  { first: true, costs: 5, set: "owned", when: (s) => lane(s) && s.f.odd && s.f.stole && s.f.handle === "have" && (!s.to || s.to === "odd"), re: TOOK, say: () => [`You open your coat and show him.
+  { first: true, costs: 5, set: "shown", when: (s) => lane(s) && s.f.odd && s.f.stole && s.f.handle === "have" && (!s.to || s.to === "odd"), re: TOOK, say: () => [`You open your coat and show him.
 
 Odd looks at it. He looks at the girl with the cat, who is looking at you. "I thought I'd left it somewhere," he says. "I've been stood here thinking I was getting old." He nods at the hook. "You know where it goes," he says.`, `"You know where it goes," says Odd.`] },
   { first: true, costs: 5, set: "ownedto", when: marrowNear, re: OWN, say: () => [`"I signed it," you say. "Both of them. It was me."
@@ -46,14 +46,13 @@ He waits, to see if there's any more. You'd thought it would feel like something
 "I can't enter that anywhere," he says. "Say it to a piece of paper. Midnight, on the dock. Or say it to whoever it is you're practising for."`, `"So you've said," says Marrow. "I charge for the second hearing, as a rule."`] },
   { first: true, costs: 5, when: (s) => has.nell(s) && s.f.nell === 2 && (bar(s) || !s.f.told) && (!s.to || s.to === "nell"), re: OWN, say: (s) => [bar(s) ? `"I signed somebody's name to something," you say.
 
-Nell turns her glass a quarter turn. "Is that them?" she says, and looks round the bar, and it isn't. "Then you want to save it," she says. "It goes flat."` : `"I heard you," says Nell. "I'm not the one it's for, though, am I?"`, `"It's still not me," says Nell, quite kindly.`] },
+Nell turns her glass a quarter turn. ${s.f.free ? `She doesn't look at Wren. She looks at you not looking at Wren. "Then you want to save it," she says.` : `"Is that them?" she says, and looks round the bar, and it isn't. "Then you want to save it," she says.`} "It goes flat."` : `"I heard you," says Nell. "I'm not the one it's for, though, am I?"`, `"It's still not me," says Nell, quite kindly.`] },
   { first: true, costs: 5, when: (s) => bar(s) && (!s.to || s.to === "barman"), re: OWN, say: () => [`You tell the barman. He goes on drying. "People do," he says, when you've finished. He puts a half down in front of you and doesn't write it up.`, `"You told me," says the barman. "I'm not a place you can leave it."`] },
   { first: true, when: (s) => lane(s) && !s.f.lane && (s.to === "girl"), re: TOOK, say: (s) => (s.f.stole && s.f.handle ? `"I know," says Pim. "I was sat here."` : null) },
-  { first: true, when: marrowNear, re: /\b(threaten|knife|hit|punch|force|fight|attack|kill|make him)\b/, say: (s) => [`You put a hand inside your coat, in a way he's meant to notice. Marrow notices. He moves his inkwell a couple of inches to the left, out of the way.
+  { first: true, when: (s) => marrowNear(s) && (s.to === "marrow" || /\bmarrow\b|threaten|make him/.test(s.said)) && !/\b(men|two|collectors?|short|tall)\b/.test(s.said), re: /\b(threaten|knife|hit|punch|force|fight|attack|kill|make him)\b/, say: (s) => [`You put a hand inside your coat, in a way he's meant to notice. Marrow notices. He moves his inkwell a couple of inches to the left, out of the way.
 
 ${s.f.beaten || s.f.purse ? `"There's a copy with the notary," he says. "` : `"I've two men downstairs," he says, "and a copy with the notary. `}But I'm told it helps to have asked."`, "He looks at your hand, and then at the clock. He's timing you."] },
   { when: (s) => has.marrow(s) && s.f.marrow && (!s.to || s.to === "marrow"), re: /\bmarrow\b|\bneat man\b/, say: () => [`"I don't do business at supper," says Marrow. He takes out a bone. "Midnight, though. I'll have a pen."`, "He's got to the good bit of the fish. He doesn't look up."] },
-  { first: true, when: (s) => bar(s) && s.to === "barman", re: /\b(used to|before|did you|were you|your name|been here|how long)\b/, say: () => [`"Pilot," says the barman. "Took the ferry over. Fourteen years." He holds a glass up to the light. "Somebody has to be here when people don't get on it."`, `"I told you one thing," says the barman. "That's the week's."`] },
   { when: (s) => !rope(s), re: /\b(break|burgle|burglary|rob)\b.*\b(office|marrow|box)\b/, say: () => "Not from here. His office is up the stairs on the Ropewalk." },
   { re: /\b(hint|stuck|what (should|can|do) i do|what now|where (should|do) i go|where to|how do i (win|start|play|begin))\b/, first: true, say: hint },
   { first: true, when: has.cell, re: /\b(get|break|bust|let|set|free|help|rescue|save)\b.*\b(you|wren|them|out|go|free)\b.*|\bfree wren\b/, say: (s) => (/fight|drain|roof|oath|burn|release|front/.test(s.said) ? null : hint(s)) },
