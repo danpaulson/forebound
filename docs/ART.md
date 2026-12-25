@@ -1,0 +1,45 @@
+# The Last Ferry: art and sound contract
+
+A King's Quest-style adventure in the browser and on phones, drawn with PixiJS from pixel art made in code.
+Read `src/game.js` first: it holds the whole story, the rooms, the people and every line of text.
+
+**The look.** Sierra VGA-era adventure, seen through 8-bit eyes: 180 px tall rooms, one fixed palette (`public/art/pix.js`), ordered dithering,
+hard pixels, no anti-aliasing, no gradients outside the palette. A wet harbour town at night, lower than the sea. Cold blues and teals; every
+warm pixel is a lamp, a window or a person. Strong silhouettes, three clear depths (dark near frame, lit middle, misty far). Detail in clusters, with calm areas between.
+Light comes from somewhere: people and walls near a lamp catch it. Avoid: flat empty rectangles, evenly spread noise, single stray pixels, everything the same value.
+
+**How to work.** Draw with `Pix` (0 = see-through, `C.name` = colour). Look at the result, really: `node tools/shot.mjs public/art/x.js name '[args]' 4`, then open the PNG.
+Improve it at least four times; compare it with a real VGA adventure background. If a thing can't be recognised at 1x, it's wrong. You may add helpers in your own file. Do not change `pix.js` or files that aren't yours.
+Pure ES modules, no dependencies, no DOM, deterministic (use `p.rnd()`, never Math.random). Painting one room must take under 150 ms.
+
+## Rooms: `public/art/rooms/<id>.js`
+
+```js
+export default {
+  id: "bar", w: 320, h: 180,
+  back(look) { return Pix },          // everything behind the people. Opaque. look = see below
+  front(look) { return Pix | null },  // what stands in front of people (bar counter edge, posts, near bollards), see-through elsewhere
+  lights: (look) => [{ x, y, r, c: "#ffcb62", a: 0.5, flicker: true }],   // the engine adds soft pixel light here. 2 to 6 of them
+  water: { y0, y1, x0, x1 } | null,   // part of the back picture that ripples and reflects
+  walk: { x0, x1, y0, y1 },           // where feet can be. y0 = far edge, y1 = near edge. At least 22 px deep
+  scale: [0.8, 1],                    // person size at y0 and y1. Keep between 0.8 and 1.0; or [1,1]
+  start: { x, y },                    // where you come in
+  spots: { nell: { x, y, box: [x, y, w, h] }, ... },   // x,y = where the hero stands to use it (inside walk); box = what you tap, at least 24x24
+  people: { nell: { x, y, sit: true, flip: false } },  // where the feet of each person are; the engine draws them from people.js
+  smoke: [{ x, y }],                  // optional chimney or kettle smoke
+}
+```
+`look`: `{ minute 0..300, hours into the night; late (minute >= 240); f: { ...flags }, room, ending }`. Rooms must still read well at every hour.
+A person is about 44 px tall at scale 1, a door about 56, a table about 18.
+
+## People: `public/art/people.js`
+
+```js
+export const HERO = (race, cls) => sheet     // 6 races x 6 classes
+export const PEOPLE = { nell: sheet, barman, wren, warder, tall, short, marrow, odd, girl, cat, foreman, clerk, bonded1..bonded3, queue1..queue4, eel }
+// sheet = { w, h, foot: [x, y], side: [4..6 walking Pix, facing right], front: [4 Pix], back: [4 Pix], idle: [2..4 Pix], extra: { sit: [Pix..], fight: [Pix..], ... } }
+```
+
+## Faces: `public/art/faces.js`
+
+`export const FACES = { nell: [Pix, Pix], ... }`: 56x56 close-ups, lit from the left by lamplight, two pictures each (mouth closed, mouth open). `export const HEROFACE = (race, cls) => [Pix, Pix]`.
