@@ -147,7 +147,7 @@ export default {
     paint(p, END, EDGE + 4, 2, BASE - EDGE - 5, WOOD, L, 0.2);
     // --- table under the window
     this.table(p, 74, 148, L, !look.late);
-    if (look.minute >= 150 && look.minute < 230) p.rect(60, 119, 11, 2, C.stone5).rect(60, 119, 11, 1, C.white).rect(62, 117, 6, 2, C.wood4).rect(63, 117, 3, 1, C.lamp2).rect(73, 115, 4, 6, C.sea3).rect(73, 115, 4, 1, C.foam); // Marrow's supper
+    if (look.minute >= 150 && look.minute < 230) p.rect(56, 127, 13, 2, C.stone4).rect(57, 126, 11, 2, C.white).rect(59, 124, 6, 2, C.wood4).rect(60, 124, 3, 1, C.lamp2); // Marrow's supper
     // --- stools. Nell's is the first one and never goes up
     stool(p, 165, 148, L);
     for (const x of look.late ? [214] : [214, 252, 288]) stool(p, x, 149, L);
@@ -240,8 +240,8 @@ export default {
   spots: {
     exit: { x: 26, y: 156, box: [8, 60, 36, 72] }, fire: { x: 128, y: 156, box: [102, 76, 52, 52] }, nell: { x: 142, y: 158, box: [150, 100, 32, 50] },
     barman: { x: 236, y: 157, box: [222, 62, 32, 44] }, clock: { x: 214, y: 160, box: [218, 18, 40, 40] },
-    marrow: { x: 96, y: 160, box: [54, 78, 38, 48] }, // only while he's in: main.js, cast()
+    marrow: { x: 96, y: 160, box: [44, 82, 34, 48] }, // only while he's in: main.js, cast()
   },
-  people: { nell: { x: 165, y: 146, sit: true, flip: false }, barman: { x: 238, y: 109, flip: true }, marrow: { x: 70, y: 121 } },
+  people: { nell: { x: 165, y: 146, sit: true, flip: false }, barman: { x: 238, y: 109, flip: true }, marrow: { x: 60, y: 125 } },
   smoke: [],
 };
