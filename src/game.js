@@ -296,12 +296,6 @@ She stops at the door. "You'll want to," she says. Then it's just you and the ba
 
 She thinks about it. "Eleven, then," she says, and for the first time since you came in she drinks some of the half.`];
     });
-    if (f.purse && f.nell === 2 && !f.pursed && !f.walked && !f.sent) add("Give Nell her purse back", "purse nell give return", [0, 0], () => {
-      f.pursed = true;
-      return [0, `You put it on the bar. She looks at the N for a bit. She did the stitching herself, she says, and you can see she's still not happy with the second leg of it.
-
-She counts it. It's all there. "Well, that's the fare," says Nell. She puts it inside her coat, and does the coat up, and stays exactly where she is.`];
-    });
     if (f.deed === "have" && f.nell === 2 && !f.walked && !f.sent) add("Give Nell the deed to her house", "deed house give nell", [5, 5], () => {
       f.deed = "given";
       return [5, `She reads it all the way down to the seal, and then she reads the seal. "I've already said goodbye to that kitchen," she says. She folds it very small. "How much do I owe you?" You tell her. She doesn't believe you, but she stops arguing.`];
@@ -365,27 +359,6 @@ Under that, smaller and older: HIGH WATER 12:20. LOW LANE RESIDENTS SEE SLUICEKE
           : "Salt is heavier than it looks and gets into everything you've ever cut. It comes to exactly one ticket."];
       });
     }
-    // Larry's idea. Everybody else is watching the boat.
-    if (s.t >= 240 && s.t < 295 && !f.away) add("Say something to the man looking the wrong way", "man wrong way facing away back road stranger", [5, 5], () => {
-      f.away = 1;
-      return [5, `Everybody on the dock is watching the ferry. He's got his back to it. He has a small case and his best hat on, and he's looking up the road into town.
-
-"It's behind you," you tell him.
-
-"I know where it is," he says. He's quite polite about it. He doesn't turn round.
-
-There isn't anybody on the road.`];
-    });
-    if (s.t < 295 && f.away === 1) add("Ask him to stay", "ask stay man wrong way back road", [0, 0], () => {
-      f.away = 2; s.tickets++;
-      return [0, `He does look at you then. He's about sixty. He's been crying, but not recently.
-
-"It was going to be somebody else said that," he says.
-
-You say you're sorry.
-
-"No," he says. "No, it turns out it's just the words." He gets his ticket out, and looks round for somewhere to put it, and puts it in your hand. Then he picks up the case and goes back up the road, a bit faster than you'd have thought.`];
-    });
     if (s.t >= 270) add(...WAIT(s));
   }
 
@@ -639,6 +612,38 @@ Forty years of rust, two people, one handle. It goes down an inch at a time, and
     return [m, null];
   });
   if (s.at === "dock" && s.t >= 240 && s.t < 270) add(...WAIT(s));
+  // These two go last: a page left open over a new version keeps its numbers.
+  if (s.at === "bar") {
+    if (f.purse && f.nell === 2 && !f.pursed && !f.walked && !f.sent) add("Give Nell her purse back", "purse nell give return", [0, 0], () => {
+      f.pursed = true;
+      return [0, `You put it on the bar. She looks at the N for a bit. She did the stitching herself, she says, and you can see she's still not happy with the second leg of it.
+
+She counts it. It's all there. "Well, that's the fare," says Nell. She puts it inside her coat, and does the coat up, and stays exactly where she is.`];
+    });
+  }
+  if (s.at === "dock") {
+    // Larry's idea. Everybody else is watching the boat.
+    if (s.t >= 240 && s.t < 295 && !f.away) add("Say something to the man looking the wrong way", "man wrong way facing away back road stranger", [5, 5], () => {
+      f.away = 1;
+      return [5, `Everybody on the dock is watching the ferry. He's got his back to it. He has a small case and his best hat on, and he's looking up the road into town.
+
+"It's behind you," you tell him.
+
+"I know where it is," he says. He's quite polite about it. He doesn't turn round.
+
+There isn't anybody on the road.`];
+    });
+    if (s.t < 295 && f.away === 1) add("Ask him to stay", "ask stay man wrong way back road", [0, 0], () => {
+      f.away = 2; s.tickets++;
+      return [0, `He does look at you then. He's about sixty. He's been crying, but not recently.
+
+"It was going to be somebody else said that," he says.
+
+You say you're sorry.
+
+"No," he says. "No, it turns out it's just the words." He gets his ticket out, and looks round for somewhere to put it, and puts it in your hand. Then he picks up the case and goes back up the road, a bit faster than you'd have thought.`];
+    });
+  }
   return out;
 }
 
@@ -1017,8 +1022,8 @@ export function fates(s) {
   if (!s.over) return undefined; const f = s.f, out = [];
   if (s.over === "taken") out.push(["You", "Three years at the salt works."]);
   out.push(["Wren", s.over === "taken" ? "Out. Writes every month." : s.over === "low" ? "Out, and walking home with you." : s.over === "four" ? "Out, and wants some toast." : f.wrenAboard ? (f.end === "board" ? "Over the water, with you." : "Over the water, on your ticket.")
-    : f.free === "bond" ? "Out for good." : f.free || (f.sent && !f.spoiled && f.end === "missed") ? "Out for three days." : "At the salt works."]);
-  out.push(["Nell", f.nellAboard ? "Over the water. He knows about the house." : f.deed === "given" || f.torn ? "Home, in her own kitchen." : f.nell === 2 ? "Still at the bar. Just a half." : "You never found out what was wrong."]);
+    : f.free === "bond" ? "Out for good." : f.free === "oath" ? "Back inside at dawn, keeping your word for you." : f.free || (f.sent && !f.spoiled && f.end === "missed") ? "Out for three days." : "At the salt works."]);
+  out.push(["Nell", f.nellAboard ? "Over the water. He knows about the house." : f.deed === "given" || f.torn ? "Home, in her own kitchen." : f.spoiled ? "Went home, wherever that is." : f.nell === 2 ? "Still at the bar. Just a half." : "You never found out what was wrong."]);
   out.push(["Low Lane", f.lane === "dry" ? "Dry." : f.lane ? "Under water, with nobody in it." : "Under water."]);
   if (f.know) out.push(["The name on the bond", f.truth && f.lied ? "You said it. You didn't say about the coat." : f.coatsaid ? "You said it, and the coat as well." : f.words === "I signed your name." || s.over === "taken" ? "You said it." : f.words ? `You wrote "${f.words}"` : "You never said it."]);
   return out.map(([who, text]) => ({ who, text }));
@@ -1075,7 +1080,7 @@ It's a while before either of you says anything else.
   const low = raw.toLowerCase().replace(/[’`]/g, "'"), exact = list.find((ch) => ch.label.toLowerCase() === low);
   if (exact) return exact;
   // "Don't go there" is not a way of going there.
-  const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !/\bwithout\b/.test(low) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
+  const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
   if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
@@ -1096,7 +1101,8 @@ It's a while before either of you says anything else.
   }
   if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : `Say a number from 1 to ${list.length}, or say what you'd like to do. Trying things is allowed.`;
   if (s.scene === "gang" && low === "leave") return "Leave how? On it, or not on it?";
-  if (s.scene === "gang" && /\b(get on|go aboard|board)\b/.test(low)) { const on = list.find((ch) => ch.label === "Get on the ferry"); if (on) return on; }
+  const asking = /\?$|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should)\b/.test(low), hedged = /\b(hug|kiss|without|unless|if)\b(?! (he'll|to) stay)/.test(low);
+  if (!asking && !hedged) { const plain = list.filter((ch) => FINAL.some(([label, said]) => label.test(ch.label) && said.test(low))); if (plain.length === 1 && !/^Give|^Pull/.test(plain[0].label)) return plain[0]; }
   let want = tokens(raw); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
   if (!want.length) return `Say a number from 1 to ${list.length}, or what you'd like to do.`;
   // You only go somewhere if you say you're going, or say nothing but where.
@@ -1115,13 +1121,20 @@ It's a while before either of you says anything else.
     const tie = scored.filter((x) => x[0] === top[0]).map((x) => list.indexOf(x[1]) + 1).sort((a, b) => a - b);
     return `That could be ${tie.slice(0, -1).join(", ")} or ${tie.at(-1)}. Say which number.`;
   }
+  // A question is never an action, unless asking is the action.
+  if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
   // Anything that can't be taken back has to be said plainly.
   const plainly = FINAL.find(([label]) => label.test(top[1].label));
-  if (plainly && !plainly[1].test(low)) return /\b(hug|hold|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${top[1].label}", say it like that, or say ${list.indexOf(top[1]) + 1}.`;
+  if (plainly && (!plainly[1].test(low) || hedged)) return /\b(hug|hold|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${top[1].label}", say it like that, or say ${list.indexOf(top[1]) + 1}.`;
   return top[1];
 }
 const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);
-const FINAL = [[/^Give (Wren|Nell) (your|a) ticket/, /\b(give|hand|offer)\b|\bticket (to|for)\b/], [/^Get on the ferry/, /\b(get|go|climb|step|walk)\b.*\b(on|aboard|ferry|plank)\b|\bboard\b|\bleave\b/], [/^Stay on the dock/, /\b(stay|stop|remain|let|wait)\b/], [/^Take Marrow's pen/, /\b(sign|pen)\b/], [/^Take Wren's place/, /\b(place|swap|instead|chain)\b/], [/^Pull the/, /\b(pull|open|take|left|right)\b/], [/^Burn the bond/, /\bburn|light|fire\b/]];
+const I = "^(?:ok(?:ay)?,? |right,? |then |so |please |i(?:'ll| will|'m going to| want to|'d like to)? |let me |let's |we )*(?:just )?";
+const FINAL = [
+  [/^Give (Wren|Nell) (your|a) ticket/, /(give|hand|offer|pass)\b.*\b(ticket|it)\b/], [/^Get on the ferry/, /((get|go|climb|step|walk|hop|jump)\b.*\b(on|onto|aboard)\b|board\b)/], [/^Stay on the dock/, /(stay|remain|stop here|let (it|the ferry) go|wait for the next)\b/],
+  [/^Take Marrow's pen/, /(sign\b|(take|use|grab)\b.*\bpen\b)/], [/^Take Wren's place/, /((take|swap)\b.*\b(places?|chain)\b|go (on the chain|instead)|swap\b)/], [/^Pull the/, /(pull|open|take|try)\b/], [/^Burn the bond/, /(burn|set fire|light)\b/],
+  [/^Ask him to stay/, /((ask|tell|beg) (him|the man)( if he'll| to)? stay|(say |tell him |ask him )?["']?(please )?stay\b)/], [/^Give Nell (her purse|the deed)/, /(give|hand|return|pass|offer)\b/], [/^Give Marrow the handle/, /(give|hand|sell|swap|trade)\b.*\b(marrow|him)\b/],
+].map(([label, said]) => [label, new RegExp(I + said.source)]);
 // Who is here, and which of them you mean.
 const near = {
   nell: (s) => (s.at === "bar" && !s.f.walked && !s.f.sent) || (s.at === "dock" && s.f.walked && !s.f.nellAboard && !s.f.nellAway),
@@ -1146,7 +1159,7 @@ function giving(s, raw, low, to, list) {
   const f = s.f; if (!/\b(give|hand|return|offer|pass|show|lend)\b/.test(low)) return null;
   const it = low.match(/\b(purse|deed|bond|handle|ticket|letter|coat|money|drink)\b/)?.[1]; if (!it || it === "coat" || it === "drink") return null;
   const who = to || (/\b(her|him|them)\b/.test(low) ? (it === "handle" ? "odd" : it === "bond" ? "wren" : ["nell", "wren"].find((k) => near[k](s))) : null); if (!who || !near[who](s)) return null;
-  const name = { nell: "Nell", wren: "Wren", odd: "Odd", marrow: "Marrow" }[who], offered = list.find((ch) => new RegExp(it, "i").test(ch.label) && new RegExp(name || "^$").test(ch.label) && /^(Give|Pass|Hang|Bring)/.test(ch.label)); if (offered) return offered;
+  const name = { nell: "Nell", wren: "Wren", odd: "Odd", marrow: "Marrow" }[who], offered = list.find((ch) => new RegExp(it, "i").test(ch.label) && (ch.label.match(/\b(Nell|Wren|Odd|Marrow)\b(?!'s)/) || [])[1] === name && /^(Give|Pass|Hang|Bring)/.test(ch.label)); if (offered && (it === "bond" || !/^\W*(i |let me |just )*show\b/.test(low))) return offered;
   const say = (x) => own(raw, 0, () => x);
   if (it === "ticket" && who === "nell") return say(f.nell === 2 ? `"Not yet," says Nell. "Wait till you're stood there with it in your hand and they're ringing the bell. Then you'll know if you meant it."` : `"I couldn't," she says. "You don't know me."`);
   if (it === "ticket" && who === "wren") return say(f.free ? `"Hang on to it," says Wren. "You might need it. You did last time."` : `"What would I do with it in here?" says Wren.`);

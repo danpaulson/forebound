@@ -153,6 +153,18 @@ test("the person in front of you knows you mean them", () => {
   assert.match(did(gang, "tell wren the truth"), /^! .*write it down/); assert.match(did(gang, "wren"), /^! /); assert.match(did(gang, "give wren my ticket"), /^Give Wren your ticket/); assert.match(did(gang, "sail away on the ferry"), /^! That one can't/);
   assert.match(did({ at: "ropewalk", t: 200, scene: "box", f: { free: "drain" } }, "pull the left drawer and burn the bond"), /Leave mine/);
   assert.match(did({ at: "bar", f: {} }, "sit with the woman"), /^Sit down/);
+  // Codex's round: none of these may do anything final.
+  const chained = { at: "dock", t: 300, scene: "gang", f: { wren: true, know: true } }, man = { at: "dock", t: 250, f: { away: 1 } };
+  for (const x of ["don't board without Wren", "why are they on the chain?", "should I get on the ferry?", "look at the pen", "the chain", "ferry", "I'd never get on"]) assert.match(did(chained, x), /^! /, x);
+  for (const x of ["give wren a hug", "get on if wren does", "would nell like a ticket?", "ticket"]) assert.match(did(gang, x), /^! /, x);
+  for (const x of ["ask him why", "go back", "man", "why won't he stay?"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);
+  for (const x of ["ask him to stay", "stay", "tell him to stay"]) assert.match(did(man, x), /it's just the words/, x);
+  for (const x of ["get on the ferry", "I'll get on", "board", "go aboard"]) assert.match(did(chained, x), /^Get on/, x);
+  assert.match(did(chained, "take wren's place"), /^Take Wren's place/); assert.match(did(chained, "I'll stay"), /^Stay/);
+  const rope = { at: "ropewalk", t: 60, f: { free: "drain", wren: true, handle: "have", lent: true, marrow: true, pen: true, odd: true, trick: true } };
+  for (const x of ["show my friend the handle", "show wren the handle", "handle"]) assert.doesNotMatch(did(rope, x), /^Give Marrow/, x);
+  assert.doesNotMatch(did({ t: 100, f: { nell: 2, purse: true } }, "ask nell about her purse"), /that's the fare/);
+  assert.match(did({ at: "lane", t: 100, f: { odd: true, eel: "gone", dug: true } }, "close gate"), /crank|spindle/i);
 });
 
 test("the man looking the wrong way", () => {

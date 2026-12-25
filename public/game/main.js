@@ -246,7 +246,7 @@ async function act(was, d, o) {
   if (/paper|deed|bond|Burn/i.test(o.label)) sound.sfx("paper"); if (/Dig/.test(o.label)) { hero.pose = "dig"; sound.sfx("dig"); await wait(1300); } if (/crank/i.test(o.label)) { world.actors.get("odd") && (world.actors.get("odd").pose = "crank"); sound.sfx("crank"); await wait(1300); }
   if (o.place) sound.sfx("door");
   const changed = s.room !== w.room || (s.scene === "gang" && w.scene !== "gang" && w.scene !== "words"), pre = changed && !o.place && s.scene !== "box" && s.scene !== "gang" && s.scene !== "nellwalk";
-  if (pre) { await tell(beats, who || "nell", true); await enter(s.room); return; }
+  if (pre) { await tell(beats, who || (F === "box" ? null : "nell"), true); await enter(s.room); return; }
   const at = hero && { x: hero.x, y: hero.y };
   if (F === "gang" && s.scene === "words" && s.how) { await sail(/Get on/.test(o.label)); sailed = true; }
   if (sailed) hud(); else await enter(s.room, changed ? (s.scene === "gang" ? at : null) : at, first);
