@@ -222,3 +222,15 @@ test("the lines somebody leaves on are still in the story", async () => {
   const go = page.slice(page.indexOf("const GO = {"), page.indexOf("const COMES")), all = [...go.matchAll(/\[\/((?:\\.|[^/])+)\//g)].map((m) => m[1]); assert.ok(all.length >= 5);
   for (const line of all.flatMap((x) => x.split("|"))) assert.match(story, new RegExp(line), line);
 });
+
+test("who is staying, and for how long", () => {
+  const man = { ...start(H), at: "dock", t: 240, f: { away: 1 } };
+  for (const x of ["stay", "please stay", "ask him to stay", "ask him to stay here", "tell him to stay", "tell the man to stay", "ask the man with the small case to stay", "you should stay", "tell him he should stay", "say stay"]) assert.equal(step(man, x).state?.f.away, 2, x);
+  for (const x of ["stay here", "I stay here", "I'll stay", "I want to stay", "I tell him I'll stay", "I tell him I want to stay here", "tell him I will stay", "tell him I'm staying", "ask him if I can stay", "ask him if I should stay", "tell him you want me to stay", "don't ask him to stay", "should he stay?", "stay on the dock"]) assert.notEqual(step(man, x).state?.f.away, 2, x);
+  const dock = { ...start(H), at: "dock", t: 240 };
+  for (const [x, min] of [["wait 1hr for the boat", 60], ["wait 1 hour", 60], ["wait an hour", 60], ["wait half an hour for the ferry", 30], ["wait 10min for the boat", 10], ["wait 10 minutes", 10], ["wait ten minutes for the ferry", 10], ["wait until 11:30 for the ferry", 30], ["wait for the ferry until 11:30", 30], ["wait till half past eleven", 30]]) {
+    const s = min === 60 ? { ...dock, t: 180 } : dock; assert.equal(step(s, x).state?.t - s.t, min, x);
+  }
+  for (const x of ["wait until the ferry loads", "wait until the ferry", "wait for the ferry", "wait till the last boat"]) assert.equal(step(dock, x).state?.scene, "gang", x);
+  for (const x of ["wait 1h30", "wait 1hr 30", "wait 20"]) assert.match(step(dock, x).error || "", /How long/, x);
+});

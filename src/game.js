@@ -1098,8 +1098,9 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
-  const timed = /\d|\b(until|till|til|minutes?|mins?|hours?|hrs?)\b/.test(low) && !/\b(until|till|til)\b.*\b(ferry|boat)\b/.test(low);
+  const boarding = /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat)\b|\b(until|till|til) (it|they) (loads?|boards?|comes?)\b/.test(low), timed = !boarding && /\d|\b(until|till|til|minutes?|mins?|hours?|hrs?)\b/.test(low);
   if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
+  if (!s.scene && !asking && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low)) return list.find((ch) => /^Wait here/.test(ch.label));
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
@@ -1152,7 +1153,7 @@ const FINAL = [
   [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
   [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /^(?!.*\bmy\b).*\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
   [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
-  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(?!.*\bi('ll| will|'m| am)?( going to)? stay)(((please |just )*stay( please)?$)|.*\b(ask|tell|beg|say|you)\b.*\bstay\b)/, "ask tell beg say him man stay he should you here"],
+  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(please |just |i )*(stay|(you|he) (should|could|can|must) stay|(ask|tell|beg) (him|the man( with the( small)? case)?),? (to |that he should |he should |you should )?(please )?stay( here)?|say (to him )?(stay|you should stay|he should stay))( please)?$/, "ask tell beg say him man stay he should could can must you here small case that to with"],
   [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],
   [/^Give Marrow the handle/, /\b(give|hand|sell|swap|trade)\b.*\bhandle\b/, "give hand sell swap trade marrow him odd crank handle for of wren bond nell deed house take"],
 ].map(([label, verb, words]) => [label, verb, new Set(`${FILL} ${words}`.split(" "))]);
@@ -1239,8 +1240,10 @@ function pause(s, raw, low) {
     min = (h - 7) * 60 + (until[4] ? Number(until[4]) : { "half past": 30, "quarter past": 15, "quarter to": -15 }[until[1]] || 0) - s.t;
   } else if (/\b(until|till|til)\b/.test(low)) return "Until when? Say a time, or how long.";
   else {
-    const hours = low.match(new RegExp(`\\b${n} (?:of )?(?:hours?|hrs?)\\b`)), mins = low.match(new RegExp(`\\b${n} ?(?:minutes?|mins?|m)\\b`));
+    const hours = low.match(new RegExp(`\\b${n} ?(?:of )?(?:hours?|hrs?|h)\\b`)), mins = low.match(new RegExp(`\\b${n} ?(?:minutes?|mins?|m)\\b`));
     const half = /\bhalf an? hour\b/.test(low) || /\bhours? and a half\b|\band a half hours?\b/.test(low) ? 30 : 0, whole = hours && !/\bhalf an? hour\b/.test(low) ? num(hours[1]) * 60 : /\band a half hours?\b/.test(low) ? num((low.match(new RegExp(`\\b${n} and a half`)) || [])[1] || 1) * 60 : 0;
+    // Half understood is not understood: ask, sooner than take the wrong amount of somebody's night.
+    if (!half && /\d/.test([hours, mins].reduce((x, m) => (m ? x.replace(m[0], " ") : x), low))) return "How long? Say it in minutes, or say a time.";
     if (whole || half || mins) min = whole + half + (mins ? num(mins[1]) : 0);
   }
   if (!(min > 0)) return "That's been and gone.";
