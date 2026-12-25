@@ -18,6 +18,11 @@ export const lamps = (amb, list) => (x, y) => { let v = amb; for (const l of lis
 export const paint = (p, x, y, w, h, ramp, L, t = 0) => { x |= 0; y |= 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) p.px(i, j, tone(ramp, L(i, j) + (typeof t === "function" ? t(i, j) : t), i, j)); return p; };
 export const shape = (p, pts, ramp, L, t = 0) => p.poly(pts, (x, y) => tone(ramp, L(x, y) + (typeof t === "function" ? t(x, y) : t), x, y));
 
+// Something that hung straight once: draw(q) paints it, and it lands on p turned by a radians about (ax, ay). [x, y, w, h] is where it was.
+export const tilted = (p, draw, [x, y, w, h], ax, ay, a) => { const q = new Pix(p.w, p.h), c = Math.cos(a), s = Math.sin(a); draw(q); for (let Y = y - 9; Y < y + h + 9; Y++) for (let X = x - 9; X < x + w + 9; X++) { const v = q.get(Math.round(ax + (X - ax) * c + (Y - ay) * s), Math.round(ay - (X - ax) * s + (Y - ay) * c)); if (v) p.px(X, Y, v); } };
+// a candle just gone out: a red wick, and a thread of smoke
+export const wisp = (p, x, y, n = 12) => { p.px(x, y, C.red2); for (let i = 2; i < n; i++) if (i < 6 || i % 3) p.px(x + Math.round(Math.sin(i / 2.6) * (0.6 + i / 9)), y - i, i < 6 ? C.stone4 : i < 10 ? C.stone3 : C.stone2); };
+
 // ---------- the room ----------
 const WOOD = [C.ink, C.wood0, C.wood1, C.wood2, C.wood3, C.wood4, C.wood5];
 const DARKWOOD = [C.ink, C.wood0, C.wood0, C.wood1, C.wood2, C.wood3];
@@ -30,10 +35,11 @@ const CLOCK = { x: 238, y: 38, r: 15 };
 const FIRE = { x: 128, y: 112 };
 const TOP = 98, EDGE = 106, BASE = 138, END = 178; // the counter: back of the top, front of the top, floor, left end
 
+const lit = (look) => !look.late && !look.f.candleout; // the candle on the table
 const light = (look) => lamps(look.late ? 0.13 : 0.17, [
-  { x: FIRE.x, y: FIRE.y, r: 105, a: 0.62 }, { x: 206, y: 40, r: 128, a: look.late ? 0.4 : 0.48 }, { x: 284, y: 40, r: 124, a: look.late ? 0.1 : 0.42 },
-  { x: 26, y: 48, r: 74, a: 0.42 },
-  { x: 74, y: 122, r: 46, a: look.late ? 0 : 0.36 },
+  { x: FIRE.x, y: FIRE.y, r: look.f.firebig ? 128 : 105, a: look.f.firebig ? 0.76 : 0.62 }, { x: 206, y: 40, r: 128, a: look.late ? 0.4 : 0.48 }, { x: 284, y: 40, r: 124, a: look.late ? 0.1 : 0.42 },
+  { x: 26, y: 48, r: 74, a: look.f.lanternout ? 0 : 0.42 }, { x: 128, y: 70, r: 34, a: look.f.mantelout ? 0 : 0.1 },
+  { x: 74, y: 122, r: 46, a: lit(look) ? 0.36 : 0 },
 ]);
 const grain = (x, y) => (noise(x, y, 14, 1.6) - 0.5) * 0.16;
 const upgrain = (x, y) => (noise(x, y, 1.6, 16) - 0.5) * 0.16;
@@ -118,7 +124,7 @@ export default {
       p.px(x, y, tone(WOOD, v, x, y));
     }
     // firelight on the boards
-    this.door(p, L); this.window(p, L, look); this.hearth(p, L);
+    this.door(p, L, look); this.window(p, L, look); this.hearth(p, L, look);
     // --- behind the bar
     paint(p, 178, 46, 142, 80, DARKWOOD, L, (x, y) => (x % 11 === 0 ? -0.2 : 0) + upgrain(x, y) - 0.12);
     for (const [y, s] of [[66, 11], [84, 41]]) {
@@ -146,7 +152,7 @@ export default {
     for (let x = END; x < 320; x++) { p.px(x, BASE - 5, tone(BRASS, L(x, 110) * 1.3, x, 1)); p.px(x, BASE - 4, C.lamp0); } // foot rail
     paint(p, END, EDGE + 4, 2, BASE - EDGE - 5, WOOD, L, 0.2);
     // --- table under the window
-    this.table(p, 74, 148, L, !look.late);
+    this.table(p, 74, 148, L, lit(look), look.f.candleout);
     if (look.minute >= 150 && look.minute < 215) p.rect(56, 127, 13, 2, C.stone4).rect(57, 126, 11, 2, C.white).rect(59, 124, 6, 2, C.wood4).rect(60, 124, 3, 1, C.lamp2); // Marrow's supper
     // --- stools. Nell's is the first one and never goes up
     stool(p, 165, 148, L);
@@ -159,7 +165,7 @@ export default {
     hangLamp(p, 206, true); hangLamp(p, 284, !look.late);
     return p;
   },
-  door(p, L) {
+  door(p, L, look) {
     paint(p, 8, 60, 36, 66, DARKWOOD, L, 0.12); p.rect(11, 63, 30, 63, C.ink);
     paint(p, 12, 64, 28, 61, WOOD, L, (x, y) => ((x - 12) % 7 === 6 ? -0.24 : (x - 12) % 7 === 0 ? 0.1 : 0) + upgrain(x, y) + 0.02);
     for (const y of [72, 110]) { p.rect(12, y, 20, 3, C.stone1).rect(12, y, 20, 1, C.stone2); for (const x of [14, 21, 28]) p.px(x, y + 1, C.stone4); }
@@ -167,7 +173,7 @@ export default {
     p.px(22, 83, C.night4).px(29, 89, C.night4); p.rect(35, 98, 3, 5, C.lamp1).rect(35, 98, 2, 2, C.lamp3);
     shape(p, [[6, 131], [46, 131], [48, 139], [2, 139]], [C.wood0, C.red0, C.red1, C.red2], L, (x, y) => (y === 132 || y === 137 ? 0.2 : 0)); // mat
     // ship's lantern on a bracket over the door
-    p.rect(20, 40, 8, 1, C.stone1).rect(25, 40, 1, 4, C.stone2).rect(23, 43, 5, 1, C.lamp1).rect(22, 44, 7, 2, C.lamp0).rect(22, 46, 7, 7, C.lamp3).rect(24, 47, 3, 5, C.lamp4).rect(25, 48, 1, 3, C.white).rect(22, 46, 1, 7, C.wood1).rect(28, 46, 1, 7, C.wood1).rect(21, 53, 9, 2, C.lamp0).rect(21, 53, 9, 1, C.lamp1);
+    p.rect(20, 40, 8, 1, C.stone1).rect(25, 40, 1, 4, C.stone2).rect(23, 43, 5, 1, C.lamp1).rect(22, 44, 7, 2, C.lamp0).rect(22, 46, 7, 7, look.f.lanternout ? C.stone1 : C.lamp3).rect(24, 47, 3, 5, look.f.lanternout ? C.stone0 : C.lamp4).rect(25, 48, 1, 3, look.f.lanternout ? C.stone2 : C.white).rect(22, 46, 1, 7, C.wood1).rect(28, 46, 1, 7, C.wood1).rect(21, 53, 9, 2, C.lamp0).rect(21, 53, 9, 1, C.lamp1);
   },
   window(p, L, look) {
     const x = 60, y = 48, w = 34, h = 42;
@@ -179,11 +185,12 @@ export default {
     for (let i = 0; i < 9; i++) { const X = x + Math.floor(hash(i, 2) * w), Y = y + Math.floor(hash(i, 4) * (h - 8)), n = 2 + Math.floor(hash(i, 6) * 5); p.rect(X, Y, 1, n, C.night4).px(X, Y + n, C.mist); }
     p.rect(x + 16, y, 2, h, C.wood1).rect(x, y + 21, w, 2, C.wood1).rect(x, y + 21, w, 1, C.wood2);
     paint(p, x - 5, y + h + 1, w + 10, 3, WOOD, L, (i, j) => (j === y + h + 1 ? 0.24 : 0));
+    if (look.f.curtainshut) for (let j = 0; j < 45; j++) for (let i = -2; i < w + 2; i++) { const m = Math.abs(i - w / 2 + 0.5) < 1, hem = j > 42; p.px(x + i, y - 2 + j, m || j === 44 ? C.wood0 : tone([C.wood0, C.red0, C.red1, C.red2, C.red3], L(x + i, y + j) + Math.sin(i * 1.15 + Math.sin(j / 17)) * 0.16 - (hem ? 0.2 : 0.02), i, j)); } // drawn across: the harbour can see to itself
     // short red curtains, drawn back
-    for (const s of [0, 1]) for (let j = 0; j < 40; j++) { const n = 8 - Math.round(4 * Math.sin((j / 40) * 3.1)); for (let i = 0; i < n; i++) p.px(s ? x + w + 1 - i : x - 2 + i, y - 2 + j, tone([C.wood0, C.red0, C.red1, C.red2], L(x, y + j) + (i % 3 === 1 ? 0.15 : -0.12), i, j)); }
+    else for (const s of [0, 1]) for (let j = 0; j < 40; j++) { const n = 8 - Math.round(4 * Math.sin((j / 40) * 3.1)); for (let i = 0; i < n; i++) p.px(s ? x + w + 1 - i : x - 2 + i, y - 2 + j, tone([C.wood0, C.red0, C.red1, C.red2], L(x, y + j) + (i % 3 === 1 ? 0.15 : -0.12), i, j)); }
     paint(p, x - 6, y - 4, w + 12, 2, BRASS, L, 0);
   },
-  hearth(p, L) {
+  hearth(p, L, look) {
     const x0 = 106, x1 = 150;
     paint(p, x0, 20, 44, 58, PLASTER, L, (x, y) => (noise(x, y, 12) - 0.5) * 0.2 + (x === x0 ? 0.12 : x > x1 - 4 ? -0.14 : 0.02)); // breast
     const brick = (x, y) => { const r = Math.floor(y / 5), o = (x + (r % 2) * 5) % 10; return y % 5 === 0 || o === 0 ? -0.18 : (hash(Math.floor((x + (r % 2) * 5) / 10), r) - 0.5) * 0.2 + 0.02; };
@@ -194,18 +201,21 @@ export default {
     // logs, flames
     p.rect(117, 121, 23, 3, C.wood0).rect(119, 118, 19, 3, C.wood1).rect(117, 121, 3, 3, C.wood3).rect(136, 118, 3, 3, C.lamp1); p.rect(121, 122, 14, 1, C.lamp1).rect(124, 119, 8, 1, C.lamp2);
     const flame = (cx, b, w, h, c) => { for (let j = 0; j < h; j++) { const q = j / h, n = w * Math.sqrt(1 - q) * (0.7 + 0.5 * Math.sin(q * 3)), k = Math.sin(q * 5 + cx) * 1.6 * q; for (let i = -n; i <= n; i++) p.px(Math.round(cx + i + k), b - j, c); } };
-    flame(128, 119, 8, 19, C.lamp1); flame(121, 119, 4, 11, C.lamp1); flame(135, 119, 4, 13, C.lamp1);
-    flame(128, 119, 6, 15, C.lamp2); flame(121, 119, 2, 7, C.lamp2); flame(135, 119, 2, 8, C.lamp2); flame(128, 119, 4, 10, C.lamp3); flame(127, 118, 2, 6, C.lamp4);
+    if (look.f.firebig) { p.rect(116, 115, 25, 4, C.wood0).rect(118, 114, 21, 3, C.wood2).rect(116, 115, 3, 3, C.wood4).rect(138, 114, 3, 3, C.lamp2); for (const [q, w, h] of [[0, 1, 0], [1, 0.72, 5], [2, 0.45, 11], [3, 0.24, 15]]) { const c = [C.lamp1, C.lamp2, C.lamp3, C.lamp4][q]; flame(128, 118, 11 * w, 27 - h, c); flame(119, 118, 5 * w, 20 - h, c); flame(138, 118, 5 * w, 22 - h, c); } p.px(124, 89, C.lamp2).px(133, 86, C.lamp3).px(120, 94, C.lamp3); }
+    else { flame(128, 119, 8, 19, C.lamp1); flame(121, 119, 4, 11, C.lamp1); flame(135, 119, 4, 13, C.lamp1);
+    flame(128, 119, 6, 15, C.lamp2); flame(121, 119, 2, 7, C.lamp2); flame(135, 119, 2, 8, C.lamp2); flame(128, 119, 4, 10, C.lamp3); flame(127, 118, 2, 6, C.lamp4); }
     for (const x of [115, 140]) p.rect(x, 112, 2, 13, C.stone1).rect(x, 111, 2, 2, C.lamp2);
     // mantel and what lives on it
     paint(p, x0 - 8, 77, 60, 5, WOOD, L, (x, y) => (y === 77 ? 0.24 : y === 81 ? -0.24 : grain(x, y) - 0.02)); p.rect(x0 - 6, 82, 56, 1, C.ink);
     p.rect(110, 70, 3, 7, C.lamp4).rect(112, 70, 1, 7, C.wood4).rect(109, 75, 5, 2, C.lamp1); p.rect(142, 71, 3, 6, C.lamp4).rect(141, 75, 5, 2, C.lamp1);
+    for (const [x, y] of [[111, 69], [143, 70]]) if (look.f.mantelout) wisp(p, x, y, 11); else p.rect(x, y - 3, 1, 3, C.lamp3).px(x, y - 1, C.white).px(x, y - 4, C.lamp2);
     p.rect(118, 74, 5, 3, C.night3).rect(119, 73, 3, 1, C.night4);
     // picture: a ship that did come back
-    paint(p, 116, 38, 26, 22, BRASS, L, -0.14); p.rect(118, 40, 22, 18, C.wood0).ramp(119, 41, 20, 10, [C.night2, C.night4, C.lamp3]).ramp(119, 51, 20, 6, [C.sea3, C.sea1]);
-    p.poly([[123, 50], [136, 50], [134, 54], [125, 54]], C.wood0).rect(129, 42, 1, 8, C.wood0).poly([[130, 43], [135, 49], [130, 49]], C.stone5).poly([[128, 44], [125, 49], [128, 49]], C.stone4);
+    const picture = (p) => { paint(p, 116, 38, 26, 22, BRASS, L, -0.14); p.rect(118, 40, 22, 18, C.wood0).ramp(119, 41, 20, 10, [C.night2, C.night4, C.lamp3]).ramp(119, 51, 20, 6, [C.sea3, C.sea1]);
+    p.poly([[123, 50], [136, 50], [134, 54], [125, 54]], C.wood0).rect(129, 42, 1, 8, C.wood0).poly([[130, 43], [135, 49], [130, 49]], C.stone5).poly([[128, 44], [125, 49], [128, 49]], C.stone4); };
+    if (look.f.piccrooked) { tilted(p, (q) => q.rect(116, 38, 28, 24, C.wood1), [116, 38, 28, 24], 130, 36, 0.15); tilted(p, picture, [116, 38, 26, 22], 129, 36, 0.15); } else picture(p);
   },
-  table(p, x, y, L, candle) {
+  table(p, x, y, L, candle, blown) {
     p.oval(x, y - 1, 17, 3, C.wood0); p.rect(x - 2, y - 17, 4, 15, C.wood1).rect(x - 2, y - 17, 1, 15, C.wood3); p.line(x - 9, y - 1, x - 1, y - 6, C.wood1).line(x + 9, y - 1, x + 1, y - 6, C.wood0).line(x - 9, y, x - 1, y - 5, C.wood0);
     for (const s of [-1, 1]) { // chairs, backs to the wall
       const X = x + s * 25 - 5; paint(p, X, y - 34, 11, 3, WOOD, L, 0.08); for (const i of [0, 5, 10]) paint(p, X + i, y - 31, 1 + (i === 0), 14, WOOD, L, i === 0 ? 0.06 : -0.08);
@@ -214,7 +224,7 @@ export default {
     for (let j = -4; j <= 4; j++) for (let i = -21; i <= 21; i++) if ((i * i) / 441 + (j * j) / 17 <= 1) p.px(x + i, y - 19 + j, tone(WOOD, L(x + i, y - 19) + 0.1 + grain(x + i, y + j), i + 40, j + 40));
     for (let i = -20; i <= 20; i++) { const j = Math.round(Math.sqrt(Math.max(0, 1 - (i * i) / 441)) * 4); p.px(x + i, y - 18 + j, C.wood1).px(x + i, y - 17 + j, C.wood0); }
     p.rect(x - 1, y - 28, 3, 8, C.lamp4).rect(x + 1, y - 28, 1, 8, C.wood5).rect(x - 3, y - 20, 7, 1, C.lamp1);
-    if (candle) p.rect(x, y - 32, 1, 3, C.lamp3).px(x, y - 30, C.white).px(x, y - 33, C.lamp2);
+    if (candle) p.rect(x, y - 32, 1, 3, C.lamp3).px(x, y - 30, C.white).px(x, y - 33, C.lamp2); else if (blown) wisp(p, x, y - 29, 15);
     p.rect(x + 8, y - 25, 5, 6, C.stone3).rect(x + 8, y - 25, 1, 6, C.stone5).rect(x + 8, y - 25, 5, 1, C.stone1).px(x + 13, y - 23, C.stone3).px(x + 13, y - 22, C.stone3);
   },
   mid(look) { // the counter and what stands on it: in front of the barman and of whoever sits at its end, behind everybody on this side of it
@@ -233,17 +243,25 @@ export default {
     return p;
   },
   lights: (look) => [
-    { x: FIRE.x, y: FIRE.y, r: 62, c: "#f09a33", a: 0.5, flicker: true }, { x: 25, y: 49, r: 30, c: "#ffcb62", a: 0.35 }, { x: 206, y: 37, r: 46, c: "#ffcb62", a: 0.4 },
-    ...(look.late ? [] : [{ x: 284, y: 37, r: 44, c: "#ffcb62", a: 0.4 }, { x: 74, y: 117, r: 26, c: "#ffcb62", a: 0.4, flicker: true }]),
+    { x: FIRE.x, y: FIRE.y, r: look.f.firebig ? 82 : 62, c: "#f09a33", a: look.f.firebig ? 0.62 : 0.5, flicker: true }, ...(look.f.lanternout ? [] : [{ x: 25, y: 49, r: 30, c: "#ffcb62", a: 0.35 }]),
+    ...(look.f.mantelout ? [] : [[111, 67], [143, 68]].map(([x, y]) => ({ x, y, r: 11, c: "#ffcb62", a: 0.4, flicker: true }))), { x: 206, y: 37, r: 46, c: "#ffcb62", a: 0.4 },
+    ...(look.late ? [] : [{ x: 284, y: 37, r: 44, c: "#ffcb62", a: 0.4 }]), ...(lit(look) ? [{ x: 74, y: 117, r: 26, c: "#ffcb62", a: 0.4, flicker: true }] : []),
   ],
   water: null,
   walk: { x0: 18, x1: 298, y0: 154, y1: 178 },
   scale: [0.92, 1],
   start: { x: 60, y: 164 },
   spots: {
-    exit: { x: 26, y: 156, box: [8, 60, 36, 72] }, fire: { x: 128, y: 156, box: [102, 76, 52, 52] }, nell: { x: 142, y: 158, box: [150, 100, 32, 50] },
+    exit: { x: 26, y: 156, box: [8, 60, 36, 72] }, fire: { x: 100, y: 157, box: [102, 76, 52, 52] }, nell: { x: 142, y: 158, box: [150, 100, 32, 50] },
     barman: { x: 236, y: 157, box: [222, 62, 32, 44] }, clock: { x: 214, y: 160, box: [218, 18, 40, 40] },
     marrow: { x: 96, y: 160, box: [44, 82, 34, 48] }, // only while he's in: main.js, cast()
+  },
+  // What can be looked at. x, y: where you stand for it. box: what you tap, and also: more of the same.
+  things: {
+    fire: { x: 100, y: 157, box: [110, 90, 36, 38] }, mantel: { x: 146, y: 156, box: [98, 66, 60, 16] }, painting: { x: 129, y: 156, box: [114, 36, 30, 26] }, lantern: { x: 26, y: 156, box: [18, 39, 15, 18] }, door: { x: 26, y: 156, box: [8, 60, 36, 66] },
+    candle: { x: 50, y: 156, box: [67, 113, 13, 16] }, tankard: { x: 98, y: 156, box: [81, 118, 13, 13] }, table: { x: 98, y: 157, box: [50, 129, 50, 20] }, window: { x: 77, y: 156, box: [66, 46, 22, 44] }, curtains: { x: 62, y: 156, box: [54, 43, 13, 48], also: [[87, 43, 13, 48]] },
+    bottles: { x: 204, y: 157, box: [184, 56, 36, 28], also: [[220, 68, 36, 16], [256, 56, 50, 28]] }, mugs: { x: 196, y: 157, box: [184, 44, 34, 12], also: [[258, 44, 48, 12]] }, lamps: { x: 206, y: 160, box: [196, 22, 20, 18], also: [[274, 22, 20, 18]] },
+    pumps: { x: 271, y: 157, box: [259, 82, 26, 20] }, cloth: { x: 218, y: 157, box: [210, 91, 15, 13] }, counter: { x: 236, y: 157, box: [178, 98, 132, 36] }, stools: { x: 232, y: 157, box: [206, 126, 17, 24], also: [[244, 126, 17, 24], [280, 126, 17, 24]] },
   },
   people: { nell: { x: 165, y: 146, sit: true, flip: false }, barman: { x: 238, y: 109, flip: true }, marrow: { x: 60, y: 125 } },
   smoke: [],

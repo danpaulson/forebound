@@ -41,7 +41,7 @@ function back(look) {
   p.rect(338, 107, 40, 3, C.ink).rect(338, 106, 40, 2, C.wood3).rect(338, 106, 40, 1, C.wood4).rect(338, 98, 40, 3, C.wood2).rect(338, 98, 40, 1, C.wood4).rect(338, 101, 40, 1, C.ink); for (const x of [341, 373]) p.rect(x, 97, 2, 22, C.ink).rect(x, 98, 1, 20, C.stone2); p.dither(339, 117, 40, 3, C.ink, 0.5);
   p.rect(92, 88, 3, 30, C.ink).rect(93, 89, 1, 28, C.stone2); for (let k = 0; k < 3; k++) ring(p, 93, 96, 7 - k, 7 - k, k === 1 ? C.stone5 : C.stone4, C.red2);
   for (const x of [212, 316]) { p.rect(x, 108, 3, 2, C.stone3); ring(p, x + 1, 112, 3, 3, C.stone3, C.stone1); }
-  p.art(228, 94, ["..aa....", ".aaka...", "yaaaaa..", "..aabbb.", "..aaabbk", "...aa...", "...o.o.."], { a: C.stone5, b: C.stone3, k: C.ink, y: C.lamp2, o: C.lamp1 }); // a gull, asleep on one side
+  if (!look.f?.gullgone) p.art(228, 94, ["..aa....", ".aaka...", "yaaaaa..", "..aabbb.", "..aaabbk", "...aa...", "...o.o.."], { a: C.stone5, b: C.stone3, k: C.ink, y: C.lamp2, o: C.lamp1 }); // a gull, asleep on one side
   return p;
 }
 function front() { // the town, below us: ridge after ridge, and the light coming up between
@@ -63,6 +63,10 @@ export default {
   water: { x0: 105, x1: 260, y0: HZ + 1, y1: 93 }, // the moon's road; everything in the band moves, so no posts in it
   walk: { x0: 14, x1: 466, y0: 121, y1: 148 }, scale: [0.9, 1], start: { x: 28, y: 138 },
   spots: { exit: { x: 462, y: 136, box: [448, 84, 32, 72] } },
+  things: {
+    gull: { x: 233, y: 124, box: [225, 91, 16, 13] }, bench: { x: 358, y: 126, box: [337, 96, 43, 23] }, ring: { x: 114, y: 125, box: [85, 87, 17, 31] }, lamps: { x: 80, y: 126, box: [58, 48, 17, 70], also: [[254, 48, 17, 70], [422, 48, 17, 70]] }, moon: { x: 172, y: 126, box: [157, 12, 31, 31] },
+    sea: { x: 172, y: 126, box: [104, 73, 196, 28] }, roofs: { x: 190, y: 148, box: [0, 158, 480, 22] }, pier: { x: 30, y: 126, box: [0, 60, 58, 32] }, far: { x: 396, y: 126, box: [300, 46, 180, 27] },
+  },
   people: { nell: { x: 58, y: 136 } },
   smoke: [{ x: 98, y: 150 }, { x: 232, y: 149 }, { x: 402, y: 150 }],
 };

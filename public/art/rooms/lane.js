@@ -4,6 +4,7 @@ import { Pix, C, M, lit, fill, tone, warmth, hash, noise, clamp, bay, planksV, p
 const W = 400, H = 180, WALL = 33, BASE = 112, KERB = 152;
 const flooded = (l) => l.ending === "flood", dry = (l) => l.f?.lane === "dry", woken = (l) => l.f?.lane === "woken" || !!l.f?.up;
 export const surface = (l) => (flooded(l) ? 88 : dry(l) ? 172 : l.minute >= 240 ? Math.round(149 - (Math.min(300, l.minute) - 240) / 20) : Math.round(169 - l.minute / 20)); // where the water stands
+const up = (l, i) => i === 0 && !!l.f?.knocked; // you knocked, and somebody lit a candle to see who it was
 const POST = 246; // the street lamp
 const HOUSES = [ // x, width, eaves, ridge, lean at the top, wall, door x, window x, lit
   { x: 2, w: 56, e: 66, r: 43, lean: 4, m: "plaster", d: 10, n: 34, on: false, base: 2.7 },
@@ -14,11 +15,11 @@ const HOUSES = [ // x, width, eaves, ridge, lean at the top, wall, door x, windo
 
 function lampsFor(look) {
   const L = [{ x: POST, y: 62, r: 86, s: 0.85 }, { x: 281, y: 84, r: 44, s: 0.8 }];
-  HOUSES.forEach((h) => { if (h.on || woken(look)) L.push({ x: h.x + h.n + 6, y: 86, r: 36, s: 0.55 }); if (woken(look)) L.push({ x: h.x + h.d + 8, y: 98, r: 46, s: 0.7 }); });
+  HOUSES.forEach((h, i) => { if (h.on || woken(look) || up(look, i)) L.push({ x: h.x + h.n + 6, y: 86, r: 36, s: 0.55 }); if (woken(look)) L.push({ x: h.x + h.d + 8, y: 98, r: 46, s: 0.7 }); });
   return L;
 }
 function house(p, h, i, look, lamps) {
-  const { x, w, e, r, lean } = h, all = woken(look), on = (h.on || all) && !flooded(look), at = (y) => (lean * (BASE - y)) / (BASE - e), mat = M[h.m];
+  const { x, w, e, r, lean } = h, all = woken(look), on = (h.on || all) && !flooded(look), pane = on || (up(look, i) && !flooded(look)), at = (y) => (lean * (BASE - y)) / (BASE - e), mat = M[h.m];
   const tex = h.m === "wood" ? planksH(5, h.base) : h.m === "brick" ? blocks(8, 4, h.base, 0.9) : (X, Y) => h.base + (noise(X / 9 + i * 7, Y / 7) - 0.5) * 1.5 + (noise(X / 4, Y / 16 + i) > 0.74 ? -0.7 : 0);
   const off = (Y) => Math.round(at(Y));
   // shadow of the house on the sea wall, then walls
@@ -48,12 +49,12 @@ function house(p, h, i, look, lamps) {
     p.rect(dx + 1, dt + 8, 14, 1, C.ink).rect(dx + 1, dt + 32, 14, 1, C.ink).rect(dx + 12, dt + 20, 2, 2, C.wood5).rect(dx + 1, dt + 10, 6, 1, C.stone1).rect(dx + 1, dt + 34, 6, 1, C.stone1);
     if (on) p.rect(dx, BASE - 1, 16, 1, C.lamp1);
   }
-  win(p, x + h.n + Math.round(lean * 0.5), 80, 12, 15, on, { curtain: i === 2 ? 0.2 : 0.12, frame: C.wood2 });
+  win(p, x + h.n + Math.round(lean * 0.5), 80, 12, 15, pane, { curtain: i === 2 ? 0.2 : 0.12, frame: C.wood2 });
   p.rect(x + h.n - 1, 98, 14, 4, C.ink).rect(x + h.n, 98, 12, 3, C.wood2).rect(x + h.n, 98, 12, 1, C.wood3); for (let k = 0; k < 5; k++) p.rect(x + h.n + k * 3 - 1, 95 - (k & 1), 2, 3, k & 1 ? C.green2 : C.green1);
   const step = (a, y, b) => { p.rect(a, y, b, 5, C.ink); fill(p, a + 1, y, b - 2, 4, (X, Y) => tone(M.stone, Y === y ? 4.2 : 2.6, warmth(lamps, X, Y - 10), X, Y)); };
   step(dx - 5, BASE - 1, 26); step(dx - 8, BASE + 3, 32);
 }
-function washing(p, x0, y0, x1, y1, seed, lamps) {
+function washing(p, x0, y0, x1, y1, seed, lamps, gone) {
   const at = (x) => { const t = (x - x0) / (x1 - x0); return Math.round(y0 + (y1 - y0) * t + 20 * t * (1 - t)); };
   rope(p, x0, y0, x1, y1, 5, C.stone3);
   const SHAPES = [["..aaa.aaa..", ".aaaaaaaaa.", "aaaaaaaaaaa", "aaaaaaaaaaa", "aa.aaaaa.aa", "aa.aaaaa.aa", "aa.aaaaa.aa", "...aaaaa...", "...aaaaa...", "...aaaaa..."],
@@ -62,7 +63,7 @@ function washing(p, x0, y0, x1, y1, seed, lamps) {
   let x = x0 + 6; const order = seed & 1 && seed > 9 ? ["2w", "0r", "4w", "4w", "1s"] : ["0w", "3r", "2w", "0s", "4r"];
   for (const o of order) {
     const rows = SHAPES[+o[0]], m = DYE[o[1]], w = rows[0].length; if (x + w > x1 - 3) break;
-    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== "a") return; const X = x + i, y = at(X) + j, D = X + Math.round((j / 12) ** 2 * 2); p.px(D, y, j === rows.length - 1 ? m[0][1] : tone(m, 3.7 + Math.sin(i * 0.95 + x) * 0.75 - (j / 13) * 0.6, warmth(lamps, X, y) * 0.7, X, y)); }));
+    if (!(gone && o === "0r")) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== "a") return; const X = x + i, y = at(X) + j, D = X + Math.round((j / 12) ** 2 * 2); p.px(D, y, j === rows.length - 1 ? m[0][1] : tone(m, 3.7 + Math.sin(i * 0.95 + x) * 0.75 - (j / 13) * 0.6, warmth(lamps, X, y) * 0.7, X, y)); }));
     p.px(x + 1, at(x + 1) - 1, C.wood5).px(x + w - 2, at(x + w - 2) - 1, C.wood5); x += w + 3;
   }
 }
@@ -129,7 +130,7 @@ function back(look) {
   HOUSES.forEach((h, i) => house(p, h, i, look, lamps));
   gate(p, look, lamps); if (fl && !look.f?.dug) wreck(p, lamps, !look.f?.eel);
   hut(p, look, lamps);
-  washing(p, 57, 58, 124, 56, 21, lamps); washing(p, 180, 57, 256, 50, 5, lamps); p.rect(56, 56, 3, 4, C.ink);
+  washing(p, 57, 58, 124, 56, 21, lamps, look.f?.sockin); washing(p, 180, 57, 256, 50, 5, lamps); p.rect(56, 56, 3, 4, C.ink);
   lampPost(p, POST, 118, 52); halo(p, POST, 62, 18, 0.55);
   // small life of the street: a barrel under the leak, a creel, a chair
   p.rect(54, 98, 13, 20, C.ink).rect(55, 99, 11, 18, C.wood2).rect(56, 99, 3, 18, C.wood3).rect(55, 102, 11, 1, C.stone3).rect(55, 112, 11, 1, C.stone2).rect(55, 98, 11, 2, C.sea3).rect(57, 98, 4, 1, C.foam);
@@ -148,7 +149,7 @@ function back(look) {
   fill(p, 0, KERB + 9, 312, 3, (x, y) => (hash(x >> 1, y) > 0.45 ? C.green1 : C.green0)); // the tide line from other nights
   fill(p, 312, 130, 70, H - 130, (x, y) => { const e = Math.min(x - 312, 381 - x); return e < 6 ? tone(M.stone, wallTone(y, x) + 0.4 - e * 0.2, warmth(lamps, x, y - 26) * 0.6, x, y) : C.ink; });
   p.rect(307, 131, 5, KERB - 131, C.ink); fill(p, 308, 130, 4, KERB - 129, (x, y) => tone(M.stone, 4 - (y % 9 === 0 ? 2 : 0), warmth(FL, x, y), x, y)); fill(p, 382, 130, 4, KERB - 129, (x, y) => tone(M.stone, 3.4 - (y % 9 === 0 ? 2 : 0), 0, x, y));
-  const R = [{ x: POST, w: 9, s: 1, warm: true }, { x: 281, w: 8, s: 0.8, warm: true }, { x: 150, w: 28, s: 0.5 }]; HOUSES.forEach((h) => { if (h.on || woken(look)) R.push({ x: h.x + h.n + 6, w: 6, s: 0.8, warm: true }); });
+  const R = [{ x: POST, w: 9, s: 1, warm: true }, { x: 281, w: 8, s: 0.8, warm: true }, { x: 150, w: 28, s: 0.5 }]; HOUSES.forEach((h) => { if (h.on || woken(look) || (h === HOUSES[0] && up(look, 0))) R.push({ x: h.x + h.n + 6, w: 6, s: 0.8, warm: true }); });
   if (dry(look)) { // the pit, emptying: green stone, mud, one bright thread of water going out
     fill(p, 318, 132, 58, S - 132, (x, y) => { const t = (y - 132) / (S - 132); return t < 0.45 ? tone(M.stone, wallTone(x + 5, y) + 0.7 - t, 0, x, y) : noise(x / 6, y / 2) > 0.62 ? C.stone2 : noise(x / 9, y / 3) > 0.45 ? C.wood1 : C.stone1; });
     for (let y = 131; y < S; y++) p.rect(344 + Math.sin(y / 4) * 2, y, 3 + (y - 131) / 7, 1, C.sea3).px(345 + Math.sin(y / 4) * 2, y, C.sea4);
@@ -174,12 +175,17 @@ function front(look) {
 export default {
   id: "lane", w: W, h: H, back, front, surface,
   lights: (look) => [{ x: POST, y: 61, r: 42, c: "#ffcb62", a: 0.5, flicker: true }, { x: 281, y: 83, r: 28, c: "#ffcb62", a: 0.45, flicker: true },
-    ...(flooded(look) ? [] : woken(look) ? HOUSES.map((h) => ({ x: h.x + h.w / 2, y: 90, r: 34, c: "#ffcb62", a: 0.45 })) : HOUSES.filter((h) => h.on).map((h) => ({ x: h.x + h.n + 6, y: 87, r: 24, c: "#f09a33", a: 0.4 })))],
+    ...(flooded(look) ? [] : woken(look) ? HOUSES.map((h) => ({ x: h.x + h.w / 2, y: 90, r: 34, c: "#ffcb62", a: 0.45 })) : HOUSES.filter((h, i) => h.on || up(look, i)).map((h) => ({ x: h.x + h.n + 6, y: 87, r: 24, c: "#f09a33", a: 0.4 })))],
   water: { x0: 0, x1: W, y0: (l) => surface(l) + (l.minute >= 240 && !flooded(l) && !dry(l) ? 5 : 2), y1: H },
   walk: { x0: 14, x1: 304, y0: 122, y1: 148 }, scale: [0.88, 1], start: { x: 28, y: 136 },
   spots: {
-    odd: { x: 276, y: 132, box: [286, 84, 27, 48] }, gate: { x: 303, y: 132, box: [314, 36, 72, 46] }, wreck: { x: 303, y: 140, box: [314, 83, 72, 50] },
-    handle: { x: 270, y: 124, box: [257, 70, 28, 40] }, doors: { x: 104, y: 124, box: [90, 68, 26, 50] }, girl: { x: 160, y: 126, box: [132, 84, 28, 38] }, exit: { x: 16, y: 136, box: [0, 100, 26, 62] },
+    odd: { x: 276, y: 132, box: [286, 84, 27, 48] }, gate: { x: 303, y: 132, box: [314, 36, 72, 46] }, wreck: { x: 303, y: 140, box: [314, 83, 48, 50] },
+    handle: { x: 270, y: 124, box: [260, 72, 16, 36] }, doors: { x: 104, y: 124, box: [90, 68, 26, 50] }, girl: { x: 160, y: 126, box: [132, 84, 28, 38] }, exit: { x: 16, y: 136, box: [0, 100, 26, 62] },
+  },
+  things: {
+    washing: { x: 92, y: 124, box: [58, 57, 58, 18], also: [[182, 54, 58, 20]] }, doors: { x: 32, y: 124, box: [12, 68, 20, 46], also: [[92, 68, 20, 46], [135, 68, 20, 46], [211, 68, 20, 46]] }, windows: { x: 80, y: 126, box: [35, 77, 18, 16], also: [[68, 77, 18, 16], [161, 77, 18, 16], [191, 77, 18, 16]] }, flowers: { x: 80, y: 126, box: [35, 93, 18, 12], also: [[67, 93, 18, 12], [161, 93, 18, 12], [191, 93, 18, 12]] },
+    barrel: { x: 78, y: 124, box: [54, 97, 14, 21] }, basket: { x: 200, y: 126, box: [178, 109, 17, 14] }, lamp: { x: 232, y: 124, box: [239, 54, 14, 18], also: [[241, 72, 12, 46]] }, hutlamp: { x: 262, y: 124, box: [277, 74, 13, 16] }, chimneys: { x: 74, y: 126, box: [66, 23, 13, 21], also: [[45, 27, 13, 20], [168, 28, 13, 21], [190, 22, 13, 21]] },
+    seawall: { x: 140, y: 126, box: [0, 32, 306, 12] }, sea: { x: 206, y: 126, box: [0, 14, 400, 18] }, chain: { x: 74, y: 148, box: [33, 160, 82, 14] }, water: { x: 180, y: 148, box: [0, 166, 308, 14] }, nameplate: { x: 303, y: 134, box: [362, 91, 16, 12] },
   },
   people: { odd: { x: 298, y: 128, flip: true }, girl: { x: 144, y: 117, sit: true }, cat: { x: 163, y: 120 }, eel: { x: 347, y: 120 } },
   smoke: [{ x: 76, y: 24 }, { x: 170, y: 29 }],

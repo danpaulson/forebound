@@ -12,8 +12,9 @@ const IRON = [C.ink, C.stone0, C.stone1, C.stone2, C.stone3, C.stone4, C.stone5]
 const WIN = { x: 52, y: 26, w: 46, h: 62 }, DESK = { x: 150, r: 292, top: 100, edge: 108, foot: 140 };
 const LAMP = { x: 170, y: 86 }, HOOK = { x: 190, y: 50 }, BOX = { x: 234, y: 82, w: 54, h: 24 };
 
+const nobody = (look) => look.minute >= 150 || !!look.f.officelampout; // nobody's lit the lamp, or somebody's put it out
 const set = (look) => {
-  const dark = look.minute >= 150;
+  const dark = nobody(look);
   const L = dark
     ? lamps(0.17, [{ x: 75, y: 60, r: 90, a: 0.24 }, { x: 176, y: 134, r: 110, a: 0.3 }, { x: 250, y: 96, r: 70, a: 0.24 }])
     : lamps(0.26, [{ x: LAMP.x, y: 92, r: 150, a: 0.58 }, { x: LAMP.x, y: 150, r: 90, a: 0.18, sy: 2 }, { x: 75, y: 60, r: 60, a: 0.08 }]);
@@ -153,7 +154,7 @@ export default {
     if (S.dark) for (let x = DESK.x; x < 232; x++) if (p.get(x, DESK.edge)) p.px(x, DESK.edge, C.night4);
     return { pix: p, z: 140 };
   },
-  lights: (look) => (look.minute >= 150
+  lights: (look) => (nobody(look)
     ? [{ x: 75, y: 56, r: 44, c: "#9db9c2", a: 0.25 }, { x: 160, y: 152, r: 46, c: "#6189a3", a: 0.25 }]
     : [{ x: LAMP.x, y: 90, r: 46, c: "#ffcb62", a: 0.5 }, { x: LAMP.x, y: 80, r: 26, c: "#86ae58", a: 0.3 }]),
   water: null,
@@ -161,8 +162,12 @@ export default {
   scale: [0.92, 1],
   start: { x: 52, y: 162 },
   spots: {
-    exit: { x: 28, y: 156, box: [8, 64, 34, 64] }, marrow: { x: 206, y: 156, box: [194, 66, 34, 42] },
+    exit: { x: 28, y: 156, box: [8, 64, 34, 64] }, marrow: { x: 206, y: 156, box: [198, 62, 30, 36] },
     left: { x: 238, y: 156, box: [234, 80, 27, 28] }, right: { x: 284, y: 156, box: [261, 80, 28, 28] },
+  },
+  things: {
+    lamp: { x: 170, y: 156, box: [154, 72, 32, 33] }, window: { x: 75, y: 156, box: [50, 24, 50, 65] }, chart: { x: 126, y: 156, box: [110, 33, 32, 43] }, shelves: { x: 222, y: 156, box: [202, 22, 114, 55], also: [[150, 22, 30, 50]] }, hook: { x: 190, y: 156, box: [183, 41, 16, 40] }, pen: { x: 196, y: 156, box: [186, 85, 13, 19] },
+    books: { x: 76, y: 156, box: [52, 100, 48, 22] }, certificate: { x: 28, y: 156, box: [13, 30, 24, 20] }, papers: { x: 212, y: 156, box: [201, 98, 24, 12] }, rug: { x: 210, y: 162 },
   },
   people: { marrow: { x: 212, y: 113, flip: true } },
   smoke: [],

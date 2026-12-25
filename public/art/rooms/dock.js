@@ -5,7 +5,7 @@ const W = 400, H = 180, HZ = 64, EDGE = 108;
 const LAMPS = [{ x: 104, y: 50, r: 92, s: 1.0 }, { x: 40, y: 88, r: 62, s: 0.75 }, { x: 213, y: 62, r: 60, s: 0.7 }, { x: 384, y: 72, r: 62, s: 0.9 }];
 const inPort = (l) => l.minute >= 270;
 
-function booth(p) {
+function booth(p, look) {
   // boards, a tarred roof, a sign nobody can read any more
   p.rect(0, 40, 72, 84, C.ink);
   fill(p, 0, 42, 70, 82, lit(M.wood, planksV(7, 1.7), LAMPS));
@@ -23,9 +23,12 @@ function booth(p) {
   p.rect(22, 80, 15, 1, C.wood1).rect(22, 88, 15, 1, C.wood1); // pigeonholes
   for (let i = 0; i < 4; i++) p.rect(22 + i * 4, 74, 1, 22, C.wood1).rect(23 + i * 4, 77 + (i & 1), 2, 3, i & 1 ? C.stone5 : C.lamp4).rect(23 + i * 4, 84, 3, 4, i & 1 ? C.wood5 : C.red1);
   p.rect(52, 74, 1, 4, C.ink).rect(50, 78, 5, 6, C.lamp4).rect(49, 79, 7, 4, C.lamp4).rect(51, 84, 3, 2, C.wood1);
-  // blind, half down and crooked
+  if (look.f?.blinddown) { // right down, with the lamp behind it
+    fill(p, 20, 61, 38, 38, (x, y) => (y > 97 ? C.wood1 : (y - 61) % 3 === 2 ? C.wood3 : [C.wood4, C.wood5, C.lamp3, C.lamp4][clamp(Math.floor(3.2 - Math.hypot((x - 46) / 11, (y - 80) / 12) + bay(x, y)), 0, 3)])); p.rect(38, 99, 1, 3, C.wood5);
+  } else { // blind, half down and crooked
   p.poly([[20, 61], [58, 61], [58, 73], [20, 76]], (x, y) => ((y - 61) % 3 === 2 ? C.wood3 : x < 24 ? C.wood3 : C.wood5));
   p.line(20, 76, 58, 73, C.wood1).line(20, 77, 58, 74, C.ink).rect(47, 74, 1, 8, C.wood5).rect(46, 82, 3, 2, C.lamp4);
+  }
 }
 function counter(p) { // hides the clerk's lower half; nobody can walk here
   p.rect(15, 100, 48, 24, C.ink);
@@ -95,12 +98,16 @@ function back(look) {
   fill(p, 0, EDGE - 1, W, 4, (x, y) => (y === EDGE + 2 ? C.ink : tone(M.wood, (y === EDGE - 1 ? 3.4 : 2) + (hash(x >> 4, 2) - 0.5) * 0.8 - (x % 46 === 0 ? 2 : 0), warmth(LAMPS, x, y + 6) * 0.8, x, y)));
   for (const x of [283, 340]) { p.rect(x - 4, EDGE + 1, 9, 2, C.ink).rect(x - 2, EDGE - 6, 5, 8, C.ink).rect(x - 3, EDGE - 8, 7, 3, C.stone1).rect(x - 3, EDGE - 8, 7, 1, C.stone3).rect(x - 1, EDGE - 5, 1, 6, C.stone2); }
   halo(p, 104, 50, 20, 0.6); halo(p, 213, 60, 16, 0.5);
-  booth(p); lampPost(p, 104, 118, 66); crane(p); board(p);
+  booth(p, look); lampPost(p, 104, 118, 66); crane(p); board(p);
   // the salt
   const S = (x, y, w, h) => sack(p, x, y, w, h, LAMPS);
   p.rect(166, 117, 30, 2, C.ink);
   S(177, 104, 19, 13); S(191, 104, 18, 13); S(170, 116, 19, 13); S(186, 117, 20, 13); S(184, 93, 18, 12); S(200, 121, 18, 12);
   p.dither(174, 119, 22, 3, C.stone5, 0.4).dither(164, 118, 12, 3, C.stone4, 0.3); // spilt salt
+  if (look.f?.saltface) { // and somebody has drawn in it
+    fill(p, 162, 120, 30, 12, (x, y) => (Math.hypot((x - 177) / 14.5, (y - 125.5) / 5.6) < 1 - (hash(x, y) - 0.5) * 0.12 ? (y > 129 ? C.stone4 : bay(x, y) < 0.8 ? C.white : C.stone5) : p.get(x, y)));
+    for (const [x, y] of [[173, 123], [181, 123], [171, 126], [172, 127], [173, 128], [174, 128], [175, 128], [176, 128], [177, 128], [178, 128], [179, 128], [180, 128], [181, 128], [182, 127], [183, 126]]) p.px(x, y, C.wood0); p.px(173, 122, C.wood0).px(181, 122, C.wood0);
+  }
   coil(p, 80, 122, 8, 3);
   return p;
 }
@@ -168,14 +175,19 @@ export const ferry = (look) => (inPort(look) ? { pix: paintFerry(true), x: FX, y
 export default {
   id: "dock", w: W, h: H, back, front, ferry,
   lights: (look) => [
-    { x: 104, y: 49, r: 46, c: "#ffcb62", a: 0.5, flicker: true }, { x: 44, y: 84, r: 34, c: "#ffcb62", a: 0.4 }, { x: 213, y: 60, r: 32, c: "#f09a33", a: 0.45, flicker: true }, { x: 380, y: 70, r: 38, c: "#ffcb62", a: 0.45, flicker: true },
+    { x: 104, y: 49, r: 46, c: "#ffcb62", a: 0.5, flicker: true }, { x: 44, y: 84, r: look.f?.blinddown ? 26 : 34, c: "#ffcb62", a: look.f?.blinddown ? 0.22 : 0.4 }, { x: 213, y: 60, r: 32, c: "#f09a33", a: 0.45, flicker: true }, { x: 380, y: 70, r: 38, c: "#ffcb62", a: 0.45, flicker: true },
     ...(inPort(look) ? [{ x: 326, y: 78, r: 46, c: "#ffcb62", a: 0.45 }, { x: 258, y: 58, r: 54, c: "#f09a33", a: 0.3 }] : []),
   ],
   water: { x0: 233, x1: 385, y0: (l) => (l.minute >= 240 && !inPort(l) ? HZ + 11 : HZ + 1), y1: EDGE - 8 }, // everything in the band moves, so only open water is in it
   walk: { x0: 82, x1: 376, y0: 124, y1: 160 }, scale: [0.88, 1], start: { x: 360, y: 146 },
   spots: {
-    window: { x: 86, y: 130, box: [10, 48, 60, 74] }, board: { x: 140, y: 128, box: [114, 56, 50, 58] }, foreman: { x: 206, y: 132, box: [164, 76, 56, 48] },
+    window: { x: 86, y: 130, box: [14, 77, 50, 45] }, board: { x: 140, y: 128, box: [114, 56, 50, 58] }, foreman: { x: 206, y: 132, box: [211, 74, 28, 54] },
     queue: { x: 232, y: 132, box: [236, 82, 62, 44] }, ferry: { x: 334, y: 134, box: [304, 60, 52, 66] }, away: { x: 342, y: 151, box: [304, 94, 24, 60] }, exit: { x: 374, y: 146, box: [364, 78, 36, 100] },
+  },
+  things: {
+    lamp: { x: 122, y: 126, box: [96, 42, 17, 22], also: [[99, 64, 12, 54]] }, moon: { x: 318, y: 138, box: [305, 8, 27, 26] }, blind: { x: 86, y: 128, box: [18, 58, 42, 19] }, coil: { x: 98, y: 126, box: [71, 110, 18, 15] },
+    sacks: { x: 146, y: 136, box: [160, 82, 50, 42], also: [[151, 45, 18, 18]] }, crane: { x: 212, y: 130, box: [196, 24, 16, 58], also: [[158, 4, 34, 38]] }, posts: { x: 236, y: 126, box: [216, 72, 17, 36], also: [[276, 97, 15, 13], [333, 97, 15, 13]] }, rope: { x: 190, y: 160, box: [120, 163, 138, 17], also: [[0, 164, 108, 16], [272, 166, 92, 14]] },
+    water: { x: 262, y: 126, box: [234, 74, 150, 34], also: [[84, 66, 30, 40]] }, far: { x: 300, y: 126, box: [228, 52, 156, 13] }, boards: { x: 226, y: 146 }, // no box: a tap on the floor is a walk
   },
   people: {
     clerk: { x: 39, y: 122 }, foreman: { x: 224, y: 126, flip: true }, nell: { x: 112, y: 132 }, away: { x: 316, y: 151, pose: "wait" },

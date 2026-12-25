@@ -1,6 +1,6 @@
 // The customs house from the street: a square building, one lit door, gratings at the foot of the wall.
 import { Pix, C } from "../pix.js";
-import { hash, noise, tone, lamps, paint, shape } from "./bar.js";
+import { hash, noise, tone, lamps, paint, shape, tilted } from "./bar.js";
 
 const STONE = [C.ink, C.stone0, C.stone1, C.stone2, C.stone3, C.stone4];
 const WARM = [C.wood0, C.wood1, C.wood2, C.wood3, C.wood4, C.wood5, C.lamp4];
@@ -85,7 +85,7 @@ export default {
     // --- windows and gratings
     for (const x of COLS) { windowAt(p, x, 55, 21, free, false); windowAt(p, x, 91, 15, free, true); grating(p, x, free); }
     windowAt(p, 216, 55, 21, free, false); windowAt(p, 217, 91, 15, free || kitchen(look), true); grating(p, 216, true);
-    this.door(p); this.ivy(p, cold);
+    this.door(p, look); this.ivy(p, cold);
     this.street(p, cold, warm, free);
     // --- street lamp
     p.oval(LAMP.x + 1, 138, 6, 2, C.ink); p.rect(LAMP.x - 1, 72, 3, 66, C.ink).rect(LAMP.x - 1, 72, 1, 66, C.stone2).rect(LAMP.x - 3, 128, 7, 10, C.stone0).rect(LAMP.x - 3, 128, 2, 10, C.stone2).rect(LAMP.x - 2, 84, 5, 2, C.stone2).rect(LAMP.x - 6, 74, 13, 1, C.stone1);
@@ -93,7 +93,7 @@ export default {
     p.line(LAMP.x - 6, 54, LAMP.x - 3, 71, C.ink).line(LAMP.x + 6, 54, LAMP.x + 3, 71, C.ink).rect(LAMP.x - 4, 71, 9, 2, C.stone0); p.poly([[LAMP.x - 8, 54], [LAMP.x - 2, 48], [LAMP.x + 3, 48], [LAMP.x + 9, 54]], C.stone0).rect(LAMP.x - 1, 45, 3, 3, C.stone1).line(LAMP.x + 3, 48, LAMP.x + 8, 53, C.stone2);
     return p;
   },
-  door(p) {
+  door(p, look) {
     const { x, w, top } = DOOR, l = x - w / 2;
     // stone surround with an arch, then the lit room behind
     for (let y = top - 9; y < FOOT; y++) for (let i = l - 6; i < l + w + 6; i++) { const arch = y < top + 8 ? Math.hypot((i - x + 0.5) / (w / 2 + 6), (y - top - 8) / 17) <= 1 : true; if (arch) p.px(i, y, i === l + w + 5 || i === l + w ? C.wood3 : (y - top) % 9 === 0 ? C.wood2 : C.wood4); }
@@ -107,8 +107,9 @@ export default {
     p.poly([[l, top + 6], [l + 4, top + 10], [l + 4, FOOT], [l, FOOT]], C.wood1).line(l + 4, top + 10, l + 4, FOOT - 3, C.wood3);
     p.rect(l - 9, FOOT - 3, w + 18, 3, C.wood5).rect(l - 9, FOOT - 1, w + 18, 1, C.wood3).rect(l - 12, FOOT, w + 24, 3, C.wood4).rect(l - 12, FOOT + 3, w + 24, 1, C.wood1);
     // the board over the door: crossed keys
-    p.rect(x - 15, 50, 30, 15, C.wood0).rect(x - 14, 51, 28, 13, C.sea1).frame(x - 14, 51, 28, 13, C.lamp2);
-    p.art(x - 11, 53, [".##.................##.", "#..#...............#..#", "#..####.........####..#", ".##...###.....###...##.", "........###.###........", "..........###..........", "........###.###........", "....#.###.....###.#....", "....###.........###....", "......#.........#......"], { "#": C.lamp3 });
+    const sign = (p) => { p.rect(x - 15, 50, 30, 15, C.wood0).rect(x - 14, 51, 28, 13, C.sea1).frame(x - 14, 51, 28, 13, C.lamp2);
+    p.art(x - 11, 53, [".##.................##.", "#..#...............#..#", "#..####.........####..#", ".##...###.....###...##.", "........###.###........", "..........###..........", "........###.###........", "....#.###.....###.#....", "....###.........###....", "......#.........#......"], { "#": C.lamp3 }); };
+    if (look.f.signcrooked) { p.px(x + 13, 51, C.ink).px(x + 13, 52, C.stone4); tilted(p, sign, [x - 15, 50, 30, 15], x - 13, 51, 0.27); } else sign(p); // on one nail
   },
   ivy(p, L) {
     p.seed = 77;
@@ -171,6 +172,11 @@ export default {
   spots: {
     exit: { x: 20, y: 162, box: [0, 98, 30, 80] }, roof: { x: 48, y: 152, box: [36, 2, 84, 50] }, wren: { x: 126, y: 151, box: [88, 106, 32, 28] },
     warder: { x: 160, y: 153, box: [170, 70, 32, 62] }, drain: { x: 260, y: 154, box: [222, 134, 32, 24] },
+  },
+  things: {
+    ivy: { x: 46, y: 152, box: [38, 28, 21, 102] }, roof: { x: 140, y: 152, box: [66, 14, 158, 30] }, sign: { x: 204, y: 153, box: [170, 49, 32, 17] }, lamp: { x: 254, y: 152, box: [261, 46, 18, 26], also: [[264, 72, 12, 66]] }, moon: { x: 284, y: 153, box: [280, 14, 25, 24] }, ship: { x: 284, y: 152, box: [260, 40, 58, 64] },
+    windows: { x: 124, y: 152, box: [126, 52, 24, 28], also: [[92, 52, 24, 28], [58, 52, 24, 28], [204, 52, 24, 28], [126, 88, 24, 22], [92, 88, 24, 22], [58, 88, 24, 22], [205, 88, 24, 22]] }, door: { x: 206, y: 152, box: [172, 74, 28, 54] }, keys: { x: 206, y: 152, box: [187, 92, 14, 12] }, step: { x: 206, y: 152, box: [160, 127, 52, 13] },
+    drain: { x: 258, y: 154, box: [224, 136, 30, 17] }, wall: { x: 250, y: 152, box: [232, 104, 88, 26] }, bollard: { x: 284, y: 168, box: [296, 138, 24, 42] }, cobbles: { x: 170, y: 164 },
   },
   people: { warder: { x: 187, y: 129, flip: true }, wren: { x: WREN, y: 127 } },
   smoke: [{ x: 97, y: 0 }],

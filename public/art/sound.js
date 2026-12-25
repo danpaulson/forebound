@@ -501,6 +501,18 @@ export class Sound {
         noise(0.5, 190, 1.5, 0.14, 60, 0.12);
         noise(1.5, 150, 2.6, 0.12, 50, 0.3);
         break;
+      case "puff": // a breath, and what was burning
+        noise(0, 1500, 0.2, 0.12, 420, 0.05); noise(0.17, 3600, 0.12, 0.03, 1500);
+        break;
+      case "creak":
+        play("pulse", 0, 196, 0.17, 0.028, { to: 262, attack: 0.03 }); noise(0.17, 1100, 0.06, 0.13, 240); play("triangle", 0.17, 128, 0.07, 0.09, { to: 60 });
+        break;
+      case "knock":
+        [0, 0.17, 0.34].forEach((t) => { play("triangle", t, 168, 0.075, 0.17, { to: 74 }); noise(t, 1300, 0.035, 0.12, 300); });
+        break;
+      case "gull": // off it goes
+        [0, 0.09, 0.19, 0.3].forEach((t) => noise(t, 900, 0.06, 0.09, 2400, 0.02)); play("sine", 0.25, 1180, 0.2, 0.04, { to: 860, attack: 0.03 }); play("sine", 0.52, 1240, 0.26, 0.032, { to: 820, attack: 0.03 });
+        break;
       case "paper":
         [0, 0.044, 0.12, 0.157].forEach((t) => noise(t, 4100, 0.087, 0.077, 1100));
         break;

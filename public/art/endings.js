@@ -4,6 +4,7 @@ import { Pix, C } from "./pix.js";
 import { sky, water, farBank, halo, lantern, fill, lit, tone, slates, blocks, planksV, planksH, ground, noise, hash, clamp, bay, M, warmth, win, rope } from "./harbour.js";
 import { form, curve, strands, cutout, HAIR, CLOTH, SKIN } from "./faces.js";
 import { ferrySide } from "./title.js";
+import { person, anybody, chair, CLOTHES } from "./scenes/arrive.js";
 
 const W = 320, H = 180, mix = (s) => s.map((n) => C[n]);
 const step = (v, x, y, n) => { const k = Math.floor(v), f = clamp((v - k - 0.5) * 1.5 + 0.5); return clamp(k + (bay(x, y) < f ? 1 : 0), 0, n - 1); };
@@ -206,7 +207,7 @@ const PAINT = {
     p.rect(98, 118, 13, 3, C.stone5).rect(98, 121, 13, 1, C.wood1).rect(100, 116, 14, 2, C.white); // his cloth
   },
   // Low Lane asleep, and the sea standing up behind the wall
-  dry(p) {
+  dry(p, look) {
     sky(p, 60, { moon: { x: 230, y: 20, r: 11, glow: 140 }, seed: 52, stars: 60 }); water(p, 0, 38, W, 34, { base: 2, horizon: 30, shine: [{ x: 230, w: 26, s: 1, len: 60 }] }); p.rect(0, 38, W, 1, C.sea2);
     for (let x = 0; x < W; x++) { const y = 55 + Math.sin(x / 11) * 1.6 + noise(x / 8, 3) * 2; p.rect(x, y, 1, 3, C.sea4).px(x, y - 1, hash(x >> 2, 4) > 0.4 ? C.foam : C.sea4); }
     const lamps = [{ x: 262, y: 128, r: 62, s: 0.95 }], b = blocks(17, 8, 2.3); fill(p, 0, 58, W, 84, lit(M.stone, (x, y) => b(x, y) + (y < 60 ? 1.5 : 0) - (y === 62 ? 1.5 : 0) - (y - 60) / 60, lamps));
@@ -229,7 +230,12 @@ const PAINT = {
     halo(p, 262, 130, 24, 0.5); form(p, (m) => m.rect(275, 139, 20, 17, 1), CLOTH.steel, { r: 6, gain: 0.7 }); const o = { r: 7, light: [-0.8, -0.1, 0.5] };
     form(p, [[272, 150], [270, 122], [277, 111], [290, 110], [299, 119], [300, 142], [296, 150]], CLOTH.oil, o); form(p, [[276, 138], [258, 138], [255, 144], [257, 160], [264, 160], [266, 149], [290, 150]], CLOTH.brown, { ...o, r: 5 }); form(p, [[265, 157], [255, 157], [250, 163], [266, 164]], CLOTH.black, { r: 3 }); form(p, [[276, 118], [268, 128], [262, 136], [267, 140], [278, 132]], CLOTH.oil, { ...o, r: 4 });
     form(p, [[274, 98], [287, 97], [289, 108], [279, 112], [273, 107], [271, 103]], SKIN.ruddy, { ...o, r: 5 }); form(p, [[272, 106], [280, 106], [290, 104], [286, 116], [276, 122], [272, 115]], HAIR.white, { ...o, r: 5, tex: strands(0, 1.6, 0.1) }); form(p, [[264, 101], [272, 97], [275, 89], [284, 87], [291, 93], [297, 105], [286, 99], [272, 101]], CLOTH.oil, { ...o, r: 5 }); p.rect(275, 103, 3, 1, C.ink);
-    lantern(p, 246, 157); 
+    lantern(p, 246, 157);
+    if (look?.f?.up) { // everybody, stood listening to it, with the chairs they brought out
+      const warm = (x, y) => clamp(1 - Math.hypot(x - 246, y - 157) / 150), who = [[186, 137, 3], [172, 138, 11], [199, 139, 18], [160, 141, 7], [146, 143, 22], [181, 144, 31], [130, 146, 14], [166, 149, 26], [116, 151, 9], [149, 153, 35], [194, 153, 40], [97, 156, 28], [132, 159, 5], [177, 162, 44], [84, 163, 17], [110, 167, 38], [156, 170, 12]];
+      for (const [x, y, i] of who) { const kid = i % 11 === 0, h = (y - 112) * 0.86 * (kid ? 0.66 : 1), w = warm(x, y); for (let k = 0; k < h * 0.5; k++) if (bay(x - k, y) > k / h) p.px(x - k, y + 1, C.ink).px(x - k, y + 2, C.ink);
+        person(p, x, y, h, { ...anybody(i + 2), view: "back", light: [0.9, -0.2], v: 0.1 + w * 0.3, rim: w > 0.45 ? C.lamp3 : C.wood4, line: C.ink }); if (i % 4 === 2) chair(p, x + (i & 8 ? 13 : -13), y + 2, h * 0.52, CLOTHES[3], !!(i & 8)); }
+    }
     // a cat on a step, hat and all
     const fur = mix(["ink", "stone0", "stone1", "stone2", "stone3", "stone4"]); form(p, [[37, 151], [36, 143], [41, 138], [47, 142], [48, 151]], fur, { r: 5, light: [0.7, -0.5, 0.4] }); form(p, [[36, 138], [36, 131, 1], [41, 134], [46, 131, 1], [46, 138], [41, 141]], fur, { r: 4, light: [0.7, -0.5, 0.4] }); form(p, [[38, 133], [41, 127], [45, 133]], CLOTH.red, { r: 3, amb: 0.4 }); p.px(41, 126, C.white).px(39, 137, C.ink).px(43, 137, C.ink).line(48, 150, 54, 147, C.stone1).line(54, 147, 55, 143, C.stone3);
   },
@@ -319,5 +325,5 @@ const PAINT = {
   },
 };
 const done = {};
-export function ending(name, look) { return (done[`${name}/${look?.who?.race}/${!!look?.f?.coat}`] ??= (() => { ME = youOf(look); const p = new Pix(W, H); (PAINT[name] || PAINT.closing)(p); for (let i = 0; i < p.d.length; i++) if (!p.d[i]) p.d[i] = C.ink; return p; })()); }
+export function ending(name, look) { return (done[`${name}/${look?.who?.race}/${!!look?.f?.coat}/${!!look?.f?.up}`] ??= (() => { ME = youOf(look); const p = new Pix(W, H); (PAINT[name] || PAINT.closing)(p, look); for (let i = 0; i < p.d.length; i++) if (!p.d[i]) p.d[i] = C.ink; return p; })()); }
 export const all = () => Object.fromEntries(Object.keys(PAINT).map((k) => [k, ending(k)]));

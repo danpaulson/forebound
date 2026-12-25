@@ -3,7 +3,7 @@ import { paintScene, sceneOf } from "./light.js";
 
 // What the player is likely to see next, by where they are. Only a head start; a wrong guess costs nothing.
 const NEXT = { bar: ["halfpint", "grating", "marrow"], customs: ["grating", "kitchen", "marrow"], ropewalk: ["marrow", "bond", "drawers"], office: ["bond", "drawers"], lane: ["handle", "eel", "doors", "digging", "gate"], wall: ["wall"], dock: ["ticket", "sign", "chain", "pails"] };
-const written = (l) => JSON.stringify([l?.f?.words, l?.how, l?.f?.coat, l?.who]); // what a picture must not get wrong: one made ahead with other words on the paper is no use
+const written = (l) => JSON.stringify([l?.f?.words, l?.how, l?.f?.coat, l?.who, l?.shut, l?.by]); // what a picture must not get wrong: one made ahead with other words on the paper is no use
 const wake = (p) => { p.rgba = function () { return this.d; }; };
 
 export class Shots {

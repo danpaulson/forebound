@@ -23,12 +23,12 @@ export function street(lamp = null) {
   const x0 = Math.round(sx(-A - 3, END)), x1 = Math.round(sx(A + 3, END)), wt = Math.round(sy(5.2, END));
 for (let x = x0; x < x1; x++) { const n = noise(x / 5, 2), k = Math.round(n * 3), m = Math.abs(x - CX) < 13; p.rect(x, wt - 3 - k, 1, 4 + k, C.sea2).rect(x, wt - 3 - k, 1, 2, m ? C.foam : n > 0.5 ? C.sea4 : C.sea3); } fill(p, x0, wt, x1 - x0, 24, (x, y) => tone(M.stone, blocks(7, 4, 2.2)(x, y), (y - wt) * 0.022 - 0.1, x, y));
   // the ground: wet setts, and the light of thirty-one doors
-  if (!lamp) for (let y = Math.ceil(sy(0, END)); y < H; y++) {
+  if (!lamp || lamp.dry) for (let y = Math.ceil(sy(0, END)); y < H; y++) {
     const z = (EYE * F) / (y + 0.5 - HY), rows = Math.max(0.24, z * z * 0.022);
     for (let x = 0; x < 336; x++) {
       const X = ((x + 0.5 - CX) * z) / F; if (Math.abs(X) > A + 0.1) continue;
       const j = Math.floor(z / rows), g = z / rows - j, u = X * 2.6 + (j & 1) * 0.5 + hash(j, 2) * 0.3, i = Math.floor(u), f = u - i, pw = F / z / 2.6, joint = f * pw < 1 || (g > 0.8 && z < 6), wet = noise(X * 1.3 + 4, z * 0.9);
-      const l = spill(X, z) + clamp((z - 9) / 16) * 0.45, t = (hash(i, j) - 0.5) * 0.9 + (wet - 0.5) * 1.3 - (joint ? 1.3 : 0) + (g < 0.3 && z < 6 ? 0.4 : 0), gutter = Math.abs(X) > A - 0.22 ? -0.8 : 0;
+      const l = lamp ? lamp.at(z, 0) * 0.5 : spill(X, z) + clamp((z - 9) / 16) * 0.45, t = (hash(i, j) - 0.5) * 0.9 + (wet - 0.5) * 1.3 - (joint ? 1.3 : 0) + (g < 0.3 && z < 6 ? 0.4 : 0), gutter = Math.abs(X) > A - 0.22 ? -0.8 : 0;
       p.px(x, y, l > 0.16 + bay(x, y) * 0.1 ? gold(1 + l * 6.4 + t + gutter, x, y) : COLD[dab(2.3 + t + l * 3, x, y, 7)]);
     }
   }
@@ -87,9 +87,10 @@ const lampUp = (f) => (p, X, Y) => p.rect(X(10) - 1, Y(-31 - f * 3) - 1, 5, 6, C
 const seat = (p, X, Y, s) => chair(p, X(9), Y(-12), 22 * s, CLOTHES[9], true);
 const shovel = (p, X, Y, s) => { p.line(X(6), Y(-1), X(4), Y(-46), C.ink).line(X(7), Y(-2), X(5), Y(-46), C.wood4); if (s > 0.4) p.rect(X(3), Y(-54), Math.round(5 * s), Math.round(8 * s), C.stone4).rect(X(3), Y(-54), 1, Math.round(8 * s), C.lamp3); };
 
+const ASLEEP = { dry: true, at: (z, h) => 0.13 + 0.16 * Math.exp(-Math.abs(z - 16) * 0.12) - h * 0.02 }; // the same street a moment before: shut doors, and the moon
 function whistler(look) {
-  const me = youOf(look), p = new Pix(336, H), z = 3.9, y = Math.round(sy(0, z)), q = F / z;
-  person(p, CX, y, Math.round(1.72 * q * me.tall), { view: "back", wide: me.wide, skin: me.skin, coat: me.shirt ? CLOTHES[8] : me.lit, legs: CLOTHES[6], hair: me.hair, skirt: look?.f?.coat ? 0 : 15, light: [0, -0.2], v: 0.3, both: true, rim: C.lamp3, whistle: true, rimTo: -5 });
+  const it = look?.by === "wren", good = look?.f?.coat, you = youOf(look), me = it ? { tall: 0.98, wide: good ? 1.1 : 0.92, lit: good ? mix("wood1 wood2 wood3 wood4 wood5") : CLOTHES[2], hair: mix("ink ink night0 night1 night2") } : you, p = new Pix(336, H), z = 3.9, y = Math.round(sy(0, z)), q = F / z;
+  person(p, CX, y, Math.round(1.72 * q * me.tall), { view: "back", wide: me.wide, skin: me.skin, coat: me.shirt ? CLOTHES[8] : me.lit, legs: CLOTHES[6], hair: me.hair, skirt: it ? (good ? 15 : 3) : good ? 0 : 15, light: [0, -0.2], v: 0.3, both: true, rim: look?.shut ? C.night4 : C.lamp3, whistle: true, rimTo: -5 });
   return p;
 }
 function near() {
@@ -101,8 +102,8 @@ function near() {
 }
 export default {
   id: "doors", w: W, h: H, focus: 160,
-  layers: (look) => [{ pix: back(), depth: 0 }, { pix: street(), depth: 0.3 }, { pix: whistler(look), depth: 0.55 }, { pix: near(), depth: 1 }],
-  lights: () => HOUSES.filter((h) => h.d > 2.4 && h.d < 9).map((h) => ({ x: sx(h.s * (A - 0.4), h.d) - O, y: sy(1, h.d), r: Math.min(60, 190 / h.d), c: "#ffcb62", a: 0.4, flicker: h.i % 2 === 1 })).slice(0, 5).concat([{ x: 160, y: HY + 14, r: 34, c: "#ffcb62", a: 0.4 }]),
+  layers: (look) => [{ pix: back(), depth: 0 }, { pix: street(look?.shut ? ASLEEP : null), depth: 0.3 }, { pix: whistler(look), depth: 0.55 }, ...(look?.shut ? [] : [{ pix: near(), depth: 1 }])],
+  lights: (look) => look?.shut ? [] : HOUSES.filter((h) => h.d > 2.4 && h.d < 9).map((h) => ({ x: sx(h.s * (A - 0.4), h.d) - O, y: sy(1, h.d), r: Math.min(60, 190 / h.d), c: "#ffcb62", a: 0.4, flicker: h.i % 2 === 1 })).slice(0, 5).concat([{ x: 160, y: HY + 14, r: 34, c: "#ffcb62", a: 0.4 }]),
   water: null, rain: false,
-  moves: () => [{ frames: [0, 1, 2, 1].map((f) => { const p = new Pix(30, 40); person(p, 15, 37, 25, { ...anybody(8), coat: CLOTHES[1], skirt: 13, hat: { k: "bun" }, view: "side", light: [-1, -0.35], v: 0.34, rim: C.lamp3, R: [10, -34 - f * 3], L: [3, -20], over: lampUp(f) }); return p; }), x: 97, y: 85, ms: 520, depth: 0.3 }, { frames: puffs(16, 26, 1), x: 47, y: -17, ms: 380, depth: 0.3 }, { frames: puffs(14, 24, 2), x: 87, y: 8, ms: 420, depth: 0.3 }, { frames: puffs(14, 24, 3), x: 227, y: 9, ms: 400, depth: 0.3 }],
+  moves: (look) => look?.shut ? [] : [{ frames: [0, 1, 2, 1].map((f) => { const p = new Pix(30, 40); person(p, 15, 37, 25, { ...anybody(8), coat: CLOTHES[1], skirt: 13, hat: { k: "bun" }, view: "side", light: [-1, -0.35], v: 0.34, rim: C.lamp3, R: [10, -34 - f * 3], L: [3, -20], over: lampUp(f) }); return p; }), x: 97, y: 85, ms: 520, depth: 0.3 }, { frames: puffs(16, 26, 1), x: 47, y: -17, ms: 380, depth: 0.3 }, { frames: puffs(14, 24, 2), x: 87, y: 8, ms: 420, depth: 0.3 }, { frames: puffs(14, 24, 3), x: 227, y: 9, ms: 400, depth: 0.3 }],
 };

@@ -113,7 +113,7 @@ export class World {
     el.addEventListener("pointermove", (e) => { const d = this.press; if (d?.id === e.pointerId) {
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) { d.moved = true; this.onhover?.(null); }
       if (d.moved && d.up === this.up) { const w = (this.up || this.room)?.w || 320, to = Math.max(this.vw - w, Math.min(0, d.from + ((e.clientX - d.x) * this.dpr) / this.zoom)); if (this.vw < w) { if (this.up) this.slid = to; else this.held = this.camX = to; } }
-    } else if (e.pointerType === "mouse") { const p = this.at(e); this.onhover?.(p && this.spotAt(p.x, p.y), e.clientX, e.clientY); } });
+    } else if (e.pointerType === "mouse") { const p = this.at(e); this.onhover?.(p, e.clientX, e.clientY); } });
     el.addEventListener("pointerleave", () => this.onhover?.(null));
     document.addEventListener("visibilitychange", () => this.app.ticker[document.hidden ? "stop" : "start"]());
     new ResizeObserver(() => this.fit()).observe(el); this.fit();
@@ -128,9 +128,15 @@ export class World {
     for (const t of this.tides) t.resources.tide.uniforms.uPx = this.zoom; this.look(true); if (this.up) this.drift(0);
   }
   at(e) { const b = this.el.getBoundingClientRect(); return this.room && { x: ((e.clientX - b.left) * this.dpr) / this.zoom - this.scene.x, y: ((e.clientY - b.top) * this.dpr - this.root.y) / this.zoom }; }
-  spotAt(x, y) {
+  spotAt(x, y, ok) {
     let best = null, area = 1e9;
-    for (const [id, s] of Object.entries(this.spots || {})) { const [bx, by, bw, bh] = s.box, m = 3; if (this.hidden?.has(id)) continue; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = id; area = bw * bh; } }
+    for (const [id, s] of Object.entries(this.spots || {})) { const [bx, by, bw, bh] = s.box, m = 3; if (this.hidden?.has(id) || (ok && !ok(id))) continue; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = id; area = bw * bh; } }
+    return best;
+  }
+  // The thing under a finger, of those that may be touched now. Some come in several pieces: which one, too.
+  thingAt(x, y, ok) {
+    let best = null, area = 1e9;
+    for (const [id, t] of Object.entries(this.room?.things || {})) { if (!t.box || !ok(id)) continue; for (const box of [t.box, ...(t.also || [])]) { const [bx, by, bw, bh] = box, m = 3; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = { id, box }; area = bw * bh; } } }
     return best;
   }
   look(now) { // the camera
@@ -212,10 +218,14 @@ export class World {
 
   // Puts a room up. What it holds is up to cast().
   set(room, look, still) {
-    this.lower(); for (const a of [...this.actors.values()]) a.gone();
-    for (const c of [this.backs, this.shine, this.fronts, this.lights, this.marks]) c.removeChildren().forEach((x) => x.destroy({ children: true })); this.storm.end(); drop();
+    this.lower(); for (const a of [...this.actors.values()]) a.gone(); this.room = room; this.spots = { ...room.spots }; this.focus = null; this.held = null; this.hidden = new Set(); this.sail = 0; this.stood = [];
+    this.paint(look, still); this.fit();
+  }
+  // The same room with something different about it: everybody stays where they are.
+  paint(look, still) {
+    const room = this.room; for (const c of [this.backs, this.shine, this.fronts, this.lights, this.marks]) c.removeChildren().forEach((x) => x.destroy({ children: true })); this.storm.end(); drop();
     for (const m of this.mids || []) m.destroy(); this.mids = [];
-    this.room = room; this.spots = { ...room.spots }; this.focus = null; this.held = null; this.boat = null; this.hidden = new Set(); this.hands = null; this.sail = 0; this.minute = look.minute;
+    this.boat = null; this.hands = null; this.minute = look.minute;
     const keep = (p) => (own.add(p), p), out = still ? null : OUT[room.id], k = worse(look.minute), back = keep(new Pix(room.w, H).put(room.back(look), 0, 0)), near = out && tide(room.id, back, look.minute); this.backs.addChild(new Sprite(tex(back)));
     const wash = (p, x, y, n) => { const s = new Sprite(tex(keep(p))), f = this.tides[n]; s.position.set(x, y); f.resources.tide.uniforms.uRows = p.h; if (!CALM.matches && this.fx) s.filters = [f]; return s; }, wb = room.water;
     if (wb) {
@@ -232,7 +242,7 @@ export class World {
     this.dusk = out ? 0xaebcda : 0xd2cbd6;
     if (room.clock) { this.hands = new Graphics(); this.backs.addChild(this.hands); this.setClock(look.minute); }
     if (room.ferry) { const fr = room.ferry(look); if (fr) { this.boat = new Sprite(tex(keep(fr.pix))); this.boat.position.set(fr.x, fr.y); this.boat.home = { x: fr.x, y: fr.y }; this.boat.away = fr.sailing && keep(fr.sailing); this.backs.addChild(this.boat); } }
-    this.rain.set(k, out?.rain, back.w); this.wet.set(back, f, this.fx ? out : null, k); this.mist.set(this.fx > 1 ? out : null, back.w, k); this.storm.set(back, out, look.minute); this.fit();
+    this.rain.set(k, out?.rain, back.w); this.wet.set(back, f, this.fx ? out : null, k); this.mist.set(this.fx > 1 ? out : null, back.w, k); this.storm.set(back, out, look.minute); for (const [x, y] of this.stood) this.lantern(x, y, true);
   }
   picture(p) { this.set({ id: "picture", w: p.w, h: H, back: () => p }, { minute: 300, f: {} }, true); }
   title(layers, logo) {
@@ -244,7 +254,7 @@ export class World {
     for (const [turn, len, c] of [[(m % 720) / 720, 0.38, 0x21140f], [(m % 60) / 60, 0.6, 0x8a2430]]) for (let i = 0; i <= k.r * len; i++) g.rect(Math.round(k.x + Math.sin(turn * Math.PI * 2) * i), Math.round(k.y - Math.cos(turn * Math.PI * 2) * i), 1, 1).fill(c);
   }
   // Somebody's lantern, stood on something: a small picture, and light that falls on people like any other.
-  lantern(x, y) { const p = new Pix(9, 14); lantern(p, 4, 7); own.add(p); const s = new Sprite(tex(p)), l = { x, y, r: 34, c: "#ffcb62", a: 0.5, flicker: true }; s.anchor.set(0.5); s.position.set(x, y); this.fronts.addChildAt(s, 0); this.lamps.push(l); this.lights.addChild(this.lamp(l)); }
+  lantern(x, y, again) { if (!again) this.stood.push([x, y]); const p = new Pix(9, 14); lantern(p, 4, 7); own.add(p); const s = new Sprite(tex(p)), l = { x, y, r: 34, c: "#ffcb62", a: 0.5, flicker: true }; s.anchor.set(0.5); s.position.set(x, y); this.fronts.addChildAt(s, 0); this.lamps.push(l); this.lights.addChild(this.lamp(l)); }
   add(id, sheet, x, y, opt) { this.actors.get(id)?.gone(); const a = new Actor(this, id, sheet, x, y, opt); this.actors.set(id, a); return a; }
   // Small lamps over what can be done something with.
   mark(ids) {

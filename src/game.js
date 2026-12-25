@@ -1209,6 +1209,7 @@ function touching(s, raw, low, to, list, asking) {
   if (x) {
     if (!verb || x.pass?.includes(verb)) return null; if (x[verb] && GENTLE.test(verb)) return touch(s, raw, x, verb); if (list.some(all)) return null;
     const noun = tokens(low.match(x.re)[0]), offered = list.filter((ch) => !TRAVEL.test(ch.label) && !/^(Write letters|Read the notice)/.test(ch.label) && noun.some((w) => words(ch).has(w)));
+    if (/^Break into/.test(offered[0]?.label) && /\b(break|burgle|rob)\b/.test(low)) return null;
     if (offered.length === 1 && !s.scene && !GENTLE.test(verb)) return `If you mean "${offered[0].label.replace(/ \(.*/, "")}", say yes.`;
     return offered.length && !GENTLE.test(verb) ? null : touch(s, raw, x, verb);
   }

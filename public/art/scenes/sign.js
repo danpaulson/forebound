@@ -1,6 +1,8 @@
 // SIGN. The dock, a bollard, a sheet of paper, a lantern to read it by. Marrow has the pen the right way round for you.
 import { Pix, C, sky, water, farBank, fill, lit, tone, M, ground, noise, hash, clamp, bay, warmth, halo } from "../harbour.js";
 import { form, strands } from "../faces.js";
+import { youOf } from "../you.js";
+import { skinOf } from "../hand.js";
 import { ferrySide } from "../title.js";
 import { head } from "./marrow.js";
 import { stormLantern, FLICK } from "./wall.js";
@@ -30,7 +32,7 @@ function man() {
   head(p, X, 54, { skin: PALE, hair: SLICK, Q, glass: { hi: C.lamp3, mid: C.lamp1, lo: C.lamp0, lens: mix(["lamp1", "lamp2", "lamp3", "lamp4", "white"]) }, rim: C.night3 });
   return p;
 }
-function front() {
+function front(look) {
   const p = new Pix(W, H), X = 8, P = (pts) => pts.map(([a, b, c]) => [a + X, b, c]);
   halo(p, LAMP.x + X, LAMP.y, 34, 0.5);
   // the bollard: iron, as wide as a table
@@ -43,26 +45,27 @@ function front() {
   for (const [y, a, b] of [[141, 126, 164], [144, 129, 160], [147, 131, 168]]) for (let x = a; x < b; x++) if (hash(x >> 2, y) > 0.2) p.px(x + X, y, C.wood3);
   p.line(144 + X, 153, 176 + X, 152, C.ink).art(138 + X, 150, ["r.r", ".r.", "r.r"], { r: C.red2 });
   stormLantern(p, LAMP.x + X, LAMP.y + 6);
-  offer(p, P);
+  offer(p, P, look);
   return p;
 }
-function offer(p, P) { // the arm comes at you, so it gets bigger
+function offer(p, P, look) { // your own arm, with the pen in it
+  const SKIN = skinOf(look).ramp, TIP = SKIN.at(-1), SLEEVE = youOf(look).lit;
   const K = { ...Q, light: [-0.78, 0.2, 0.55], amb: 0.1, r: 5 }, X = 8;
-  form(p, P([[206, 108], [224, 118], [246, 138], [252, 166], [240, 190], [214, 190], [206, 160], [196, 134]]), COAT, { ...Q, r: 15, gain: 1.1, tex: (x, y) => (noise(x / 7, y / 9) - 0.5) * 0.2, rim: C.night4, rimAt: [0.85, -0.45] });
+  form(p, P([[206, 108], [224, 118], [246, 138], [252, 166], [240, 190], [214, 190], [206, 160], [196, 134]]), SLEEVE, { ...Q, r: 15, gain: 1.1, tex: (x, y) => (noise(x / 7, y / 9) - 0.5) * 0.2, rim: C.night4, rimAt: [0.85, -0.45] });
   form(p, P([[196, 134], [210, 126], [226, 144], [228, 158], [214, 168], [202, 154]]), SHIRT, { ...Q, r: 6 });
-  form(p, P([[200, 126], [212, 128], [220, 138], [220, 152], [210, 160], [198, 156], [192, 142]]), PALE, { ...K, r: 12 });
-  for (const [a, b, c] of [[178, 130, 205], [174, 138, 204], [174, 146, 203], [179, 153, 205]]) { form(p, P([[a, b + 4], [a + 3, b], [a + 12, b - 1], [c, b - 1], [c, b + 7], [a + 10, b + 8], [a + 2, b + 7]]), PALE, { ...K, r: 5, bumps: [[a + 13 + X, b + 3, 2, 4, 0.8]] }); p.line(a + 4 + X, b + 8, c + X, b + 7, C.plum0).rect(a + 1 + X, b + 2, 3, 3, C.skin4); }
+  form(p, P([[200, 126], [212, 128], [220, 138], [220, 152], [210, 160], [198, 156], [192, 142]]), SKIN, { ...K, r: 12 });
+  for (const [a, b, c] of [[178, 130, 205], [174, 138, 204], [174, 146, 203], [179, 153, 205]]) { form(p, P([[a, b + 4], [a + 3, b], [a + 12, b - 1], [c, b - 1], [c, b + 7], [a + 10, b + 8], [a + 2, b + 7]]), SKIN, { ...K, r: 5, bumps: [[a + 13 + X, b + 3, 2, 4, 0.8]] }); p.line(a + 4 + X, b + 8, c + X, b + 7, SKIN[1]).rect(a + 1 + X, b + 2, 3, 3, TIP); }
   for (const [a, b] of [[226, 122], [232, 130]]) p.line(a + X, b, a + 12 + X, b + 16, C.ink); // creases at the elbow
   p.poly(P([[150, 152], [178, 150], [166, 160], [146, 158]]), (x, y) => (p.get(x, y) === C.white || p.get(x, y) === C.lamp4 ? (bay(x, y) < 0.55 ? C.wood4 : C.wood5) : p.get(x, y))); // the pen's shadow
   // pen, blunt end first
   p.poly(P([[205, 121], [208, 125], [168, 172], [159, 165]]), C.ink).poly(P([[205, 122], [207, 124.5], [167, 170], [160.5, 165]]), (x, y) => { const u = (x - X - 160) * 0.7 + (y - 122) * 0.62, t = (y - 122) / 50; return t > 0.18 && t < 0.24 || t > 0.8 && t < 0.88 ? C.lamp3 : u - 30.5 < -0.6 ? C.red3 : u - 30.5 < 1.6 ? C.red2 : C.red0; });
-  form(p, P([[221, 140], [212, 134], [202, 135], [191, 138], [186, 142], [187, 147], [194, 148], [206, 148], [216, 153], [223, 150]]), PALE, { ...K, r: 6, amb: 0.14 }); p.line(188 + X, 148, 206 + X, 149, C.skin0).rect(187 + X, 141, 4, 4, C.skin4).px(187 + X, 142, C.white); // thumb over the top
+  form(p, P([[221, 140], [212, 134], [202, 135], [191, 138], [186, 142], [187, 147], [194, 148], [206, 148], [216, 153], [223, 150]]), SKIN, { ...K, r: 6, amb: 0.14 }); p.line(188 + X, 148, 206 + X, 149, SKIN[2]).rect(187 + X, 141, 4, 4, TIP).px(187 + X, 142, C.white); // thumb over the top
 }
 const EMPTY = new Pix(13, 6), SHUT = (() => { const p = new Pix(13, 6), k = { "#": C.ink, h: PALE[6], u: PALE[4] }; return p.art(0, 0, [".hhhhhhhhhhh.", ".hhhhhhhhhhh.", ".hhhhhhhhhhh.", ".hhhhhhhhhhh.", ".###########.", "..uuuuuuuuu.."], k); })();
 const PUFF = Array.from({ length: 7 }, (_, n) => { const p = new Pix(38, 20); if (n && n < 6) { const cx = 35 - n * 4.6, r = 2 + n * 1.7; p.dither(0, 0, 38, 20, n < 3 ? C.wood5 : C.stone3, (x, y) => (1 - Math.hypot((x - cx) / r / 1.3, (y - 10 + n * 0.7) / r) + (noise(x / 3 + n, y / 3) - 0.5) * 0.8) * (0.8 - n * 0.09)); } return p; });
 export default {
   id: "sign", w: 320, h: 180, focus: 162,
-  layers: () => [{ pix: back(), depth: 0 }, { pix: man(), depth: 0.4 }, { pix: front(), depth: 0.8 }],
+  layers: (look) => [{ pix: back(), depth: 0 }, { pix: man(), depth: 0.4 }, { pix: front(look), depth: 0.8 }],
   lights: () => [{ x: LAMP.x, y: LAMP.y, r: 110, c: "#ffb050", a: 0.5, flicker: true }], water: { y0: 98, y1: 137, x0: 0, x1: 320 }, rain: false,
   moves: () => [{ frames: [...Array(31).fill(EMPTY), SHUT], x: 152 - 21, y: 50, ms: 180, depth: 0.4 }, { frames: [...PUFF, ...Array(9).fill(PUFF[0])], x: 106, y: 74, ms: 240, depth: 0.4 }, { frames: [FLICK[0], FLICK[1], FLICK[0], FLICK[3], FLICK[2]], x: LAMP.x - 4, y: LAMP.y + 1, ms: 130, depth: 0.8 }],
 };
