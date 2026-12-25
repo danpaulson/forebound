@@ -1098,10 +1098,14 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
-  const boarding = /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat)\b|\b(until|till|til) (it|they) (loads?|boards?|comes?)\b/.test(low), timed = !boarding && (/\b(until|till|til)\b/.test(low) || TIMEY.test(low));
-  if (!s.scene && /\bwait\b/.test(low) && ((boarding && TIMEY.test(low)) || (/\b(ferry|boat)\b/.test(low) && /\b(bit|while|moment|little|second|sec)\b/.test(low)))) return "How long? Say it in minutes, or say you'll wait for the ferry.";
-  if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
-  if (!s.scene && !asking && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low)) return list.find((ch) => /^Wait here/.test(ch.label));
+  // Waiting for the ferry spends the rest of the night, so it takes a whole sentence that says so and nothing else. A time in it is read as a time.
+  const boat = /\bwait\b/.test(low) && /\b(ferry|boat)\b|\b(until|till|til) (it|they)\b/.test(low), timed = TIMEY.test(low) || (!boat && /\b(until|till|til)\b/.test(low));
+  if (!s.scene && boat && (!timed || /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat|it|they)\b/.test(low))) {
+    const load = list.find((ch) => /^Wait here/.test(ch.label));
+    if (!load) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
+    if (/^((please|just|then|ok|okay|i|i'll|i will|let's|we|we'll) )*wait( (here|there|around|on the dock|at the dock))*( for| until| till| til) ((the|that|our|my) )?(last )?(ferry|boat|it|they)( (to )?(loads?|boards?|comes?|arrives?|leaves?|goes?|go|gets here|is here|is loading))?( please)?$/.test(low)) return load;
+    return "How long? Say it in minutes, or say you'll wait for the ferry.";
+  }
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
