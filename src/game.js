@@ -1098,16 +1098,17 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  // Waiting is something you say you'll do, not a word that turns up in a sentence.
+  if (!s.scene && /\bwait\b/.test(low) && (asking || /\bif\b/.test(low) || !/^((please|just|then|ok|okay|so|and|now|i|i'll|i will|i'd like to|i want to|let's|let me|we|we'll|you|sit|sit down|stand|stay|stay here|stop|here|go on|try to) (and )?)*wait\b/.test(low))) return "That's up to you. If you want to wait, say so, and say how long.";
   // Waiting for the ferry spends the rest of the night, so it takes a whole sentence that says so and nothing else. A time in it is read as a time.
-  const boat = /\bwait\b/.test(low) && /\b(ferry|boat)\b|\b(until|till|til) (it|they)\b/.test(low), timed = TIMEY.test(low) || (!boat && /\b(until|till|til)\b/.test(low));
-  if (!s.scene && boat && (!timed || /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat|it|they)\b/.test(low))) {
+  const boat = /\bwait\b/.test(low) && /\b(ferry|boat)\b|\b(until|till|til) it\b/.test(low), timed = TIMEY.test(low) || (!boat && /\b(until|till|til)\b/.test(low));
+  if (!s.scene && boat && (!timed || /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat|it)\b/.test(low))) {
     const load = list.find((ch) => /^Wait here/.test(ch.label));
     if (!load) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
-    if (/^((please|just|then|ok|okay|i|i'll|i will|let's|we|we'll) )*wait( (here|there|around|on the dock|at the dock))*( for| until| till| til) ((the|that|our|my) )?(last )?(ferry|boat|it|they)( (to )?(loads?|boards?|comes?|arrives?|leaves?|goes?|go|gets here|is here|is loading))?( please)?$/.test(low)) return load;
+    if (/^((please|just|then|ok|okay|i|i'll|i will|let's|we|we'll) )*wait( (here|there|around|on the dock|at the dock))*( for| until| till| til) ((the|that|our|my) )?(last )?(ferry|boat|it)( (to )?(loads?|boards?|comes?|arrives?|leaves?|goes?|go|gets here|is here|is loading))?( please)?$/.test(low)) return load;
     return "How long? Say it in minutes, or say you'll wait for the ferry.";
   }
-  if (!s.scene && !boat && /^(i |i'll |just |please )*(stay|sit|rest|stand|linger|hang around)( here| there| around| down)? (for )?(about |another )?((an?|one) (minute|hour|moment)|.{0,12}\b(minutes?|mins?|hours?|hrs?)\b)/.test(low)) return pause(s, raw, low);
-  if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
+  if (!s.scene && !boat && !asking && !/\?|\bif\b/.test(low) && /^(i |i'll |just |please )*(stay|sit|rest|stand|linger|hang around)( here| there| around| down)? (for )?(about |another )?((an?|one) (minute|hour|moment)|.{0,12}\b(minutes?|mins?|hours?|hrs?)\b)/.test(low)) return pause(s, raw, low);
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
   // Looking is free, and who you're talking to matters more than what the list was about to say.
@@ -1150,7 +1151,7 @@ It's a while before either of you says anything else.
   // A question is never an action, unless asking is the action.
   if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
   // Half an hour or more is only spent by saying what you'd do, not by mentioning something that's in it.
-  const long = !s.scene && LONG.find((x) => x[0].test(top[1].label)); if (long && !long[1].test(low)) return `That's a long job: "${top[1].label.replace(/ \(.*/, "")}". If you mean it, say ${list.indexOf(top[1]) + 1}.`;
+  const long = !s.scene && LONG.find((x) => x[0].test(top[1].label)); if (long && (!long[1].test(low) || /^(check|think|wonder|see|consider|count|find out)\b|\bif\b/.test(low))) return `That's a long job: "${top[1].label.replace(/ \(.*/, "")}". If you mean it, say ${list.indexOf(top[1]) + 1}.`;
   return top[1];
 }
 const LONG = [
@@ -1244,7 +1245,7 @@ function attempt(s, t, raw, low, to) {
 const LEFT = `"Leave mine," says Wren, from the door. "They've lost me already. They won't lose me any harder for want of a bit of paper."`;
 const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
-const TIMEY = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|ninety|hundred|half|quarter|past|before|after|hours?|hrs?|h|minutes?|mins?|m|seconds?)\b/;
+const TIMEY = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|ninety|hundred|half|quarter|quarters|third|thirds|fifth|tenth|past|before|after|hours?|hrs?|h|minutes?|mins?|m|seconds?)\b/;
 function pause(s, raw, low) {
   low = low.replace(/\b(hrs?|h)\b|(?<=\d)(hours?|hrs?|h)\b/g, " hour").replace(/\b(mins?|m)\b|(?<=\d)(minutes?|mins?|m)\b/g, " minute").replace(/-/g, " ").replace(/ +/g, " ");
   if (/\d*[.,/]\d+ ?(hour|minute)|[½¼¾]/.test(low)) return "How long? Say it in whole minutes.";
