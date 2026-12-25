@@ -94,3 +94,12 @@ test("anything dear has to be said, not mentioned", () => {
   const k = { at: "customs", t: 215, f: { nell: 2, wren: true, sent: 210 } }; for (const x of ["let me check the kitchen", "take the keys", "open the front door", "see how nell is getting on in the kitchen"]) assert.ok(!step(at(k), x).state?.f.spoiled, x);
   const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["ask nell why she lied", "why did she lie", "the name"]) assert.ok(!step(at(go), x).state?.f.told, x); assert.ok(step(at(go), "tell her the truth").state.f.told);
 });
+
+test("with, not, and who it was that lied", () => {
+  const cost = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ at: "lane", t: 200, f: { odd: true } }, "tell everyone not to leave") < 10);
+  const borrow = at({ at: "lane", t: 200, f: { odd: true, up: true, oddpast: true } }); for (const x of ["does odd have the hanlde?", "whats the hanlde for"]) assert.ok(!step(borrow, x).state?.f.handle, x);
+  for (const scene of ["collectors", "warder", "eel"]) assert.ok(step(at({ scene, at: { collectors: "ropewalk", warder: "customs", eel: "lane" }[scene], f: { odd: true, wren: true } }, { race: "gnome", cls: "wizard" }), "let's try talking first").error, scene);
+  for (const x of ["go to the dock with nell", "go with nell", "take nell to the dock", "walk nell down"]) { assert.match(step(at({ t: 230, f: { nell: 2 } }), x).did || "", /^Walk Nell/, x); assert.equal(step(at({ t: 100, f: { nell: 2 } }), x).state?.at ?? "bar", "bar", x); }
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["tell her Marrow lied", "tell her wren signed it", "marrow lied"]) assert.ok(!step(at(go), x).state?.f.told, x); for (const x of ["tell her about the name", "i lied", "confess", "tell her i signed it"]) assert.ok(step(at(go), x).state?.f.told, x);
+});
