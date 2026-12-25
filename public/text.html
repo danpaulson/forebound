@@ -133,6 +133,7 @@ async function watch(id) {
     let done = false;
     try {
       const d = await ask(`/w/${id}`);
+      if (!d.log && d.status !== 404) throw new Error(d.error); // busy, or rate limited: ask again in a moment
       if (!d.log) { main.replaceChildren(el("h1", { textContent: "No game here" }), el("p", {}, el("a", { href: "/text", textContent: "Start one" }))); return; }
       if (!shown) main.replaceChildren(el("h1", { textContent: d.name }), el("p", { className: "dim", textContent: d.is.join(", ") }));
       d.log.slice(shown).forEach((e) => main.append(entry(e))); shown = d.log.length;

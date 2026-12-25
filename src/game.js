@@ -978,7 +978,7 @@ export function stage(s) {
     return { n: i + 1, label: ch.label, cost: cost(ch.range, s, ch).trim(), spot, ...(place ? { place, minutes: ch.range[0] } : {}) };
   });
   const shown = beats(s.text);
-  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, minute: s.t, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
+  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, how: s.how || null, minute: s.t, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
 }
 
 const SMALL = new Set("the a an to and of in on at it her his with for you your is i my go get that them so into up us we".split(" "));
@@ -1022,13 +1022,17 @@ It's a while before either of you says anything else.
   const low = raw.toLowerCase().replace(/[’`]/g, "'"), exact = list.find((ch) => ch.label.toLowerCase() === low);
   if (exact) return exact;
   // "Don't go there" is not a way of going there.
-  if (s.scene ? /^(please )?(don't|do not)\b/.test(low) : /^(please )?(don't|do not|never|not|no)\b|\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  const told = /^(ask|tell|say|why)\b/.test(low), no = !told && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
+  if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
   if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
   // Looking is free, and some things matter more than whatever the list was about to say.
   const mine = s.scene ? null : TRY.find((x) => { s.said = low; const yes = x.first && x.re.test(low) && (!x.when || x.when(s)); delete s.said; return yes; });
   if (mine) return attempt(s, mine, raw, low);
-  if (!s.scene && /^(look at|look in|examine|inspect|watch|study|x|see) /.test(low)) { const l = look(s, low); if (l) return own(raw, 0, () => l); }
+  if (/^(i |just )?(look|examine|inspect|watch|study|stare|peer|glance|x|see)\b/.test(low)) {
+    if (s.scene) return "You look. It doesn't make the decision for you. Say which one you mean.";
+    return own(raw, 0, () => look(s, low) || "You have a good look. There's nothing more in it than you'd already seen.");
+  }
   if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : `Say a number from 1 to ${list.length}, or say what you'd like to do. Trying things is allowed.`;
   if (s.scene === "gang" && /\b(get on|go aboard|board)\b/.test(low)) { const on = list.find((ch) => ch.label === "Get on the ferry"); if (on) return on; }
   let want = tokens(raw); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
@@ -1082,13 +1086,24 @@ function attempt(s, t, raw, low) {
 }
 // Something you thought of yourself.
 const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
+const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 function pause(s, raw, low) {
-  const at = low.match(/(?:until|till|til) (?:(half past|quarter past|quarter to) )?(\d{1,2}|seven|eight|nine|ten|eleven|midnight)(?::(\d\d))?/), words = { seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, midnight: 12 };
+  const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
+  const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d))?`));
   let min = 15;
-  if (at) min = ((words[at[2]] || Number(at[2])) - 7) * 60 + (at[3] ? Number(at[3]) : { "half past": 30, "quarter past": 15, "quarter to": -15 }[at[1]] || 0) - s.t;
-  else if (/half an hour/.test(low)) min = 30; else if (/\bhour/.test(low)) min = 60; else if (/(\d{1,3})\s*min/.test(low)) min = Number(low.match(/(\d{1,3})\s*min/)[1]);
+  if (until) {
+    let h = until[2] === "midnight" ? 12 : num(until[2]); if (h > 12 && h < 24) h -= 12;
+    if (h < 7 || h > 12) return "The ferry goes at midnight. Whatever you're waiting for, it'll have to be before that.";
+    min = (h - 7) * 60 + (until[4] ? Number(until[4]) : { "half past": 30, "quarter past": 15, "quarter to": -15 }[until[1]] || 0) - s.t;
+  } else if (/\b(until|till|til)\b/.test(low)) return "Until when? Say a time, or how long.";
+  else {
+    const hours = low.match(new RegExp(`\\b${n} (?:of )?(?:hours?|hrs?)\\b`)), mins = low.match(new RegExp(`\\b${n} ?(?:minutes?|mins?|m)\\b`));
+    const half = /\bhalf an? hour\b/.test(low) || /\bhours? and a half\b|\band a half hours?\b/.test(low) ? 30 : 0, whole = hours && !/\bhalf an? hour\b/.test(low) ? num(hours[1]) * 60 : /\band a half hours?\b/.test(low) ? num((low.match(new RegExp(`\\b${n} and a half`)) || [])[1] || 1) * 60 : 0;
+    if (whole || half || mins) min = whole + half + (mins ? num(mins[1]) : 0);
+  }
   if (!(min > 0)) return "That's been and gone.";
-  if (min > MIDNIGHT - s.t) min = Math.max(5, MIDNIGHT - s.t);
+  min = Math.min(Math.max(5, Math.round(min / 5) * 5), Math.max(5, MIDNIGHT - s.t));
+  if (s.at === "dock" && s.t + min >= MIDNIGHT - 5) { const load = choices(s).find((ch) => ch.label.startsWith("Wait here for the ferry")); if (load) return load; }
   return own(raw, min, () => { const late = s.t + min >= 240; return { bar: "You sit and watch the clock. So does everybody else. It isn't a big room.", dock: "You wait. The water goes up and down against the boards, slightly more up than down.", customs: "You stand across the street with your collar up. The warder turns a page, and later on he turns it back.", ropewalk: "You wait in the dark with the smell of tar. Somebody coughs, and it isn't you.", lane: late ? "You wait. The channel's up over the third brick. You didn't see it do it." : "You sit on somebody's step. Nobody minds. The channel comes up by one brick." }[s.at]; });
 }
 
@@ -1098,7 +1113,9 @@ export function step(old, input) {
   const s = structuredClone(old), chosen = pick(s, input);
   if (typeof chosen === "string") return { error: chosen };
   const [min, text] = chosen.fn();
-  s.t += min; s.turn++;
+  // Looking and dithering are free, but not for ever.
+  const paid = min || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;
+  s.t += paid; s.turn++;
   s.text = text ?? arrive(s);
   // You were on the dock already when they came along it.
   if (!s.scene && !s.over && s.at === "dock" && s.t >= 270 && s.t < MIDNIGHT && s.f.sent && !s.f.spoiled && !s.f.free) s.text += "\n\n" + pails(s);
@@ -1110,5 +1127,5 @@ export function step(old, input) {
     const before = text ? s.text + "\n\n" : "";
     s.text = before + finish(s, "missed")[1];
   }
-  return { state: s, did: chosen.label, min };
+  return { state: s, did: chosen.label, min: paid };
 }

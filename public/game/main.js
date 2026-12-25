@@ -70,7 +70,11 @@ async function tell(beats, who, stay) {
   if (!stay && up !== base && !HOLDS.test(game?.stage.scene || "")) await swap(base);
 }
 const look = () => { quiet(); return new Promise((next) => { const done = () => { clearTimeout(t); turnTo = null; next(); }, t = setTimeout(done, 3200); turnTo = done; }); }; // a picture with no words
+// Whoever the words say is talking gets the picture, whatever was tapped.
+const SPEAKS = [["odd", "Odd"], ["nell", "Nell"], ["wren", "Wren"], ["marrow", "Marrow"], ["warder", "(?:the )?warder"], ["barman", "(?:the )?barman"], ["girl", "(?:Pim|the girl)"]].map(([k, n]) => [k, new RegExp(`["”,] ?(?:says|said) ${n}\\b|["”] ${n} says\\b|\\b${n} says,? ["“]|(?:^|\\n)${n} (?:looks|thinks|nods|turns|takes|reads|points|gives|puts)\\b`, "i")]);
+const speaker = (page) => SPEAKS.map(([k, re]) => [k, page.search(re)]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1])[0]?.[0];
 async function say(page, who) {
+  who = speaker(page) || (who === "marrow" && game?.stage?.scene === "box" ? null : who);
   const heroFace = game?.stage && !up ? HEROFACE(game.stage.who.race, game.stage.who.cls) : null, face = (who && FACES[who]) || null;
   const talks = /["“]/.test(page), pic = up && !talks ? null : face || heroFace, on = el("span"), off = el("span", { className: "yet" }), p = el("p", {}, on, off), more = el("span", { className: "more", textContent: "▼" }), c = pic ? canvasOf(pic[0]) : null;
   const c2 = pic && talks && face ? canvasOf(pic[1]) : null; if (c2) c2.hidden = true; const upTo = (i) => { on.textContent = page.slice(0, i); off.textContent = page.slice(i); }; upTo(0);
@@ -81,6 +85,7 @@ async function say(page, who) {
     turnTo = () => { if (i < page.length) done(); else { turnTo = null; sound.sfx("page"); next(); } }; box.onclick = (e) => { e.stopPropagation(); turnTo?.(); };
   });
 }
+for (const k of ["click", "touchend", "keydown"]) addEventListener(k, () => sound.unlock(), true); // a night opened by its address has had no tap yet
 for (const k of ["pointerdown", "keydown"]) addEventListener(k, () => world.skip?.(), true); // any tap ends a change of picture
 addEventListener("keydown", (e) => { if (e.target.matches?.("input")) return; if ((e.key === " " || e.key === "Enter") && turnTo && !e.target.matches?.("button:not(.say)")) { e.preventDefault(); turnTo(); }
   else if (/^[1-9]$/.test(e.key) && game?.stage && !busy) { const o = game.stage.options[e.key - 1]; if (o) choose(o); } });
@@ -194,7 +199,7 @@ async function act(was, d, o) {
   const changed = s.room !== w.room || (s.scene === "gang" && w.scene !== "gang" && w.scene !== "words"), pre = changed && !o.place && s.scene !== "box" && s.scene !== "gang" && s.scene !== "nellwalk";
   if (pre) { await tell(beats, who || "nell", true); await enter(s.room); return; }
   const at = hero && { x: hero.x, y: hero.y };
-  if (F === "gang" && s.scene === "words" && /Get on|Stay/.test(o.label)) { await sail(/Get on/.test(o.label)); sailed = true; }
+  if (F === "gang" && s.scene === "words" && s.how) { await sail(/Get on/.test(o.label)); sailed = true; }
   if (sailed) hud(); else await enter(s.room, changed ? (s.scene === "gang" ? at : null) : at, first);
   if (/better of it/.test(o.label)) sound.sfx("back"); if (s.scene === "gang" && w.scene !== "gang") sound.sfx("bell");
   if (s.scene === "nellwalk") { who = "nell"; const n = world.actors.get("nell"), W = world.room.walk; hero.walk(Math.min(W.x1, hero.x + 150), hero.y); n?.walk(Math.min(W.x1, n.x + 150), n.y); }
@@ -209,7 +214,12 @@ async function fight(F, d, w) {
   const lost = /\n\nYou lose\./.test(d.text); sound.sfx(lost ? "fight_lose" : "fight_win"); if (lost) hero.pose = "hurt"; else if (foe) foe.view.alpha = 0.25; await wait(600);
 }
 async function sail(aboard) { sound.sfx("horn"); if (aboard) await walkTo("ferry"); if (!world.boat) return; world.snap(); if (aboard) hero?.gone(); for (const id of ["queue1", "queue2", "queue3", "queue4", "bonded1", "bonded2", "bonded3", "wren", ...(game.stage.f.nellAboard ? ["nell"] : []), ...(aboard && game.stage.f.wrenAboard ? ["friend"] : [])]) world.actors.get(id)?.gone(); world.dissolve(); world.sail = 26; } // whoever was going has gone
+function won(d) { // written down as soon as it is known: closing the page during the last pictures loses nothing
+  const key = Object.entries(ENDING).find(([, v]) => v === d.ending)?.[0] || "closing"; if (store.get("game") === url) store.set("game", null);
+  const got = new Set((store.get("endings") || "").split(",").filter(Boolean)); got.add(key); store.set("endings", [...got].join(",")); return got;
+}
 async function finale(w, d, o) {
+  won(d);
   const key = Object.entries(ENDING).find(([, v]) => v === d.ending)?.[0] || "closing", told = beatsOf(d).flatMap((b) => b.text.split("\n\n").filter((t) => t.trim()).map((text) => ({ shot: b.shot, text }))), parts = told.map((b) => b.text), first = ["gang", "words"].includes(w.scene) ? 1 : /last ferry\.|on one chain|made for seven/.test(parts[0]) || !parts.some((p) => /horn goes|last ferry pull away/.test(p)) ? 1 : parts.findIndex((p) => /horn goes|last ferry pull away/.test(p)) + 1;
   if (w.scene === "gang") await sail(/Get on/.test(o.label) || key === "taken");
   else if (!sailed) { if (d.stage.room !== w.room) await enter(d.stage.room); sound.sfx("horn"); if (world.boat) world.sail = 26; }
@@ -222,7 +232,7 @@ async function finale(w, d, o) {
     await tell(told.slice(0, first).map((b) => b.text).join("\n\n"), null, true); hero = null; await swap(null, () => world.picture(ending(key))); over();
     for (const b of told.slice(first)) await tell(b.text, speaker(b.text), true);
   }
-  if (store.get("game") === url) store.set("game", null); const got = new Set((store.get("endings") || "").split(",").filter(Boolean)); got.add(key); store.set("endings", [...got].join(","));
+  const got = won(d);
   show(el("div", { className: "start" }, el("p", { className: "head", style: "font-size:1.9em", textContent: d.ending }), el("p", { textContent: `You've seen ${got.size} of ${Object.keys(ENDING).length} endings.` }), el("button", { type: "button", className: "go", textContent: "Another night", onclick: () => (location.href = "/") }), el("p", { style: "margin-top:12px" }, el("a", { href: `/w/${d.id}`, textContent: "Read this night from the start, or send it to somebody" }))));
 }
 const ENDING = { low: "LOW WATER", four: "FOUR WORDS", taken: "TAKEN ON", far: "THE FAR BANK", company: "GOOD COMPANY", away: "A CLEAN GETAWAY", oneway: "ONE WAY", ticket: "ONE TICKET", half: "HER HALF", dry: "DRY BOOTS", paid: "PAID IN FULL", high: "HIGH GROUND", door: "HER OWN FRONT DOOR", closing: "CLOSING TIME" };
@@ -242,8 +252,8 @@ function door() {
 }
 async function play(at) {
   const d = await ask(at).catch(() => null); if (!d?.text) { if (d?.status === 404) { if (store.get("game") === at) store.set("game", null); door(); } show(el("p", { className: "note", textContent: d?.status === 404 ? "There's no game at that address any more." : LOST }), el("a", { href: "/", textContent: "Back to the harbour" })); return; }
-  url = at; game = d; if (location.pathname !== at) history.replaceState(null, "", at); if (d.ending) { location.href = `/w/${d.id}`; return; }
-  busy = true; const beats = beatsOf(d); await enter(d.stage.room, null, beats[0].shot); if (d.stage.scene === "words" && /^(The plank comes up|They pull up the plank)/.test(d.text) && world.boat) { world.boat.alpha = 0; sailed = true; } await tell(beats, null); busy = false; rest();
+  url = at; game = d; if (location.pathname !== at) history.replaceState(null, "", at); if (d.ending) { won(d); location.href = `/w/${d.id}`; return; }
+  busy = true; const beats = beatsOf(d); await enter(d.stage.room, null, beats[0].shot); if (d.stage.how && world.boat) { world.boat.alpha = 0; sailed = true; } await tell(beats, null); busy = false; rest();
 }
 $("list").onclick = () => { if (turnTo) return turnTo(); if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && !game.stage.scene) quiet(); else show(...idle()); } };
 $("mute").onclick = () => { sound.unlock(); sound.setMuted(!sound.muted); store.set("mute", sound.muted ? "1" : null); $("mute").textContent = sound.muted ? "Muted" : "Sound"; $("mute").setAttribute("aria-pressed", String(sound.muted)); };

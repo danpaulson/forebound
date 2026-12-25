@@ -111,7 +111,8 @@ export class World {
   fit() {
     const dpr = window.devicePixelRatio || 1, w = Math.max(1, Math.round(this.el.clientWidth * dpr)), h = Math.max(1, Math.round(this.el.clientHeight * dpr));
     this.app.renderer.resize(w, h); this.app.canvas.style.width = w / dpr + "px"; this.app.canvas.style.height = h / dpr + "px"; this.dpr = dpr;
-    this.skip(); this.zoom = Math.max(1, Math.floor(h / H)); if (((this.zoom + 1) * H <= h * 1.09) || (this.zoom * H < h * 0.9 && (this.room?.w || 320) * (this.zoom + 1) <= w * 1.5)) this.zoom++; // whole pixels only; rather crop a little sky than leave a band
+    if (w !== this.sw || h !== this.sh) this.skip(); this.sw = w; this.sh = h; // the held picture only fits the size it was taken at
+    this.zoom = Math.max(1, Math.floor(h / H)); if (((this.zoom + 1) * H <= h * 1.09) || (this.zoom * H < h * 0.9 && (this.room?.w || 320) * (this.zoom + 1) <= w * 1.5)) this.zoom++; // whole pixels only; rather crop a little sky than leave a band
     this.vw = w / this.zoom; this.root.scale.set(this.zoom); this.root.y = Math.round(h - H * this.zoom); if (this.root.y > 0) this.root.y = Math.round(this.root.y / 2);
     for (const t of this.tides) t.resources.tide.uniforms.uPx = this.zoom; this.look(true); if (this.up) this.drift(0);
   }

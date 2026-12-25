@@ -137,7 +137,7 @@ export default {
       const input = post ? await readBody(req) : null;
       if (post && input === null) return fail("One short line, please.", 413);
       const turn = url.searchParams.get("turn");
-      if (turn !== null && !/^\d{1,4}$/.test(turn)) return fail("turn is a number.", 400);
+      if (turn !== null && !/^\d{1,6}$/.test(turn)) return fail("turn is a number.", 400);
       const d = await env.GAME.getByName(g[1]).play(g[1], g[2], input, turn === null ? null : Number(turn));
       return d ? send(d, d.error ? 422 : 200) : fail("There's no game at that address.", 404);
     }
