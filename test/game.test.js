@@ -138,7 +138,7 @@ test("no, looking and waiting do what they say", () => {
   for (const [x, t] of [["wait 2 hours", 120], ["wait 1 hour 30 minutes", 90], ["wait an hour and a half", 90], ["wait half an hour", 30], ["wait until 21:30", 150], ["wait until quarter to ten", 165], ["wait for a couple of hours", 120], ["wait 20 minutes", 20], ["wait", 15]]) assert.equal(step(at({}), x).state.t, t, x);
   assert.ok(step(at({}), "wait until 3").error); assert.ok(step(at({}), "wait until dawn").error);
   assert.equal(step(at({ at: "dock", t: 285 }), "wait until 11:59").state.scene, "gang");
-  let s = at({}), n = 0; while (!s.over && n < 1500) { const r = step(s, "look at the fire"); assert.ok(!r.error); s = r.state; n++; } assert.ok(s.over, "a night of looking ends");
+  let s = at({}), n = 0; while (n < 1500) { const r = step(s, "look at the fire"); if (r.error) break; s = r.state; n++; } assert.equal(n, 1000, "looking is free, but not for ever"); assert.equal(s.t, 0);
 });
 
 test("the person in front of you knows you mean them", () => {

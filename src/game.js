@@ -7,7 +7,7 @@ import { TRY } from "./try.js";
 import { LOOKS } from "../public/game/looks.js";
 import { named, missing, absent, bare as plainAct, handle, verbOf, around, VAGUE, PLACE } from "./things.js";
 import { spell } from "./spell.js"; import { WORDS, REAL } from "./spelling.js";
-const fixed = (x) => spell(String(x).trim().replace(/[’`]/g, "'"), WORDS, REAL);
+const fixed = (x, guess) => spell(String(x).trim().replace(/[’`]/g, "'"), WORDS, REAL, guess);
 
 export const RACES = ["human", "dwarf", "gnome", "wood elf", "dark elf", "ogre"];
 export const CLASSES = ["warrior", "ranger", "shaman", "rogue", "wizard", "paladin"];
@@ -1050,17 +1050,25 @@ export function stage(s) {
   return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, how: s.how || null, ...(s.over ? { fates: fates(s) } : {}), minute: s.t, things: s.over || /^(words|sixty)$/.test(s.scene) || FIGHTING[s.scene] ? [] : around(s), touched: s.touched || null, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
 }
 
-const SMALL = new Set("let got now hey oi well right ok okay then let's i'll i'm want can could should would will really very some come on going here there mate have like im ill lets ll re ve the a an to and of in on at it her his with for you your is i my go get that them so into she he they why keep just please up us we".split(" "));
+const SMALL = new Set("got now hey oi well ok okay then want can could should would will very some come on going here there mate like im ill lets ll re ve the a an to and of in on at it her his with for you your is i my go get that them so into she he they why keep just please up us we".split(" "));
 const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1 && !SMALL.has(w) || /\d/.test(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
 
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
-  const got = understand(s, input), low = (s.scene === "words" ? String(input).trim() : fixed(input)).toLowerCase(); if (typeof got === "string" || !got.label) return got;
+  const got = settle(s, input); if (typeof got === "string" || s.scene === "words" || !got.range) return got;
+  // Where a word had to be guessed at, nothing long and nothing final happens until you've said yes to it.
+  const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || s.scene === "gang", offered = list.some((ch) => ch.label === got.label);
+  if (fixed(input) === fixed(input, false) || !(final || got.range[1] >= (offered ? 15 : 5)) || String(input).trim().toLowerCase() === got.label.toLowerCase() && offered) return got;
+  const plain = settle(s, input, false); if (typeof plain !== "string" && offered && plain.label === got.label) return got;
+  return `If you mean "${offered ? got.label : fixed(input).replace(/"/g, "")}", say yes.`;
+}
+function settle(s, input, guess = true) {
+  const got = understand(s, input, guess), low = (s.scene === "words" ? String(input).trim() : fixed(input, guess)).toLowerCase(); if (typeof got === "string" || !got.label) return got;
   const list = choices(s), last = FINAL.find(([label]) => label.test(got.label)), at = list.findIndex((ch) => ch.label === got.label);
   if (!last || at < 0 || s.scene === "words" || /^#?\d{1,2}[.)]?$/.test(low) || low === got.label.toLowerCase() || plainly(last, low)) return got;
   return /\b(hug|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) && s.scene === "gang" ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${got.label}", say yes.`;
 }
-function understand(s, input) {
+function understand(s, input, guess = true) {
   const list = choices(s), raw = String(input).trim();
   if (s.scene === "words" && !/^([12]|leave it blank|blank)$/i.test(raw)) {
     const w = raw.replace(/^write:\s*/i, "").replace(/[^\p{L}\p{N}' .,!?-]/gu, "").split(/\s+/).filter(Boolean);
@@ -1094,12 +1102,12 @@ It's a while before either of you says anything else.
   }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
-  const low = fixed(raw).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed);
+  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed);
   if (exact) return exact;
   const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
   const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];
   if (s.scene === "box" && s.f.free && !s.f.bond && /\b(left|wren'?s?|bond|your)\b/.test(low) && !/\b(right|nell|deed|hers|both)\b/.test(low)) return LEFT;
-  if (s.scene === "yourgo" && OWNUP.test(low) && !/\b(don't|won't|not telling|never)\b/.test(low)) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
+  if (s.scene === "yourgo" && OWNUP.test(low) && !asking && !/\b(don't|do not|won't|not (going|telling|now)|never|no way|what if|if|can't|cannot|refuse|rather)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""))) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
   // Here, take it: said to somebody, with a ticket in your hand.
   if (s.scene === "gang" && /\b(take|have) (it|this|mine)\b|\bhere('s| is)?\b.*\b(you|your|ticket)\b/.test(low)) { const give = list.filter((ch) => /^Give (Wren|Nell) (your|a) ticket/.test(ch.label)), who = give.filter((ch) => low.includes(ch.label.split(" ")[1].toLowerCase())); const one = who.length === 1 ? who[0] : give.length === 1 ? give[0] : null; if (one) return `If you mean "${one.label}", say yes.`; }
   if (/\b(get stuffed|go to hell|drop dead|get lost|sod off|bugger off|piss off|fuck\w*|shove it|up yours|bastard|damn you)\b/.test(low)) { const m = rude(s, low); if (m) return m; }
@@ -1124,7 +1132,7 @@ It's a while before either of you says anything else.
     if (FIGHTING[s.scene]) return FIGHTING[s.scene];
     const x = thing(s, low); if (x) return touch(s, raw, x, verbOf(low) || "look");
     if (s.scene) { const no = s.scene !== "gang" && missing(s, low); return no && !list.some((ch) => tokens(no).some((w) => [...tokens(ch.label), ...tokens(ch.keys)].includes(w))) ? own(raw, 0, () => absent(s, no)) : "You look. It doesn't make the decision for you. Say which one you mean."; }
-    return own(raw, 0, () => { const seen = look(s, low); if (seen) return seen; const no = missing(s, low); return no ? absent(s, no) : VAGUE[PLACE(s)]; });
+    return own(raw, 0, () => { const seen = look(s, low); if (seen) return seen; const no = missing(s, low); if (no) return absent(s, no); s.touched = ""; return VAGUE[PLACE(s)]; });
   }
   if (!s.scene && asking && /\b(rest|sleep|nap|sit down|wait)\b/.test(low) && TIMEY.test(low)) return "That's up to you. If you want to, say so, and say how long.";
   const to = whom(s, low);
@@ -1141,7 +1149,7 @@ It's a while before either of you says anything else.
   if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : "Pick something from the list, or say what you'd like to do, in your own words. You can touch things. Most of them answer.";
   if (s.scene === "gang" && low === "leave") return "Leave how? On it, or not on it?";
   if (!s.scene && /^(nell|wren|odd|girl|barman)$/.test(to) && /\b(throw|hit|kick|punch|kill|push|shove|burn|bite|attack|slap|strangle|stab|drown)\b/.test(low)) return own(raw, 0, () => "You think about it for just long enough to frighten yourself. You don't.");
-  let want = tokens(low); if (to === "wren" && s.f.free && /\b(go|walk|head|run|back)\b/.test(low) && want.length > 1) want = want.filter((w) => w !== "wren"); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
+  let want = tokens(low.replace(/\blet's\b|\blet me\b/g, " ")); if (to === "wren" && s.f.free && /\b(go|walk|head|run|back)\b/.test(low) && want.length > 1) want = want.filter((w) => w !== "wren"); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
   if (!want.length) return "Pick something from the list, or say what you'd like to do.";
   // You only go somewhere if you say you're going, or say nothing but where.
   const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
@@ -1157,7 +1165,7 @@ It's a while before either of you says anything else.
   if (!sure && !s.scene) {
     const t = tries(s, low, to); if (t) return attempt(s, t, raw, low, to);
   }
-  if (!sure) { const x = thing(s, low, to); if (x) return touch(s, raw, x, verbOf(low)); const b = plainAct(s, low); if (b) return own(raw, 0, () => { if (Array.isArray(b)) { s.n ||= {}; const n = s.n.bare || 0; s.n.bare = n + 1; return b[Math.min(n, b.length - 1)]; } const [, id, v] = b.match(/^@(\w+) (\w+)$/) || []; return id ? handle(s, named(s, id), v) : b; }); }
+  if (!sure) { const x = thing(s, low, to); if (x) return touch(s, raw, x, verbOf(low)); const b = plainAct(s, low); if (b) return own(raw, 0, () => { s.touched = ""; if (Array.isArray(b)) { s.n ||= {}; const n = s.n.bare || 0; s.n.bare = n + 1; return b[Math.min(n, b.length - 1)]; } const [, id, v] = b.match(/^@(\w+) (\w+)$/) || []; s.touched = ""; return id && named(s, id) ? handle(s, named(s, id), v) : b; }); }
   if (!sure && !s.scene && (!top || top[2] < 0.3)) { const no = missing(s, low); if (no) return own(raw, 0, () => absent(s, no)); }
   if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. ${list.length > 1 ? "Say a few words of the one you mean." : `What there is: ${list[0].label}.`}` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
   if (scored[1] && scored[1][0] === top[0] && /^(talk|speak|chat)\b/.test(low)) { const a = scored.find((x) => x[0] === top[0] && /^(Ask|Tell|Sit)/.test(x[1].label)); if (a) return a[1]; }
@@ -1172,7 +1180,7 @@ It's a while before either of you says anything else.
   if (!s.scene && /^(Have it out|Go in at the front|Climb down and fight)/.test(top[1].label) && !/\b(fight|attack|hit|punch|have it out|go in|kill|beat|front|have a go|take (them|him) on|knock|jump|charge)\b/.test(low)) return `If you mean "${top[1].label}", say yes.`;
   return top[1];
 }
-const OWNUP = /\b(signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down one two man men take time thing".split(" "));
+const OWNUP = /\b(signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down".split(" "));
 function rude(s, low) {
   if (s.scene === "gang" && s.f.marrow !== undefined && /\bmarrow\b/.test(low)) return `"I've been told that by better," says Marrow. "They signed." He's still holding out the pen.`;
   if (s.at === "bar" && near.marrow(s) && /\bmarrow\b/.test(low)) return `"People do say that," says Marrow. He takes out a bone. "They say it louder, as a rule, just before."`;
@@ -1181,14 +1189,14 @@ function rude(s, low) {
 // ---- touching things (things.js)
 const FIGHTING = { collectors: "You have a quick look. The two men wait for you to finish, which is good of them.", warder: "The warder waits. He's got the whistle halfway up.", eel: "You take your eye off the eel for a second. The eel doesn't take its eye off you." };
 const thing = (s, low, to) => (/^(words|sixty)$/.test(s.scene) || (to && !/'s\b/.test(low) && to !== "wren") ? null : named(s, low));
-const touch = (s, raw, x, verb) => own(raw, 0, () => handle(s, x, verb));
+const touch = (s, raw, x, verb) => (s.turn >= 1000 ? "You've touched everything in Underlow by now. Some of it twice." : own(raw, 0, () => handle(s, x, verb)));
 const GENTLE = /^(look|out_of|read|touch|smell|listen|clean|talk|sit|draw|knock|out|light|feed|fix|drink|eat|throw|near|shut)$/;
 function touching(s, raw, low, to, list, asking) {
   if (asking) return null; const verb = verbOf(low), x = thing(s, low, to);
   if (FIGHTING[s.scene] || (s.scene === "gang" && /\b(ferry|boat|tickets?|plank|board|boards|aboard|pen|wren|nell|marrow|stay|go)\b/.test(low))) return null;
-  const words = (ch) => new Set([...tokens(ch.label), ...tokens(ch.keys)]), want = tokens(low), all = (ch) => want.length > 1 && want.every((w) => words(ch).has(w));
+  const words = (ch) => new Set([...tokens(ch.label), ...tokens(ch.keys)]), want = tokens(low), all = (ch) => ch.range[1] < 30 && want.length > 1 && want.every((w) => words(ch).has(w));
   if (x) {
-    if (!verb || x.pass?.includes(verb) || list.some(all)) return null;
+    if (!verb || x.pass?.includes(verb)) return null; if (x[verb] && GENTLE.test(verb)) return touch(s, raw, x, verb); if (list.some(all)) return null;
     const noun = tokens(low.match(x.re)[0]), offered = list.filter((ch) => !TRAVEL.test(ch.label) && noun.some((w) => words(ch).has(w)));
     if (offered.length === 1 && !s.scene && !GENTLE.test(verb)) return `If you mean "${offered[0].label.replace(/ \(.*/, "")}", say yes.`;
     return offered.length && !GENTLE.test(verb) ? null : touch(s, raw, x, verb);
@@ -1331,7 +1339,7 @@ export function step(old, input) {
   if (typeof chosen === "string") { const ask = chosen.match(/^(?:.* )?[Ii]f you mean "(.+)", say yes\.$/)?.[1]; return { error: chosen, ...(ask ? { ask } : {}) }; }
   const [min, text] = chosen.fn();
   // Looking and dithering are free, but not for ever.
-  const paid = min || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;
+  const paid = min || (s.touched !== null && s.turn < 1000) || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;
   s.t += paid; s.turn++;
   s.text = text ?? arrive(s);
   if (s.f.out && !old.f.out && !s.over) s.text += "\n\n" + LAMP;

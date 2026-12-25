@@ -42,9 +42,20 @@ test("sloppy sentences do what they say", () => {
   assert.match(did({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }, "i signed wrens name on the loan. wren doesnt no"), /^Tell her about the name/);
   assert.match(ask({ ...gang, tickets: 2, f: { free: "drain", wren: true } }, "here wren take it. i owe u"), /^Give Wren/);
   assert.match(ask({ ...gang, f: { know: true, marrow: true, pen: true, wren: true } }, "gimme the pen il sign my name"), /^Take Marrow's pen/);
-  assert.match(did({ ...gang, f: { nell: 2, walked: true } }, "give my tiket to nell"), /^Give Nell your ticket/);
+  assert.match(ask({ ...gang, f: { nell: 2, walked: true } }, "give my tiket to nell"), /^Give Nell your ticket/); assert.match(did({ ...gang, f: { nell: 2, walked: true } }, "give my ticket to nell"), /^Give Nell your ticket/);
   assert.match(did({ at: "dock", t: 250, f: { away: 1 } }, "dont go mate. stay"), /^Ask him to stay/);
   assert.match(did({ at: "lane", f: { odd: true, up: true, lane: "woken" } }, "tell everyone to dig out the wreck"), /^Point them/);
   assert.match(step(at(), "throw nell in the fire").state.text, /You don't/);
   for (const x of ["nell", "wren", "odd"]) assert.ok(!/can't see how/.test(say(at(), `look at ${x}`)), x);
+});
+
+test("what Codex found in things", () => {
+  const went = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.equal(went({ t: 290 }, "waht time is it"), 0); assert.equal(step(at({ at: "dock", t: 300, scene: "gang" }), "the boart").state?.over ?? null, null);
+  assert.equal(went({ at: "dock" }, "write in the salt"), 0); assert.equal(went({ at: "lane", f: { odd: true, up: true } }, "knock on a door"), 0); assert.equal(went({ at: "customs", f: { wren: true } }, "climb the ivy", { race: "wood elf" }), 0);
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["do not confess", "what if I lied?", "I won't tell her the truth"]) assert.ok(!step(at(go), x).state?.f.told, x);
+  for (const x of ["warm up", "dry off", "get warm"]) assert.ok(step(at({ t: 240, scene: "nellwalk", f: { nell: 2 } }), x), x);
+  assert.equal(went({ at: "dock", t: 295, turn: 400 }, "touch the boards"), 0);
+  for (const x of ["talk to the man with the case", "talk to the man"]) assert.match(step(at({ at: "dock", t: 240 }), x).did || "", /^Say something to the man/, x);
+  assert.match(say(at({ at: "lane", f: { lane: "dry", dug: true } }), "throw a twig in the water"), /right way/);
 });
