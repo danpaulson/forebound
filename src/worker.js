@@ -73,6 +73,7 @@ export class Game extends DurableObject {
     const got = await this.ctx.storage.get(["state", "secret", "log"]);
     const state = got.get("state");
     if (!state || got.get("secret") !== secret) return null;
+    if (input === null) await this.ctx.storage.delete("ask"); // reading it afresh forgets what it was asking
     if (input === null || (turn !== null && turn !== state.turn)) return { ...seen(state), id };
     // "Yes" is an answer to the last thing it asked, if nothing has happened since.
     const ask = await this.ctx.storage.get("ask");

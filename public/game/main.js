@@ -35,7 +35,7 @@ function layout() {
   place(); edge();
   $("stage").style.height = wide ? "" : (180 * (h - (180 * k) / dpr < least && k > 1 ? k - 1 : k)) / dpr + "px";
   // Upright there is no button to bring the choices back, so they come back by themselves.
-  if (was && !wide && panel.classList.contains("quiet") && !busy && !turnTo && game?.state && !game.ending) show(...idle());
+  if (was && !wide && panel.classList.contains("quiet") && !busy && !turnTo && game?.stage && !game.ending) show(...idle());
 }
 addEventListener("resize", layout); for (const k of ["resize", "scroll"]) globalThis.visualViewport?.addEventListener(k, layout); addEventListener("focusout", () => setTimeout(layout, 60));
 

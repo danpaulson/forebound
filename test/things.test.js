@@ -147,3 +147,10 @@ test("what the last review found", () => {
   assert.equal(step(at({ t: 290, f: { nell: 2, deed: "have" } }), "i got your house").state?.at ?? "bar", "bar");
   const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; assert.ok(!step(at(go), "confess to stealing the handle").state?.f.told); for (const x of ["confess", "ok confess to her", "tell her the truth", "own up"]) assert.ok(step(at(go), x).state?.f.told, x);
 });
+
+test("and the one after that", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.equal(cost({ t: 290, f: { nell: 2, wren: true } }, "tell nell it's ok"), 0); assert.ok(!step(at({ at: "customs", f: { wren: true } }), "tell them i'm here").state?.f.wrenword); assert.ok(step(at({ at: "customs", f: { wren: true } }), "i won't leave without you").state.f.wrenword);
+  assert.equal(cost({ t: 285, scene: "nellwalk", f: { nell: 2 } }, "I can give you my ticket"), 0);
+  assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "i forged the release").state?.f.told);
+});
