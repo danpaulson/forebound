@@ -130,3 +130,12 @@ test("only going is going, and only swinging is swinging", () => {
   assert.equal(cost({ t: 280 }, "can't i sleep here?"), 0); assert.equal(cost({ t: 100 }, "sleep"), 30);
   for (const [place, l] of Object.entries(THINGS)) for (const x of l) { const s = place === "office" ? at({ at: "ropewalk", scene: "box", t: 200 }) : place === "wall" ? at({ t: 240, scene: "nellwalk", f: { nell: 2 } }) : at({ at: place }); if (x.when && !x.when(s)) continue; const r = step(s, `look at ${x.name}`); assert.equal(r.state?.touched, x.id, `${place} ${x.name}`); }
 });
+
+test("every word has to fit, or it asks", () => {
+  const r = (o, x, w) => step(at(o, w), x), bar = { t: 280, f: { nell: 2 } }, lane = { at: "lane", t: 200, f: { odd: true } };
+  assert.ok(!r(bar, "leave nell and go to the dock").state?.scene); assert.ok((r(lane, "ask everyone to help out").state?.t ?? 200) < 215); assert.ok(!r({ at: "dock" }, "make sure i got my ticket").state?.f.worked);
+  assert.ok(!r({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }, "thanks for telling me the truth").state?.f.told);
+  for (const x of ["what if i can't promise that?", "i can't promise that"]) assert.ok(!r({ at: "customs", f: { wren: true } }, x).state?.f.wrenword, x);
+  // And the things people say when they do mean it still go straight through.
+  for (const [o, x, re, w] of [[lane, "warn everyone", /^Go door/], [lane, "wake everybody up", /^Go door/], [lane, "get everyone uphill", /^Go door/], [{ at: "dock" }, "unload salt", /^Unload/, { past: "soldier" }], [{ at: "dock" }, "write letters", /^Write/], [{ at: "customs", f: { wren: true } }, "get wren out through the drain", /^Get Wren/, { race: "gnome" }], [bar, "walk nell to the ferry", /^Walk Nell/], [bar, "go with nell", /^Walk Nell/], [{ at: "ropewalk", t: 200 }, "break into the office", /^Break into/], [{ t: 60, f: { nell: 2, wren: true } }, "tell nell about wren", /^Tell Nell about/]]) { const got = r(o, x, w); assert.match(got.did || "ASKED " + got.error, re, x); }
+});
