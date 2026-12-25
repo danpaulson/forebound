@@ -258,6 +258,7 @@ export default {
   },
   // What can be looked at. x, y: where you stand for it. box: what you tap, and also: more of the same.
   things: {
+    ceiling: { x: 160, y: 162, box: [48, 2, 262, 17] },
     fire: { x: 100, y: 157, box: [110, 90, 36, 38] }, mantel: { x: 146, y: 156, box: [98, 66, 60, 16] }, painting: { x: 129, y: 156, box: [114, 36, 30, 26] }, lantern: { x: 26, y: 156, box: [18, 39, 15, 18] }, door: { x: 26, y: 156, box: [8, 60, 36, 66] },
     candle: { x: 50, y: 156, box: [67, 113, 13, 16] }, tankard: { x: 98, y: 156, box: [81, 118, 13, 13] }, table: { x: 98, y: 157, box: [50, 129, 50, 20] }, window: { x: 77, y: 156, box: [66, 46, 22, 44] }, curtains: { x: 62, y: 156, box: [54, 43, 13, 48], also: [[87, 43, 13, 48]] },
     bottles: { x: 204, y: 157, box: [184, 56, 36, 28], also: [[220, 68, 36, 16], [256, 56, 50, 28]] }, mugs: { x: 196, y: 157, box: [184, 44, 34, 12], also: [[258, 44, 48, 12]] }, lamps: { x: 206, y: 160, box: [196, 22, 20, 18], also: [[274, 22, 20, 18]] },

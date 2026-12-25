@@ -262,6 +262,7 @@ const line = (s, key, said) => { if (typeof said === "function") said = said(s);
 export function handle(s, x, verb) {
   s.touched = x.id;
   // The night you fought your way in, nobody goes back over there.
+  if (kitchen(s) && !s.scene && (/^(keys|books|supper)$/.test(x.id) || x.id === "door") && !/^(look|read|smell|listen|sit|near)$/.test(verb || "look")) return "There's nobody in front of it. There's only you, and what she asked you to do, which was to stay out here. You stay out here.";
   if (s.at === "customs" && s.f.free === "force" && (/^(keys|books|supper)$/.test(x.id) || (/^(door|sign|windows)$/.test(x.id) && !/^(look|read|listen|smell)$/.test(verb || "look")))) return "You stay on your own side of the street. There's a lamp in every window over there, and there'll be a drawing of you by the morning.";
   if (x.when && !x.when(s)) return x.gone;
   let v = verb || "look"; if (!x[v]) v = (INSTEAD[v] || []).find((y) => x[y]) || "other";

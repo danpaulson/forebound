@@ -291,7 +291,8 @@ function openMap() {
   for (const [id, p] of Object.entries(places)) { const o = s.options.find((x) => x.place === id), b = el("button", { type: "button", className: o ? "" : "here", disabled: !o, onclick: () => { m.hidden = true; choose(o); } }, el("span", { textContent: PLACE[id].replace(/^The /, "") }), el("small", { textContent: o ? `${o.minutes} min` : "you're here" })); b.style.left = (p.x / 320) * 100 + "%"; b.style.top = (p.y / 180) * 100 + (w < 560 ? 6 : 2) + "%"; box.append(b); }
   m.replaceChildren(box, el("button", { type: "button", className: "opt", style: "width:auto", textContent: "Stay here", onclick: () => { m.hidden = true; } })); m.hidden = false; born = performance.now(); sound.sfx("paper"); if (keys) m.querySelector("button:not(:disabled)")?.focus();
 }
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("map").hidden = true; if (!busy && game && !game.ending && !game.stage.scene) quiet(); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("map").hidden = true; if (!busy && game && !game.ending && open()) quiet(); } });
+const open = () => !game.stage.scene || !up && !!game.stage.things?.length; // there's something behind the choices to get at
 
 const VOICE = { away: "away", nell: "nell", barman: "barman", wren: "wren", warder: "warder", marrow: "marrow", left: null, right: null, odd: "odd", handle: "girl", foreman: "foreman", gate: "odd", collectors: "tall", wreck: null };
 async function choose(o) {
@@ -411,7 +412,7 @@ async function play(at) {
 }
 $("bar").onsubmit = (e) => { e.preventDefault(); const i = $("said"), x = i.value.trim(); if (!x || busy || !game || game.ending) return; i.typed = true; move(x); }; $("said").oninput = () => { if ($("no").textContent) refuse(""); };
 $("more").onclick = () => panel.scrollBy({ top: panel.clientHeight * 0.75, behavior: CALM.matches ? "auto" : "smooth" });
-$("list").onclick = () => { if (turnTo) return turnTo(); if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && !game.stage.scene) quiet(); else show(...idle()); } };
+$("list").onclick = () => { if (turnTo) return turnTo(); if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && open()) quiet(); else show(...idle()); } };
 $("mute").onclick = () => { sound.unlock(); sound.setMuted(!sound.muted); store.set("mute", sound.muted ? "1" : null); $("mute").textContent = sound.muted ? "Muted" : "Sound"; $("mute").setAttribute("aria-pressed", String(sound.muted)); };
 document.addEventListener("visibilitychange", () => (document.hidden ? sound.suspend() : sound.resume()));
 

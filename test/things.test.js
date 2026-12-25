@@ -85,3 +85,12 @@ test("a name by itself never sets off on anything", () => {
   const box = step(at({ at: "ropewalk", t: 200, scene: "box", f: { nell: 2, trick: true, handle: "sold", bond: "have" } }), "take a look at the hook"); assert.ok(!box.state?.f.deed);
   const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["I didn't sign Wren's name", "i never forged it", "i didnt do it", "it wasn't me who signed"]) assert.ok(!step(at(go), x).state?.f.told, x); assert.ok(step(at(go), "i signed wren's name").state.f.told);
 });
+
+test("anything dear has to be said, not mentioned", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ at: "lane", t: 255, f: { odd: true, up: true } }, "ask odd how to warn everyone") < 15); assert.match(step(at({ at: "lane", f: { odd: true, up: true } }), "warn everyone").did || "", /^Go door/);
+  const n = { t: 290, f: { nell: 2, wren: true } }; assert.ok(cost(n, "nell you ok") < 10); assert.match(step(at({ t: 60, f: { nell: 2, wren: true } }), "tell nell about wren").did || "", /^Tell Nell/); assert.match(step(at({ t: 60, f: { nell: 2, wren: true } }), "go to wren").did || "", /^Go to the customs/);
+  const box = at({ at: "ropewalk", t: 200, scene: "box", f: { nell: 2, trick: true, handle: "sold", bond: "have" } }); for (const x of ["take a close look at the hook", "have a really good look at the hook"]) assert.ok(!step(box, x).state?.f.deed, x);
+  const k = { at: "customs", t: 215, f: { nell: 2, wren: true, sent: 210 } }; for (const x of ["let me check the kitchen", "take the keys", "open the front door", "see how nell is getting on in the kitchen"]) assert.ok(!step(at(k), x).state?.f.spoiled, x);
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["ask nell why she lied", "why did she lie", "the name"]) assert.ok(!step(at(go), x).state?.f.told, x); assert.ok(step(at(go), "tell her the truth").state.f.told);
+});
