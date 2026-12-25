@@ -108,7 +108,7 @@ const whistling = () => { const s = game.stage, f = s.f; return !f.free && !(f.s
 function cast(from) {
   const s = game.stage, f = s.f, r = world.room, P = r.people || {}, late = s.minute >= 240;
   const put = (id, opt = {}, sheet = PEOPLE[id]) => { const p = P[id]; if (p && sheet) return world.add(id, sheet, p.x, p.y, { flip: p.flip, z: p.z, shadow: !p.sit && p.shadow !== false, ...opt, pose: opt.pose || (p.sit ? "sit" : p.pose) }); };
-  if (r.id === "bar") { put("barman", { pose: "dry" }); if (!f.walked && !f.sent) put("nell", { pose: "sit" }); if (s.minute >= 150 && s.minute < 230) put("marrow", { pose: "desk", shadow: false }); else world.hidden.add("marrow"); }
+  if (r.id === "bar") { put("barman", { pose: "dry" }); if (!f.walked && !f.sent) put("nell", { pose: "sit" }); if (s.minute >= 150 && s.minute < 215) put("marrow", { pose: "desk", shadow: false }); else world.hidden.add("marrow"); }
   if (r.id === "dock") {
     put("clerk"); if (s.minute < 270) put("foreman"); if (late) for (const q of ["queue1", "queue2", "queue3", "queue4"]) put(q);
     if (f.walked && !f.nellAway) put("nell"); if (/gang|words|sixty/.test(s.scene || "")) { for (const b of ["bonded1", "bonded2", "bonded3"]) put(b, { pose: "stand" }); if (!f.free) put("wren", { pose: "chained" }); if (f.pen) { world.add("marrow", PEOPLE.marrow, 142, 152); world.lantern(115, 149); } }

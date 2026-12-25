@@ -147,7 +147,7 @@ export default {
     paint(p, END, EDGE + 4, 2, BASE - EDGE - 5, WOOD, L, 0.2);
     // --- table under the window
     this.table(p, 74, 148, L, !look.late);
-    if (look.minute >= 150 && look.minute < 230) p.rect(56, 127, 13, 2, C.stone4).rect(57, 126, 11, 2, C.white).rect(59, 124, 6, 2, C.wood4).rect(60, 124, 3, 1, C.lamp2); // Marrow's supper
+    if (look.minute >= 150 && look.minute < 215) p.rect(56, 127, 13, 2, C.stone4).rect(57, 126, 11, 2, C.white).rect(59, 124, 6, 2, C.wood4).rect(60, 124, 3, 1, C.lamp2); // Marrow's supper
     // --- stools. Nell's is the first one and never goes up
     stool(p, 165, 148, L);
     for (const x of look.late ? [214] : [214, 252, 288]) stool(p, x, 149, L);
