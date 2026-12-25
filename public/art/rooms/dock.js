@@ -175,7 +175,7 @@ export default {
   walk: { x0: 82, x1: 376, y0: 124, y1: 160 }, scale: [0.88, 1], start: { x: 360, y: 146 },
   spots: {
     window: { x: 86, y: 130, box: [10, 48, 60, 74] }, board: { x: 140, y: 128, box: [114, 56, 50, 58] }, foreman: { x: 206, y: 132, box: [164, 76, 56, 48] },
-    queue: { x: 232, y: 132, box: [236, 82, 62, 44] }, ferry: { x: 334, y: 134, box: [304, 60, 52, 66] }, exit: { x: 374, y: 146, box: [364, 78, 36, 100] },
+    queue: { x: 232, y: 132, box: [236, 82, 62, 44] }, ferry: { x: 334, y: 134, box: [304, 60, 52, 66] }, away: { x: 342, y: 151, box: [304, 94, 24, 60] }, exit: { x: 374, y: 146, box: [364, 78, 36, 100] },
   },
   people: {
     clerk: { x: 39, y: 122 }, foreman: { x: 224, y: 126, flip: true }, nell: { x: 112, y: 132 },

@@ -1,4 +1,5 @@
 // The twelve endings, one picture each, 320x180. You are always seen from behind: it could be anybody's coat.
+import { youOf, COAT } from "./you.js";
 import { Pix, C } from "./pix.js";
 import { sky, water, farBank, halo, lantern, fill, lit, tone, slates, blocks, planksV, planksH, ground, noise, hash, clamp, bay, M, warmth, win, rope } from "./harbour.js";
 import { form, curve, strands, cutout, HAIR, CLOTH, SKIN } from "./faces.js";
@@ -7,7 +8,7 @@ import { ferrySide } from "./title.js";
 const W = 320, H = 180, mix = (s) => s.map((n) => C[n]);
 const step = (v, x, y, n) => { const k = Math.floor(v), f = clamp((v - k - 0.5) * 1.5 + 0.5); return clamp(k + (bay(x, y) < f ? 1 : 0), 0, n - 1); };
 const DARK = { // cloth and hair with the light behind them
-  you: mix(["ink", "ink", "night0", "night1", "night2", "night3"]), wren: mix(["ink", "ink", "sea0", "sea1", "sea2", "sea3"]), nell: mix(["ink", "plum0", "red0", "red1", "red2"]),
+  wren: mix(["ink", "ink", "sea0", "sea1", "sea2", "sea3"]), nell: mix(["ink", "plum0", "red0", "red1", "red2"]),
   black: mix(["ink", "ink", "night0", "night1", "night2"]), hair: mix(["ink", "ink", "wood0", "wood0", "wood1"]), grey: mix(["stone0", "stone1", "stone2", "stone3", "stone4", "stone5"]), skin: mix(["plum0", "skin0", "skin1", "skin2", "skin3", "skin4"]), rag: mix(["ink", "stone0", "stone1", "stone2", "stone3"]),
 };
 // a sky before sunrise. R runs from the top of the sky to the sun
@@ -23,10 +24,11 @@ function dawnSea(p, y0, y1, sun) {
   const R = mix(["night1", "night2", "plum1", "plum2", "plum3", "red3", "lamp3", "lamp4"]);
   for (let y = y0; y < y1; y++) { const d = (y - y0) / 10 + 1; for (let x = 0; x < W; x++) { const n = noise(x / (7 * d + 3), (26 / d) * 3) * 0.6 + noise(x / (17 * d + 5), (26 / d) * 1.7) * 0.4, s = clamp(1 - Math.abs(x - sun.x + (noise(y * 0.8, 3) - 0.5) * 12 * d) / (13 + (y - y0) * 0.55)); p.px(x, y, R[step(3.4 - (y - y0) / 26 + (n - 0.5) * 3 + (n > 0.42 ? s * 4.5 : s), x, y, 8)]); } }
 }
-// Somebody from behind. x = middle, y = top of the head, s = size (1: a head of 24). look: 0 away, -1 left, 1 right
+let ME = youOf(); // you, on the night the picture is of
+// Somebody from behind; you, unless it says otherwise. x = middle, y = top of the head, s = size (1: a head of 24). look: 0 away, -1 left, 1 right
 function figure(to, x, y, s, o = {}) {
   const p = new Pix(W, H);
-  const { coat = DARK.you, hair = DARK.hair, skin = DARK.skin, look = 0, light = [0, -0.6, 0.5], rim, rimAt = [0, -1], arms = "down", collar = true, bun, hat, long = 112, amb = 0.1, gain = 0.7, wide = 1, smile, clip = H } = o;
+  const { coat = ME.coat, hair = o.coat ? DARK.hair : ME.hair, skin = o.coat ? DARK.skin : ME.skin, look = 0, light = [0, -0.6, 0.5], rim, rimAt = [0, -1], arms = "down", collar = true, bun, hat, long = 112, amb = 0.1, gain = 0.7, wide = o.coat ? 1 : 1 + (ME.wide - 1) * 0.6, smile, clip = H } = o;
   const P = (pts) => pts.map(([a, b, c]) => [x + a * s, y + b * s, c]), L = { light, amb, gain }, w = wide;
   const arm = (d) => {
     const q = (pts) => P(pts.map(([a, b]) => [a * d * w, b]));
@@ -104,8 +106,8 @@ const PAINT = {
     dawnSea(p, 90, 134, sun); for (const [x, y] of [[208, 38], [222, 32], [238, 42], [96, 28]]) p.line(x - 5, y - 2, x, y, C.night1).line(x, y, x + 5, y - 3, C.night1).px(x, y + 1, C.night1);
     deck(p, 134, 158, [{ x: 158, y: 150, r: 120, s: 0.5 }], 1.2); rail(p, 122, 40, 46, [C.lamp4, C.red3, C.plum1], 20);
     const l = { light: [0.6, -0.5, 0.35], rim: C.lamp3, rimAt: [0.75, -0.6], gain: 0.85 };
-    figure(p, 104, 58, 1.18, { ...l, coat: DARK.wren, hair: DARK.black, look: 1, arms: "rail", smile: true });
-    figure(p, 214, 54, 1.24, { ...l, light: [-0.6, -0.5, 0.35], rimAt: [-0.75, -0.6], coat: DARK.you, arms: "rail" });
+    figure(p, 104, 58, 1.18, { ...l, coat: ME.shirt ? COAT : DARK.wren, hair: DARK.black, look: 1, arms: "rail", smile: true });
+    figure(p, 214, 54, 1.24, { ...l, light: [-0.6, -0.5, 0.35], rimAt: [-0.75, -0.6], arms: "rail" });
     cup(p, 138, 113); cup(p, 172, 113); steam(p, 140, 111, 26, C.lamp4); steam(p, 174, 111, 26, C.lamp4);
   },
   // Nell and you, crossing. She is trying it out again
@@ -251,7 +253,7 @@ const PAINT = {
     p.oval(262, 140, 26, 8, C.wood4).oval(262, 138, 26, 8, C.white).oval(262, 138, 20, 5, C.foam); form(p, [[242, 137], [246, 124], [262, 118], [278, 124], [282, 137], [262, 142]], mix(["wood1", "wood2", "wood3", "lamp1", "wood4", "wood5"]), { r: 9, ...D }); for (const x of [254, 262, 270]) p.line(x, 122, x - 4, 129, C.lamp4).line(x + 1, 122, x - 3, 129, C.wood5);
     p.oval(190, 150, 24, 8, C.wood4).oval(190, 148, 24, 8, C.white).oval(190, 148, 18, 5, C.foam).oval(184, 147, 8, 4, C.stone5).oval(184, 147, 7, 3, C.white).oval(184, 146, 3, 2, C.lamp2).px(183, 145, C.lamp4).oval(200, 149, 6, 2, C.red2).oval(200, 148, 5, 1, C.red3);
     cup(p, 226, 141); steam(p, 228, 139, 18, C.white); cup(p, 140, 150); steam(p, 142, 148, 18, C.white);
-    figure(p, 72, 66, 1.62, { coat: CLOTH.blue, hair: HAIR.dark, light: [0.1, -0.8, 0.5], gain: 0.95, amb: 0.1, rim: C.lamp4, rimAt: [0.3, -1] });
+    figure(p, 72, 66, 1.62, { light: [0.1, -0.8, 0.5], gain: 0.95, amb: 0.1, rim: C.lamp4, rimAt: [0.3, -1] });
   },
   // chairs on the hill, dawn, and the street under the sea
   high(p) {
@@ -315,5 +317,5 @@ const PAINT = {
   },
 };
 const done = {};
-export function ending(name) { return (done[name] ??= (() => { const p = new Pix(W, H); (PAINT[name] || PAINT.closing)(p); for (let i = 0; i < p.d.length; i++) if (!p.d[i]) p.d[i] = C.ink; return p; })()); }
+export function ending(name, look) { return (done[`${name}/${look?.who?.race}/${!!look?.f?.coat}`] ??= (() => { ME = youOf(look); const p = new Pix(W, H); (PAINT[name] || PAINT.closing)(p); for (let i = 0; i < p.d.length; i++) if (!p.d[i]) p.d[i] = C.ink; return p; })()); }
 export const all = () => Object.fromEntries(Object.keys(PAINT).map((k) => [k, ending(k)]));

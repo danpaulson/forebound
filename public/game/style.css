@@ -8,14 +8,14 @@ body { position:fixed; inset:0; width:100%; font:var(--size)/1.25 "Pixel",ui-mon
 canvas { display:block; image-rendering:pixelated }
 button, input, select { font:inherit; color:inherit; background:none; border:0; border-radius:0 }
 button { cursor:pointer; text-align:left }
-:focus-visible { outline:3px solid var(--lamp); outline-offset:-3px }
-.say:focus-visible { outline:none } /* the arrow says it */
+body:not(.keys) :focus-visible { outline:none } body.keys :focus-visible { outline:3px solid var(--lamp); outline-offset:-3px }
+body.keys .say:focus-visible { outline:none } /* the arrow says it */
 #hud { display:flex; align-items:center; gap:14px; padding:calc(4px + var(--top)) calc(14px + var(--right)) 4px calc(14px + var(--left)); background:var(--deep); border-bottom:var(--u) solid var(--ink); flex:none }
 #hud[hidden] { display:none }
 #clock { color:var(--lamp); font-size:1.45em; line-height:1; min-width:3.2ch }
 #clock.late { color:#ec7f62 }
 #where { color:var(--dim); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-#tools { display:flex; gap:6px } #tools button { padding:9px 10px; min-height:44px; min-width:44px; color:var(--dim) } #tools button:hover, #tools button[aria-pressed=true] { color:var(--lamp) }
+#tools { display:flex; gap:6px } #tools button { padding:9px 10px; min-height:44px; min-width:44px; color:var(--dim) } @media (hover:hover) { #tools button:hover, #bar button:hover { color:var(--lamp) } } #tools button[aria-pressed=true] { color:var(--lamp) }
 #panel { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:12px calc(14px + var(--right)) calc(14px + var(--bottom)) calc(14px + var(--left)); background:var(--ink) }
 #panel.wait { opacity:.5 }
 .say { display:block; width:100% } .say::after { content:""; display:block; clear:both }
@@ -24,7 +24,8 @@ button { cursor:pointer; text-align:left }
 .more { color:var(--lamp); display:block; margin-top:8px; animation:blink 1s steps(2) infinite }
 @keyframes blink { 50% { opacity:.25 } }
 .opt { display:flex; justify-content:space-between; gap:12px; width:100%; padding:11px 12px; min-height:46px; border:2px solid var(--line); margin-top:7px; background:var(--deep) }
-.opt:hover, .opt:focus-visible { border-color:var(--lamp); color:var(--lamp) }
+.opt { animation:come .5s steps(4) } @keyframes come { from { opacity:.35 } }
+@media (hover:hover) { .opt:hover { border-color:var(--lamp); color:var(--lamp) } } body.keys .opt:focus-visible { border-color:var(--lamp); color:var(--lamp) } .opt:active { background:var(--line) }
 .opt small { color:var(--amber); font-size:1em; white-space:nowrap; align-self:center }
 .opt:disabled { opacity:.45 }
 .head { color:var(--lamp); margin-bottom:2px } .dim { color:var(--dim) }
@@ -34,22 +35,28 @@ button { cursor:pointer; text-align:left }
 .start input { width:100%; padding:10px 12px; min-height:46px; border:2px solid var(--line); background:var(--deep); user-select:text }
 .pick { display:flex; align-items:center; border:2px solid var(--line); background:var(--deep); margin-top:7px } .pick span { flex:1; text-align:center } .pick b { font-weight:400; color:var(--dim) }
 .pick button { padding:10px 18px; min-height:46px; color:var(--lamp) }
-.go { display:block; width:100%; margin-top:12px; padding:13px; background:var(--amber); color:var(--ink); text-align:center } .go:hover { background:var(--lamp) } .go:disabled { opacity:.5 }
+.go { display:block; width:100%; margin-top:12px; padding:13px; background:var(--amber); color:var(--ink); text-align:center } @media (hover:hover) { .go:hover { background:var(--lamp) } } .go:disabled { opacity:.5 }
+.fates { display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:8px 0 12px; font-size:max(17px,.85em) } .fates dt { color:var(--dim) } .fates dd { margin:0 }
 .type { display:flex; margin-top:10px; border:2px solid var(--line) } .type span { padding:10px 0 10px 12px; color:var(--lamp) } .type input { flex:1; min-width:0; padding:10px; user-select:text; outline:none }
 #map { position:fixed; inset:0; background:rgba(11,14,26,.92); display:grid; place-content:center; justify-items:center; gap:10px; z-index:5; padding:var(--top) var(--right) var(--bottom) var(--left) } #map[hidden] { display:none }
 #chart { position:relative } #chart canvas { width:100%; height:100% }
 #chart button { position:absolute; transform:translate(-50%,-50%); width:29%; min-height:27%; color:#21140f; text-align:center; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; line-height:1; font-size:clamp(17px,2.1vmin + 8px,24px) }
-#chart button span { background:#f8d8b4; padding:3px 6px; box-shadow:0 0 0 2px #21140f } #chart button small { font-size:max(17px,.9em); background:#21140f; color:var(--lamp); padding:3px 6px; margin-top:2px } #chart button:hover span { background:var(--lamp) } #chart button.here span { background:#c8433e; color:var(--text) }
+#chart button span { background:#f8d8b4; padding:3px 6px; box-shadow:0 0 0 2px #21140f } #chart button small { font-size:max(17px,.9em); background:#21140f; color:var(--lamp); padding:3px 6px; margin-top:2px } @media (hover:hover) { #chart button:hover span { background:var(--lamp) } } #chart button.here span { background:#c8433e; color:var(--text) }
 #tip { position:absolute; z-index:3; pointer-events:none; background:var(--ink); color:var(--lamp); padding:3px 8px; border:2px solid var(--line); white-space:nowrap; opacity:0 } #tip.on { opacity:1 }
 @media (max-width:560px) { #chart button { font-size:17px } #chart button span { padding:1px 4px } #chart button small { padding:1px 4px; margin-top:0 } }
 /* Wide screens: the room fills the window, and words come over it in a box, the way they used to. */
-body.wide { position:relative; --size:clamp(26px,2.7vh,40px) } body.wide #stage { height:100% }
-body.wide #hud { text-shadow:0 0 4px var(--ink),0 2px 0 var(--ink); position:absolute; inset:0 0 auto 0; z-index:2; background:linear-gradient(var(--ink),transparent); border:0 }
-body.wide #panel { position:absolute; z-index:2; left:50%; transform:translateX(-50%); top:64px; width:min(29em,calc(100% - 40px)); max-height:calc(100% - 90px); flex:none; border:var(--u) solid var(--line); box-shadow:0 0 0 var(--u) var(--ink); padding:16px }
+#bar { display:none } body { --bar:0px; --low:0px } body.wide.in { --bar:calc(2.5em + var(--bottom)) } body.wide.in:not(.busy) { --low:var(--bar) }
+body.wide.in #bar { display:flex; align-items:center; gap:10px; position:absolute; z-index:3; inset:auto 0 0 0; height:var(--bar); padding:0 calc(16px + var(--right)) var(--bottom) calc(16px + var(--left)); background:var(--deep); border-top:var(--u) solid var(--ink) } body.wide.in.busy.shot #bar { display:none }
+#bar > * { order:3 } #bar > span:first-of-type { color:var(--lamp); order:1 } #said { order:2; flex:1 1 40%; min-width:8em; height:100%; padding:0 4px; user-select:text; outline:none } #bag { flex:0 1 auto; max-width:46%; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } #bar button { color:var(--lamp); min-height:44px; padding:0 10px; white-space:nowrap } #said:disabled { opacity:.5 } #said::placeholder { color:var(--dim) }
+body.wide { position:relative; --size:clamp(26px,2.7vh,40px) } body.wide #stage { height:100% } body.wide.in #stage { height:calc(100% - var(--bar)) }
+body.wide #hud { text-shadow:0 0 4px var(--ink),0 2px 0 var(--ink); position:absolute; inset:0 0 auto 0; z-index:3; background:linear-gradient(var(--ink),transparent); border:0 }
+body.wide #panel { position:absolute; z-index:2; left:var(--x,calc(50% - 12.5em)); top:64px; width:min(25em,calc(100% - 40px)); max-height:calc(100% - 76px - var(--bar)); flex:none; border:var(--u) solid var(--line); box-shadow:0 0 0 var(--u) var(--ink); padding:16px }
 body.wide #panel:empty, body.wide #panel.quiet { display:none }
 /* Over a scene, and on a phone lying on its side, the words lie along the bottom on the dark, and the picture keeps the rest. */
-body.wide.shot #panel, body.wide.short #panel { top:auto; bottom:0; left:0; transform:none; width:100%; max-height:calc(100% - 56px); border:0; box-shadow:none; background:linear-gradient(transparent,rgba(11,14,26,.86) 26px); padding:34px max(calc(24px + var(--right)),calc(50% - 18.5em)) calc(20px + var(--bottom)) max(calc(24px + var(--left)),calc(50% - 18.5em)) }
-body.wide.short { --size:20px } body.wide.short #panel { padding-top:30px; padding-bottom:calc(8px + var(--bottom)) } body.wide.short .face { width:84px; height:84px; margin-bottom:0 } body.wide.short #hud { padding-top:var(--top) }
+body.wide.shot #panel, body.wide.short #panel { top:auto; bottom:var(--low); left:0; width:100%; max-height:calc(100% - 56px - var(--low)); border:0; box-shadow:none; background:linear-gradient(transparent,rgba(11,14,26,.86) 26px); padding:34px max(calc(24px + var(--right)),calc(50% - 18.5em)) calc(20px + var(--bottom)) max(calc(24px + var(--left)),calc(50% - 18.5em)) }
+/* Lying on its side, a phone has room for words only over the sky: people stand in the lower half. */
+body.wide.short.in:not(.shot) #panel { top:0; bottom:auto; padding-top:calc(46px + var(--top)); padding-bottom:30px; max-height:calc(100% - var(--low)); background:linear-gradient(rgba(11,14,26,.93),rgba(11,14,26,.86) calc(100% - 30px),transparent) }
+body.wide.short.in:not(.shot) #panel:has(.opt) { background:linear-gradient(rgba(11,14,26,.93),rgba(11,14,26,.9) calc(100% - 24px),transparent) } body.wide.short { --size:20px } body.wide.short #panel { padding-top:30px; padding-bottom:calc(8px + var(--bottom)) } body.wide.short .face { width:84px; height:84px; margin-bottom:0 } body.wide.short #hud { padding-top:var(--top) }
 body.wide.short #panel:has(.opt) { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; align-content:start; background:linear-gradient(transparent,rgba(11,14,26,.93) 22px) } body.wide.short #panel:has(.opt) > :not(.opt) { grid-column:1/-1 } body.wide.short #panel .opt, body.wide.short #panel .type { margin-top:0 } body.wide.short #panel .opt { padding:8px 10px }
 body.wide.short.title #panel:has(.start) { display:block; max-height:calc(100% - 8px) } body.wide.short .start { max-width:600px }
 @media (min-height:1200px) { body.wide .face { width:168px; height:168px } }

@@ -143,7 +143,7 @@ export default {
     for (let y = 128; y < 176; y++) { const k = (y - 128) / 48, a = 94 + k * 34, b = 156 + k * 58; for (let x = Math.round(a); x < b; x++) { const u = (x - a) / (b - a); if (Math.abs(u - 0.33) < 0.022 || Math.abs(u - 0.67) < 0.022 || Math.abs(k - 0.32) < 0.03 || Math.abs(k - 0.66) < 0.03) continue; if (y < DESK.foot && x >= DESK.x) continue; lift(x, y, u < 0.33 || k > 0.66 ? 2 : 3); } }
     for (let y = 30; y < 150; y++) for (let x = 60; x < 190; x++) { const s = (y - 40) * 0.62, a = 98 + s * 0.9, b = 98 + s * 1.5; if (y > 60 && x > a && x < b && (x + y) % 2 === 0 && y < 128) lift(x, y, 1); }
   },
-  front(look) {
+  mid(look) { // the desk: he is behind it, you are not
     const p = new Pix(320, 180), S = set(look);
     deskTop(p, S); deskBody(p, S, 116);
     lamp(p, !S.dark); strongbox(p, S, look);
@@ -151,7 +151,7 @@ export default {
     const w = S.dark ? [C.mist, C.night4] : [C.white, C.stone4]; p.poly([[204, 102], [220, 102], [221, 106], [203, 106]], w[0]).rect(206, 103, 11, 1, w[1]).rect(205, 105, 9, 1, w[1]);
     p.rect(189, 98, 5, 5, C.night0).rect(189, 98, 1, 5, C.night3).rect(190, 97, 3, 1, C.night4).line(191, 97, 187, 86, w[0]).line(192, 97, 188, 87, w[1]);
     if (S.dark) for (let x = DESK.x; x < 232; x++) if (p.get(x, DESK.edge)) p.px(x, DESK.edge, C.night4);
-    return p;
+    return { pix: p, z: 140 };
   },
   lights: (look) => (look.minute >= 150
     ? [{ x: 75, y: 56, r: 44, c: "#9db9c2", a: 0.25 }, { x: 160, y: 152, r: 46, c: "#6189a3", a: 0.25 }]

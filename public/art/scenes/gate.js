@@ -1,4 +1,5 @@
 // The sluice gate comes down. Behind it, higher than the wall, is the sea.
+import { youOf } from "../you.js";
 import { Pix, C, M, fill, tone, warmth, hash, noise, clamp, bay, blocks, planksV, halo, lantern, ring } from "../harbour.js";
 import { mix, dab, person, CLOTHES } from "./arrive.js";
 
@@ -56,7 +57,7 @@ function crew(look) {
   p.rect(x - 34, 116, 13, 46, C.ink); fill(p, x - 33, 117, 11, 44, (X, Y) => tone(M.wood, planksV(5, 2.3, x)(X, Y), warmth(LAMPS, X, Y), X, Y)); p.rect(x - 36, 113, 17, 4, C.ink).rect(x - 35, 114, 15, 1, C.lamp2);
   const lit = { light: [0.5, -0.4], v: 0.42, rim: C.lamp3 };
   person(p, x - 6, 164, 50, { view: "side", flip: true, light: [0.6, -0.5], v: 0.55, rim: C.lamp4, coat: CLOTHES[7], skirt: 12, legs: CLOTHES[6], hair: mix("stone2 stone4 stone5 white white"), hat: { k: "brim", r: CLOTHES[7] }, lean: -4, step: 1, R: [7, -39], L: [11, -36] });
-  person(p, x + 28, 172, 54, { view: "back", ...lit, light: [-0.8, -0.3], coat: look?.f?.coat ? CLOTHES[8] : CLOTHES[0], skirt: look?.f?.coat ? 3 : 14, R: [9, -16], L: [-9, -16] });
+  const me = youOf(look); person(p, x + 28, 172, Math.round(54 * me.tall), { hair: me.hair, skin: me.skin, wide: me.wide, view: "back", ...lit, light: [-0.8, -0.3], coat: me.shirt ? CLOTHES[8] : me.lit, skirt: look?.f?.coat ? 3 : 14, R: [9, -16], L: [-9, -16] });
   halo(p, x + 10, 98, 20, 0.4); p.rect(x + 9, 86, 2, 78, C.ink).rect(x + 2, 86, 16, 2, C.ink); lantern(p, x + 10, 98); p.rect(x + 10, 88, 1, 4, C.ink);
   return p;
 }

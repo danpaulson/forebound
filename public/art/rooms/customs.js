@@ -16,7 +16,7 @@ function lighting(look) {
   const cold = lamps(0.24, [{ x: 300, y: 20, r: 330, a: 0.3 }]);
   const warm = lamps(0, [
     { x: DOOR.x, y: 72, r: 58, a: 0.75 }, { x: DOOR.x, y: 116, r: 44, a: 0.4 }, { x: LAMP.x, y: LAMP.y, r: 76, a: 0.7 }, { x: LAMP.x, y: 138, r: 48, a: 0.4, sy: 2 }, { x: DOOR.x, y: 134, r: 62, a: 0.5, sy: 2 },
-    ...(look.f.free ? [...COLS, 216].flatMap((x) => [{ x, y: 65, r: 26, a: 0.42 }, { x, y: 98, r: 26, a: 0.42 }]) : []),
+    ...(look.f.free === "force" ? [...COLS, 216].flatMap((x) => [{ x, y: 65, r: 26, a: 0.42 }, { x, y: 98, r: 26, a: 0.42 }]) : []),
   ]);
   return { cold, warm };
 }
@@ -43,7 +43,7 @@ function grating(p, cx, warm) { // a low arch into the cells
 export default {
   id: "customs", w: 320, h: 180,
   back(look) {
-    const p = new Pix(320, 180), { cold, warm } = lighting(look), free = !!look.f.free;
+    const p = new Pix(320, 180), { cold, warm } = lighting(look), free = look.f.free === "force";
     // --- sky, a moon behind rags of cloud
     p.ramp(0, 0, 320, 112, [C.night0, C.night1, C.night2, C.night3, C.night4]);
     p.oval(292, 26, 10, 10, C.mist).oval(291, 25, 8, 8, C.foam).px(289, 23, C.mist).rect(293, 27, 3, 2, C.mist);
@@ -162,7 +162,7 @@ export default {
   lights: (look) => [
     { x: LAMP.x, y: 63, r: 44, c: "#ffcb62", a: 0.5, flicker: true }, { x: DOOR.x, y: 96, r: 42, c: "#f09a33", a: 0.45 }, { x: DOOR.x, y: 150, r: 26, c: "#f09a33", a: 0.2 },
     ...(kitchen(look) ? [{ x: 217, y: 98, r: 34, c: "#ffcb62", a: 0.5, flicker: true }] : []),
-    ...(look.f.free ? [...COLS].map((x) => ({ x, y: 80, r: 34, c: "#ffcb62", a: 0.3 })) : []),
+    ...(look.f.free === "force" ? [...COLS].map((x) => ({ x, y: 80, r: 34, c: "#ffcb62", a: 0.3 })) : []),
   ],
   water: { x0: 232, x1: 320, y0: 97, y1: 104 },
   walk: { x0: 18, x1: 290, y0: 150, y1: 177 },

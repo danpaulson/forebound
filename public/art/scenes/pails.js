@@ -41,7 +41,9 @@ function people() {
   form(p, [[193, 190], [194, 122], [200, 96], [230, 96], [236, 122], [240, 190]], LINEN, { ...K, r: 12, gain: 0.72, tex: (X, Y) => (Y > 128 ? Math.sin(X / 2.3 + Math.sin(Y / 17)) * 0.08 : (noise(X / 6, Y / 9) - 0.5) * 0.16) }); p.line(200, 97, 206, 78, C.stone5).line(201, 97, 207, 78, C.stone4).line(230, 97, 225, 78, C.stone3).rect(191, 122, 47, 3, C.stone3).rect(191, 125, 47, 1, C.stone1);
   form(p, [[190, 84], [180, 98], [175, 114], [176, 128], [186, 129], [190, 114], [196, 100]], TEAL, { ...K, r: 6 }); form(p, [[239, 84], [249, 98], [254, 114], [254, 128], [244, 129], [239, 114], [234, 100]], TEAL, { ...K, r: 6 });
   p.put(cutout("wren", false, true), x - 27, 28);
-  form(p, [[x - 17, 47], [x - 21, 38], [x - 18, 26], [x - 4, 19], [x + 14, 19], [x + 29, 27], [x + 33, 42], [x + 27, 54], [x + 17, 48], [x, 44]], CAP, { ...K, r: 15, amb: 0.1, gain: 0.84, tex: (X, Y) => (Y > 34 ? Math.sin((X - x) / 1.7) * 0.07 * clamp((Y - 34) / 8) : 0) + (noise(X / 9, Y / 5) - 0.5) * 0.16 }); form(p, [[x - 18, 44], [x, 41], [x + 18, 47], [x + 19, 51], [x + 1, 45], [x - 18, 48]], CAP, { ...K, r: 2, amb: 0.02, gain: 0.7 });
+  // a kitchen cap: a band, and a low flat top not much wider than the head
+  form(p, [[x - 18, 38], [x - 21, 34], [x - 15, 29], [x, 27], [x + 15, 29], [x + 22, 34], [x + 19, 39], [x, 35]], CAP, { ...K, r: 7, amb: 0.1, gain: 0.8, tex: (X, Y) => (noise(X / 9, Y / 5) - 0.5) * 0.14 });
+  form(p, [[x - 16, 37], [x, 34], [x + 16, 38], [x + 16, 42], [x, 39], [x - 16, 41]], CAP, { ...K, r: 4, amb: 0.04, gain: 0.72 }); for (let X = x - 16; X < x + 17; X++) p.px(X, 36 + Math.round(((X - x) / 17) ** 2 * 2) - 1, C.stone2);
   pail(p, 180, 129); pail(p, 248, 129); for (const X of [180, 248]) { form(p, [[X - 6, 126], [X, 123], [X + 6, 126], [X + 5, 134], [X - 5, 134]], SKIN.fair, { ...K, r: 4 }); for (const k of [-2, 1]) p.rect(X + k, 129, 1, 5, C.skin1); }
   rimlight(p, -1, 0, C.lamp2, 130); o.put(p.outline(C.ink), 0, 0);
   // Nell, in front, with her own coat and the lantern

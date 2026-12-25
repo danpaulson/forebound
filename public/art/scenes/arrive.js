@@ -1,5 +1,6 @@
 // Arriving: the top of the wall stairs at dusk. The sea on the left stands higher than the roofs on the right; that is the whole town in one look.
 // Also here, because doors, digging, gate and low use them too: `person` (anybody, any size), `chair` and `rnd`.
+import { youOf, COATLIT } from "../you.js";
 import { Pix, C, M, lit, fill, tone, warmth, hash, noise, clamp, bay, blocks, slates, halo, lantern, water } from "../harbour.js";
 import { form, curve } from "../faces.js";
 import { ferrySide } from "../title.js";
@@ -138,13 +139,13 @@ function near(look) {
   // the lamp at the top
   p.rect(188, 100, 5, 58, C.ink).rect(191, 100, 1, 54, C.lamp1).rect(184, 153, 13, 6, C.ink).rect(186, 150, 9, 4, C.ink).rect(192, 153, 4, 1, C.lamp1).rect(184, 100, 13, 2, C.ink); halo(p, 190, 88, 20, 0.5);
   p.art(182, 76, ["........k........", ".......kkk.......", ".....kkkkkkk.....", "...kkkkkkkkkkk...", "..kkkkkkkkkkkkk..", "..k22333333322k..", "..k23344444332k..", "..k23344w44332k..", "...k3344w4433k...", "...k3344w4433k...", "...k3344w4433k...", "...k2344w4432k...", "...k2344444432k..", "....k23444332k...", "....k22333322k...", "....k12222221k...", "....kkkkkkkkkk...", ".....kkkkkkkk....", "......kkkkkk.....", ".......kkkk......", ".......kkkk......", ".......kkkk......", ".......kkkk......", ".......kkkk......"], { k: C.ink, 1: C.lamp1, 2: C.lamp2, 3: C.lamp3, 4: C.lamp4, w: C.white });
-  you(p, 116, 173, 96, { shirt: look?.f?.coat, light: [0.75, -0.3, 0.42], rim: C.lamp2, rimAt: [0.9, -0.2], bag: true });
+  const me = youOf(look); you(p, 116, 173, Math.round(96 * me.tall), { shirt: me.shirt, hair: me.hair, skin: me.skin, wide: me.wide, light: [0.75, -0.3, 0.42], rim: C.lamp2, rimAt: [0.9, -0.2], bag: true });
   return p;
 }
-const COAT = mix("ink ink night0 night1 night2 night3 night4"), LINEN = mix("stone0 stone1 stone2 stone4 stone5 white"), TROUSER = mix("ink ink night0 stone0 stone1 stone2"), BROWN = mix("ink wood0 wood0 wood1 wood2 wood3");
-// You, from behind, in the blue coat. h = height, y = the feet
-export function you(p, x, y, h, { light = [0.6, -0.4, 0.4], rim = 0, rimAt = [1, -0.3], bag, shirt, coat = COAT, hair = BROWN, gain = 0.85, amb = 0.06, blow = 5 } = {}) {
-  const s = h / 100, P = (pts) => pts.map(([a, b, c]) => [x + a * s, y + b * s, c]), L = { light, rim, rimAt, gain, amb }, leather = mix("ink wood0 wood1 wood2 wood3 wood4"), f = (pts, r, o) => form(p, P(pts), r, { ...L, r: 5 * s, ...o });
+const COAT = COATLIT, LINEN = mix("stone0 stone1 stone2 stone4 stone5 white"), TROUSER = mix("ink ink night0 stone0 stone1 stone2"), BROWN = mix("ink wood0 wood0 wood1 wood2 wood3");
+// You, from behind, in the good coat. h = height, y = the feet
+export function you(p, x, y, h, { light = [0.6, -0.4, 0.4], rim = 0, rimAt = [1, -0.3], bag, shirt, coat = COAT, hair = BROWN, gain = 0.85, amb = 0.06, blow = 5, skin = mix("plum0 skin0 skin1 skin2 skin3"), wide = 1 } = {}) {
+  const s = h / 100, P = (pts) => pts.map(([a, b, c]) => [x + a * s * (b > -80 ? wide : 1 + (wide - 1) * 0.5), y + b * s, c]), L = { light, rim, rimAt, gain, amb }, leather = mix("ink wood0 wood1 wood2 wood3 wood4"), f = (pts, r, o) => form(p, P(pts), r, { ...L, r: 5 * s, ...o });
   f([[-9, -34], [-1, -34], [-2, -4], [-10, -4]], TROUSER, { r: 4 * s }); f([[1, -34], [10, -34], [11, -4], [3, -4]], TROUSER, { r: 4 * s });
   f([[-12, -7], [-2, -7], [-2, 0], [-13, 0]], leather); f([[2, -7], [11, -7], [13, 0], [2, 0]], leather);
   const top = shirt ? LINEN : coat;
@@ -152,8 +153,8 @@ export function you(p, x, y, h, { light = [0.6, -0.4, 0.4], rim = 0, rimAt = [1,
   if (shirt) f([[0, -80], [13, -76], [15, -64], [11, -38], [-11, -38], [-15, -64], [-13, -76]], top, { r: 9 * s });
   else f([[0, -81], [13, -77], [15, -64], [12, -48], [15, -32], [18 + blow, -15], [8 + blow, -11], [1, -12], [0.5, -20, 1], [-1, -12], [-9, -11], [-16, -15], [-15, -32], [-12, -48], [-15, -64], [-13, -77]], top, { r: 11 * s, tex: (X, Y) => (Y > y - 47 * s ? (Math.abs(X - x - 1) < 1 ? -0.3 : Math.sin((X - x) / s / 2.2) * 0.1) : Math.abs(X - x) < 1 ? -0.14 : 0) });
   if (!shirt) { f([[-11, -49], [11, -49], [11, -46], [-11, -46]], top, { r: 2 }); }
-  for (const d of [-1, 1]) { f([[13 * d, -76], [18 * d, -72], [21 * d, -56], [23 * d, -40], [17 * d, -39], [13 * d, -56]], top, { r: 4 * s }); f([[17 * d, -40], [23 * d, -41], [23 * d, -34], [18 * d, -33]], mix("plum0 skin0 skin1 skin2 skin3"), { r: 3 * s }); }
-  f([[-5, -90], [5, -90], [6, -78], [-6, -78]], mix("plum0 skin0 skin1 skin2 skin3"), { r: 4 * s });
+  for (const d of [-1, 1]) { f([[13 * d, -76], [18 * d, -72], [21 * d, -56], [23 * d, -40], [17 * d, -39], [13 * d, -56]], top, { r: 4 * s }); f([[17 * d, -40], [23 * d, -41], [23 * d, -34], [18 * d, -33]], skin, { r: 3 * s }); }
+  f([[-5, -90], [5, -90], [6, -78], [-6, -78]], skin, { r: 4 * s });
   f([[0, -101], [6.5, -99], [9.5, -92], [8, -84], [0, -81], [-8, -84], [-9.5, -92], [-6.5, -99]], hair, { r: 7 * s, tex: (X, Y) => Math.sin(X * 1.1 + Y * 0.3) * 0.07 });
   if (!shirt) f([[-9, -76], [-9.5, -86], [-4, -87], [4, -87], [9.5, -86], [9, -76], [0, -74]], top, { r: 4 * s, amb: amb + 0.06 });
 }

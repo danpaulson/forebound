@@ -96,6 +96,6 @@ export default {
   lights: (look) => [{ x: HANG.x, y: HANG.y, r: 60, c: "#ffcb62", a: 0.5, flicker: true }, ...(awake(look) ? [{ x: 131, y: 62, r: 34, c: "#f09a33", a: 0.5, flicker: true }, { x: 199, y: 63, r: 34, c: "#ffcb62", a: 0.5 }] : []), { x: 291, y: 73, r: 14, c: "#f09a33", a: 0.35 }],
   water: null,
   walk: { x0: 84, x1: 262, y0: 128, y1: 166 }, scale: [0.82, 1], start: { x: 214, y: 160 },
-  spots: { marrow: { x: 106, y: 130, box: [92, 44, 90, 78] }, collectors: { x: 158, y: 146, box: [46, 92, 34, 58] }, exit: { x: 258, y: 160, box: [272, 92, 46, 86] } },
+  spots: { marrow: { x: 106, y: 130, box: [92, 44, 90, 78] }, collectors: { x: 96, y: 148, box: [46, 92, 34, 58] }, short: { x: 226, y: 148, box: [240, 94, 32, 54] }, exit: { x: 258, y: 160, box: [272, 92, 46, 86] } },
   people: { tall: { x: 62, y: 146 }, short: { x: 257, y: 143, flip: true } },
 };

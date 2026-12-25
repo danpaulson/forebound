@@ -1,4 +1,5 @@
 // LOW WATER. The only daylight in the game: the same wall as in `arrive`, the morning after. The sea has gone right out and the whole Lane has brought its chairs up.
+import { youOf } from "../you.js";
 import { Pix, C, fill, hash, noise, clamp, bay, tone, warmth, slates, blocks } from "../harbour.js";
 import { form } from "../faces.js";
 import { PEOPLE } from "../people.js";
@@ -60,10 +61,10 @@ function wall(look) {
   return p;
 }
 function pair(look) { // the two of them, going off along it
-  const p = new Pix(336, H), z = 4.9, h = Math.round((1.74 * F) / z), coat = look?.f?.coat, blue = mix("night0 night1 night2 night3 night4"), linen = mix("stone2 stone4 stone5 white white"), y = sy(0, z);
-  const you = { hair: mix("wood0 wood1 wood2 wood3 wood4") }, wren = { hair: mix("ink ink night0 night1 night2") }, inCoat = { coat: blue, skirt: 14, legs: CLOTHES[6] };
+  const p = new Pix(336, H), z = 4.9, h = Math.round((1.74 * F) / z), coat = look?.f?.coat, me = youOf(look), blue = mix("wood1 wood2 wood3 wood4 wood5"), linen = mix("stone2 stone4 stone5 white white"), y = sy(0, z);
+  const you = { hair: me.hair, skin: me.skin, wide: me.wide }, wren = { hair: mix("ink ink night0 night1 night2") }, inCoat = { coat: blue, skirt: 14, legs: CLOTHES[6] };
   person(p, sx(-0.34, z), y, h, { ...day, view: "back", step: 1, ...wren, ...(coat ? { ...inCoat, wide: 1.12 } : { coat: CLOTHES[2], legs: CLOTHES[3], skirt: 3, wide: 0.92 }), R: [8, -17], L: [-8, -17] });
-  person(p, sx(0.36, z), y + 1, h + 2, { ...day, view: "back", step: -1, ...you, ...(coat ? { coat: linen, legs: CLOTHES[3], over: (q, X, Y) => q.line(X(-3), Y(-32), X(2), Y(-19), C.wood2).line(X(3), Y(-32), X(-2), Y(-19), C.wood2) } : inCoat), R: [8, -17], L: [-8, -17] });
+  person(p, sx(0.36, z), y + 1, Math.round((h + 2) * me.tall), { ...day, view: "back", step: -1, ...you, ...(coat ? { coat: linen, legs: CLOTHES[3], over: (q, X, Y) => q.line(X(-3), Y(-32), X(2), Y(-19), C.wood2).line(X(3), Y(-32), X(-2), Y(-19), C.wood2) } : inCoat), R: [8, -17], L: [-8, -17] });
   return p;
 }
 function near() {

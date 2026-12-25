@@ -32,14 +32,15 @@ export function bloom(p, seen) { // seen(i): false where something stands in fro
   return o;
 }
 
-// What a screen wider than the picture sees past its edges: the picture, turned back on itself, going out into the dark.
-export const WING = 120;
+// What a screen wider than the picture sees past its edges: each row's own colour at the edge, softened, breaking up and going out into the dark. Never the picture itself: a second moon is a mistake.
+export const WING = 120, FADE = 64;
 export function wings(p) {
   return [-1, 1].map((side) => {
-    const o = pic(WING, p.h);
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < WING; x++) {
-      const far = side < 0 ? WING - 1 - x : x, c = p.get(side < 0 ? far : p.w - 1 - far, y), v = 1 - far / 80, on = bay(x, y) < v * 1.5, k = Math.max(0.3, v * v * 0.95), [r, g, b] = on && c ? RGB[c] : [22, 28, 52];
-      o.d.set([r * k, g * k, b * k, 255], (y * WING + x) * 4);
+    const o = pic(WING, p.h), rows = [];
+    for (let y = 0; y < p.h; y++) { const s = [0, 0, 0]; let n = 0; for (let x = 0; x < 10; x++) { const c = p.get(side < 0 ? x : p.w - 1 - x, y); if (!c) continue; const q = RGB[c]; n++; for (let k = 0; k < 3; k++) s[k] += q[k]; } rows.push(n ? s.map((v) => v / n) : [11, 14, 26]); }
+    for (let y = 0; y < p.h; y++) {
+      const c = [0, 0, 0]; let n = 0; for (let j = -7; j <= 7; j++) { const r = rows[y + j]; if (r) { n++; for (let k = 0; k < 3; k++) c[k] += r[k]; } }
+      for (let x = 0; x < WING; x++) { const far = side < 0 ? WING - 1 - x : x, v = Math.max(0, 1 - far / FADE), k = Math.floor(v * v * 6 + bay(x, y)) / 6 * 0.7, d = [11, 14, 26]; o.d.set([d[0] + (c[0] / n - d[0]) * k, d[1] + (c[1] / n - d[1]) * k, d[2] + (c[2] / n - d[2]) * k, 255], (y * WING + x) * 4); }
     }
     return o;
   });
@@ -57,7 +58,7 @@ export function rim(p, side) {
 }
 
 // Where a scene's picture comes from: its own file, or for "end-<key>" the painting of that ending.
-export async function sceneOf(id) { if (!id.startsWith("end-")) return (await import(`../art/scenes/${id}.js`)).default; const p = (await import("../art/endings.js")).ending(id.slice(4)); return { layers: [{ pix: p, depth: 0 }] }; }
+export async function sceneOf(id) { if (!id.startsWith("end-")) return (await import(`../art/scenes/${id}.js`)).default; const { ending } = await import("../art/endings.js"); return { layers: (look) => [{ pix: ending(id.slice(4), look), depth: 0 }] }; }
 // A scene, painted: see "Scenes" in docs/ART.md. Throws if there is nothing to show.
 const call = (v, look) => (typeof v === "function" ? v(look) : v);
 export function paintScene(s, look) {

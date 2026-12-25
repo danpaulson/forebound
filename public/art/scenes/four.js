@@ -1,11 +1,12 @@
 // FOUR WORDS. Dawn on the dock, two people on the salt nobody loaded, and a ticket between them.
+import { youOf, COAT } from "../you.js";
 import { Pix, C, noise, clamp, bay, M, warmth, tone, fill, ground, rope } from "../harbour.js";
 import { form, strands } from "../faces.js";
 import { ferrySide } from "../title.js";
 
 const H = 180, NEAR = 336, mix = (s) => s.split(" ").map((n) => C[n]);
 const step = (v, x, y, n) => { const k = Math.floor(v); return clamp(k + (bay(x, y) < clamp((v - k - 0.5) * 1.5 + 0.5) ? 1 : 0), 0, n - 1); };
-export const COAT = mix("ink ink night0 night1 night2 night3"); // yours, the one in endings.js
+export { COAT }; // yours, the one in endings.js
 const TEAL = mix("ink ink sea0 sea1 sea2 sea3"), HEAD = mix("ink ink wood0 wood0 wood1"), BLACK = mix("ink ink night0 night1 night2"), FLESH = mix("plum0 skin0 skin1 skin2 skin3 skin4");
 
 // light along the edges that face (dx, dy)
@@ -20,18 +21,18 @@ export function coatBack(p, x, y, s, coat = COAT, { light = [0, -0.6, 0.5], amb 
   if (arms) for (const d of [-1, 1]) form(p, P([[13 * d, 32], [21 * d, 34], [25 * d, 52], [25 * d, 74], [18 * d, 76], [16 * d, 54]]), coat, { ...L, r: 5 * s });
 }
 // a head and collar from behind, or turned a little (look -1 left, 1 right). x = middle, y = crown, s = 1 is a head of 24
-export function headBack(p, x, y, s, { coat = COAT, hair = HEAD, look = 0, light = [0, -0.6, 0.5], amb = 0.1, gain = 0.75, collar = true, smile, messy } = {}) {
+export function headBack(p, x, y, s, { coat = COAT, hair = HEAD, look = 0, light = [0, -0.6, 0.5], amb = 0.1, gain = 0.75, collar = true, smile, messy, skin = FLESH } = {}) {
   const P = (a) => a.map(([u, v, k]) => [x + u * s * (look || 1), y + v * s, k]), L = { light, amb, gain };
   if (look) {
-    form(p, P([[-6, 18], [6, 18], [7, 31], [-8, 31]]), FLESH, { ...L, r: 5 * s, gain: gain * 0.7 });
-    form(p, P([[-7, 3], [2, -1], [7.6, 2.6], [9, 8], [8.6, 10.4], [12.6, 15, 1], [10, 16.8], [11, 18.6], [9.8, 19.8], [10.8, 21.4], [9.2, 25], [4, 25], [-2, 21], [-6, 14]]), FLESH, { ...L, r: 6 * s, amb: amb + 0.08 });
+    form(p, P([[-6, 18], [6, 18], [7, 31], [-8, 31]]), skin, { ...L, r: 5 * s, gain: gain * 0.7 });
+    form(p, P([[-7, 3], [2, -1], [7.6, 2.6], [9, 8], [8.6, 10.4], [12.6, 15, 1], [10, 16.8], [11, 18.6], [9.8, 19.8], [10.8, 21.4], [9.2, 25], [4, 25], [-2, 21], [-6, 14]]), skin, { ...L, r: 6 * s, amb: amb + 0.08 });
     form(p, P([[7.6, 1], [2, -3.5], [-7, -2], [-11, 6], [-10.5, 17], [-5, 22], [-2.4, 18], [-1.4, 11], [2.4, 7, 1], [5, 4], [9.6, 5.6, 1]]), hair, { ...L, r: 6 * s, tex: strands(0.4, 1.5 / s, 0.09) });
     if (messy) for (const t of [[[-9, 3], [-12.5, 0, 1], [-5, -2]], [[-5, -2], [-5, -5, 1], [3, -3]], [[-10, 9], [-14, 9, 1], [-9, 15]], [[-9, 17], [-12, 22, 1], [-4, 21]], [[1, -3], [9, 0], [11, 6, 1], [7, 5], [4, 5]], [[-2, 8], [1, 13, 1], [-4, 14]]]) form(p, P(t), hair, { ...L, r: 3 * s, amb: amb + 0.12 });
     const e = (u, v, w, c) => { const W = Math.max(1, Math.round(w * s)); p.rect(look > 0 ? Math.round(x + u * s) : Math.round(x - u * s) - W + 1, Math.round(y + v * s), W, 1, c); };
     e(5.6, 10.8, 3, C.ink); e(7, 11.8, 1.2, C.ink); e(5.2, 8, 3.8, C.ink); e(smile ? 6 : 7.6, 20.1, smile ? 4.4 : 3, C.red0); if (smile) e(5.4, 19.2, 1, C.red0);
   } else {
-    for (const d of [-1, 1]) form(p, P([[9.5 * d, 9], [11.6 * d, 10], [11 * d, 15], [9 * d, 16]]), FLESH, { ...L, r: 2 });
-    form(p, P([[-6, 17], [6, 17], [7, 29], [-7, 29]]), FLESH, { ...L, r: 4 * s });
+    for (const d of [-1, 1]) form(p, P([[9.5 * d, 9], [11.6 * d, 10], [11 * d, 15], [9 * d, 16]]), skin, { ...L, r: 2 });
+    form(p, P([[-6, 17], [6, 17], [7, 29], [-7, 29]]), skin, { ...L, r: 4 * s });
     form(p, P([[0, -2.5], [7, 0], [10.5, 7], [10, 15], [6, 21.5], [0, 23], [-6, 21.5], [-10, 15], [-10.5, 7], [-7, 0]]), hair, { ...L, r: 8 * s, tex: strands(0.12, 1.4 / s, 0.09) });
   }
   if (collar === "shirt") form(p, P([[-8, 27], [-8, 21], [0, 20], [8, 21], [8, 27], [0, 29]]), coat, { ...L, r: 3 * s, amb: 0.3 });
@@ -90,7 +91,8 @@ function ticket(lift) { // four words on it, too small to be anybody's business
   if (lift) p.line(26, 3, 28, 8, C.wood5);
   return p;
 }
-function people(shirt) {
+function people(look) {
+  const me = youOf(look), shirt = me.shirt;
   const o = new Pix(NEAR, H);
   salt(o, 104, 184, 92, 42, 1); salt(o, 236, 184, 94, 42, -1); salt(o, 170, 186, 66, 46, 0);
   const body = (x, y, s, coat, d, opt) => { // sitting: a coat that spreads over the sack. d = which side the sun is
@@ -104,7 +106,7 @@ function people(shirt) {
     headBack(p, x, y, s, { ...L, amb: 0.07, gain: 0.8, coat, ...opt }); rimlight(p, d, -1, C.lamp4, y + 64 * s); o.put(p, 0, 0);
   };
   body(110, 50, shirt ? 1.34 : 1.3, shirt ? COAT : TEAL, 1, { hair: BLACK, look: 1, reach: 1, smile: true, messy: true });
-  body(230, 46, 1.36, shirt ? SHIRT : COAT, -1, { hair: HEAD, shirt, ...(shirt ? { collar: "shirt" } : {}) });
+  body(230, 46, 1.36, shirt ? SHIRT : COAT, -1, { hair: me.hair, skin: me.skin, shirt, ...(shirt ? { collar: "shirt" } : {}) });
   o.put(ticket(false), TICKET.x + 8, TICKET.y); o.line(186, 152, 192, 149, C.ink).line(185, 151, 191, 148, C.red2).px(184, 152, C.wood5); // a stub of pencil
   return o;
 }
@@ -113,7 +115,7 @@ export function breath(k, left) { const p = new Pix(22, 16); if (k > 0) p.dither
 function gull(up) { const p = new Pix(17, 8), k = up ? 0 : 6; return p.line(1, k, 8, 4, C.night1).line(8, 4, 15, k, C.night1).line(2, k + (up ? 1 : 0), 8, 5, C.night0).px(8, 5, C.night0); }
 export default {
   id: "four", w: 320, h: H, focus: 162,
-  layers: (look) => [{ pix: far(), depth: 0 }, { pix: dock(), depth: 0.4 }, { pix: people(!!look?.f?.coat), depth: 0.8 }],
+  layers: (look) => [{ pix: far(), depth: 0 }, { pix: dock(), depth: 0.4 }, { pix: people(look), depth: 0.8 }],
   lights: () => [{ x: SUN.x, y: SUN.y, r: 84, c: "#ffcb62", a: 0.35 }, { x: SUN.x, y: 120, r: 50, c: "#ec7f62", a: 0.25 }],
   water: { x0: 0, x1: 320, y0: HZ + 8, y1: 126 }, rain: false,
   moves: () => [{ frames: [ticket(false), ticket(false), ticket(false), ticket(true), ticket(false), ticket(true)], x: TICKET.x, y: TICKET.y, ms: 420, depth: 0.8 }, { frames: [gull(true), gull(false)], x: 158, y: 24, ms: 380, depth: 0 }],

@@ -1,4 +1,5 @@
 // Low Lane, woken: a dark street in which every door is suddenly open. Painted by working out, for every pixel, where in the street it is.
+import { youOf } from "../you.js";
 import { Pix, C, M, fill, tone, hash, noise, clamp, bay, slates, blocks, planksH, sky, rope, halo } from "../harbour.js";
 import { mix, dab, person, anybody, chair, puffs, CLOTHES } from "./arrive.js";
 
@@ -87,8 +88,8 @@ const seat = (p, X, Y, s) => chair(p, X(9), Y(-12), 22 * s, CLOTHES[9], true);
 const shovel = (p, X, Y, s) => { p.line(X(6), Y(-1), X(4), Y(-46), C.ink).line(X(7), Y(-2), X(5), Y(-46), C.wood4); if (s > 0.4) p.rect(X(3), Y(-54), Math.round(5 * s), Math.round(8 * s), C.stone4).rect(X(3), Y(-54), 1, Math.round(8 * s), C.lamp3); };
 
 function whistler(look) {
-  const p = new Pix(336, H), z = 3.9, y = Math.round(sy(0, z)), q = F / z;
-  person(p, CX, y, Math.round(1.72 * q), { view: "back", coat: look?.f?.coat ? CLOTHES[8] : mix("ink night0 night1 night2 night3"), legs: CLOTHES[6], hair: mix("ink ink wood0 wood1 wood2"), skirt: look?.f?.coat ? 0 : 15, light: [0, -0.2], v: 0.3, both: true, rim: C.lamp3, whistle: true, rimTo: -5 });
+  const me = youOf(look), p = new Pix(336, H), z = 3.9, y = Math.round(sy(0, z)), q = F / z;
+  person(p, CX, y, Math.round(1.72 * q * me.tall), { view: "back", wide: me.wide, skin: me.skin, coat: me.shirt ? CLOTHES[8] : me.lit, legs: CLOTHES[6], hair: me.hair, skirt: look?.f?.coat ? 0 : 15, light: [0, -0.2], v: 0.3, both: true, rim: C.lamp3, whistle: true, rimTo: -5 });
   return p;
 }
 function near() {

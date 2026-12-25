@@ -348,6 +348,7 @@ export const cutout = (name, open = false, how) => { bare = true; try { return P
 export const FACES = {};
 const lazy = (o, k, f) => { let v; Object.defineProperty(o, k, { enumerable: true, get: () => (v ??= f()) }); };
 for (const k of Object.keys(PORTRAITS)) lazy(FACES, k, () => pair(PORTRAITS[k]));
+lazy(FACES, "friend", () => pair((open) => cutout("wren", open))); // Wren, with nothing in the way
 
 // ---------- you: six peoples, six trades, one set of parts ----------
 

@@ -1,4 +1,5 @@
 // The pit under the gate: something as thick as a barrel has wound itself round the chain, and has turned to see who brought a light.
+import { youOf } from "../you.js";
 import { Pix, C, M, fill, tone, hash, noise, clamp, bay, blocks, halo, water } from "../harbour.js";
 import { form } from "../faces.js";
 import { mix, dab, person } from "./arrive.js";
@@ -55,13 +56,13 @@ function eel() {
   for (let x = 118; x < 262; x++) for (let y = SEA + 5; y < H; y++) { const c = p.get(x, y); if (!c) continue; const n = noise(x / 9, y / 2); if (y > SEA + 9 + n * 5) p.px(x, y, n > 0.62 ? C.sea2 : n > 0.42 ? C.sea1 : bay(x, y) < 0.35 ? c : C.sea0); else if (y > SEA + 7 + n * 5) p.px(x, y, C.sea4); }
   return p;
 }
-function hand() { // yours, and the lantern
-  const p = new Pix(336, H), x = LAMP.x + O, y = LAMP.y, coat = mix("ink night0 night1 night2 night3 night4"), skin = mix("plum0 skin0 skin1 skin2 skin3 skin4"), l = { light: [0.35, 0.7, 0.5], gain: 0.95, amb: 0.08 };
+function hand(look) { // yours, and the lantern
+  const p = new Pix(336, H), x = LAMP.x + O, y = LAMP.y, { lit: coat, skin } = youOf(look), l = { light: [0.35, 0.7, 0.5], gain: 0.95, amb: 0.08 };
   halo(p, x, y, 26, 0.5);
   const at = (a) => a.map(([i, j, k]) => [i - 4, j + 10, k]);
   form(p, at([[-20, 128], [8, 112], [34, 96], [52, 88], [62, 99], [48, 112], [26, 134], [-20, 176]]), coat, { ...l, r: 15, tex: (X, Y) => Math.sin((X + Y * 0.6) / 5) * 0.06, rim: C.lamp2, rimAt: [0.5, 0.8] }); form(p, at([[47, 87], [57, 83], [68, 97], [59, 105]]), coat, { ...l, r: 5, amb: 0.2, rim: C.lamp3, rimAt: [0.6, 0.7] });
   p.line(x - 13, y - 14, x - 9, y - 27, C.ink).line(x + 13, y - 14, x + 9, y - 27, C.ink).line(x - 12, y - 14, x - 8, y - 27, C.stone4).line(x + 12, y - 14, x + 8, y - 27, C.wood4).rect(x - 8, y - 29, 17, 3, C.ink).rect(x - 7, y - 28, 15, 1, C.wood4);
-  form(p, at([[60, 88], [70, 84], [84, 84], [96, 87], [98, 93], [90, 98], [74, 99], [64, 99]]), skin, { ...l, r: 7 }); for (let i = 0; i < 4; i++) { const q = 77 + i * 6; form(p, at([[q, 87], [q + 5, 87], [q + 6, 95], [q + 3, 100], [q - 1, 97]]), skin, { ...l, r: 3 }); p.line(q - 5, 98, q - 5, 107, C.skin0); }
+  form(p, at([[60, 88], [70, 84], [84, 84], [96, 87], [98, 93], [90, 98], [74, 99], [64, 99]]), skin, { ...l, r: 7 }); for (let i = 0; i < 4; i++) { const q = 77 + i * 6; form(p, at([[q, 87], [q + 5, 87], [q + 6, 95], [q + 3, 100], [q - 1, 97]]), skin, { ...l, r: 3 }); p.line(q - 5, 98, q - 5, 107, skin[1]); }
   // glass and iron
   p.rect(x - 11, y - 16, 23, 3, C.ink).rect(x - 10, y - 16, 21, 1, C.wood4).rect(x - 8, y - 20, 17, 4, C.ink).rect(x - 6, y - 19, 13, 1, C.wood3).rect(x - 11, y + 15, 23, 6, C.ink).rect(x - 10, y + 16, 21, 2, C.wood3).rect(x - 10, y + 16, 21, 1, C.lamp3);
   for (let j = -13; j < 15; j++) { const h = Math.round(9 + Math.cos(j / 10) * 2); for (let i = -h; i <= h; i++) { const d = Math.hypot(i / 9, (j - 2) / 13); p.px(x + i, y + j, Math.abs(i) === h ? C.ink : [C.white, C.lamp4, C.lamp3, C.lamp2, C.lamp1][dab(d * 3.7, x + i, y + j, 5)]); } }
@@ -72,7 +73,7 @@ const lid = () => { const p = new Pix(18, 14); p.oval(8, 7, 7, 6, C.ink).oval(8,
 const splash = [0, 1, 2].map((f) => () => { const p = new Pix(76, 22); for (let i = 0; i < 26; i++) { const t = (hash(i, 8) + f / 3) % 1, a = (hash(i, 9) - 0.5) * 2, x = 38 + a * (8 + t * 30), y = 20 - Math.sin(t * Math.PI) * (6 + hash(i, 10) * 13); p.rect(x, y, t < 0.5 ? 2 : 1, 1, i % 3 ? C.sea4 : C.foam); } return p; });
 export default {
   id: "eel", w: W, h: H, focus: 148,
-  layers: () => [{ pix: pit(), depth: 0 }, { pix: eel(), depth: 0.4 }, { pix: hand(), depth: 1 }],
+  layers: (look) => [{ pix: pit(), depth: 0 }, { pix: eel(), depth: 0.4 }, { pix: hand(look), depth: 1 }],
   lights: () => [{ x: LAMP.x, y: LAMP.y, r: 84, c: "#ffcb62", a: 0.6, flicker: true }, { x: 104 + HX, y: 64, r: 18, c: "#f09a33", a: 0.4 }],
   water: { y0: SEA + 1, y1: H, x0: 0, x1: W }, rain: false,
   moves: () => { const o = new Pix(18, 14), l = lid(); return [{ frames: [o, o, o, o, o, o, o, o, o, o, l], x: 96 + HX, y: 56, ms: 260, depth: 0.4 }, { frames: splash.map((f) => f()), x: 186, y: 138, ms: 130, depth: 0 }]; },

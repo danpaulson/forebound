@@ -1,5 +1,6 @@
 // The customs house at the back, from the street. A lit window with the curtains drawn, a shut door with light under it.
 // You said you wouldn't look. There is nothing in there to make out: only a shade, now and then, on the wet glass.
+import { youOf } from "../you.js";
 import { Pix, C, hash, noise, clamp, bay, M, tone, fill, lit, blocks, setts } from "../harbour.js";
 import { headBack, coatBack, rimlight, breath } from "./four.js";
 
@@ -49,13 +50,14 @@ function shade(k) {
   for (let j = 0; j < 55; j++) for (let i = 0; i < WIN.w; i++) { if (Math.abs(i - MX) < 2 || j === MY || j === MY + 1) continue; const q = 1 - Math.hypot((i - cx) / 17, (j - 50) / 38), X = WIN.x + i, Y = WIN.y + j; if (q > 0 && bay(X, Y) < q * 1.7) { const c = GLOW[step(curtain(X, Y), X, Y, 6) - 2] || C.lamp0; p.px(i, j, c); } }
   return p;
 }
-function you() {
+function you(look) {
+  const me = youOf(look);
   const p = new Pix(NEAR, H), L = { light: [0.45, -0.75, 0.2], amb: 0, gain: 0.6 }, x = 128, y = 82, s = 1.3;
-  coatBack(p, x, y, s, undefined, L); headBack(p, x, y, s, L); return rimlight(rimlight(p, 1, -1, C.lamp1), 0, -1, C.lamp3, y + 34 * s);
+  coatBack(p, x, y, s, me.coat, L); headBack(p, x, y, s, { ...L, coat: me.coat, skin: me.skin, hair: me.hair }); return rimlight(rimlight(p, 1, -1, C.lamp1), 0, -1, C.lamp3, y + 34 * s);
 }
 export default {
   id: "kitchen", w: 320, h: H, focus: 162,
-  layers: () => [{ pix: glow(), depth: 0 }, { pix: wall(), depth: 0.3 }, { pix: you(), depth: 1 }],
+  layers: (look) => [{ pix: glow(), depth: 0 }, { pix: wall(), depth: 0.3 }, { pix: you(look), depth: 1 }],
   lights: () => [{ x: WIN.x + 40, y: WIN.y + 34, r: 74, c: "#ffcb62", a: 0.4, flicker: true }, { x: DOOR.x + 17, y: 140, r: 32, c: "#f09a33", a: 0.45 }, { x: 150, y: 162, r: 54, c: "#c2661c", a: 0.25 }],
   water: null, rain: true,
   moves: () => [{ frames: [-1, -1, 0.05, 0.2, 0.34, 0.42, 0.42, 0.4, 0.42, 0.6, 0.8, 0.97, -1, -1, -1].map(shade), x: WIN.x, y: WIN.y, ms: 520, depth: 0 }, { frames: [0, 1, 2, 3, 4, 0, 0, 0].map(breath), x: 134, y: 88, ms: 330, depth: 1 }],

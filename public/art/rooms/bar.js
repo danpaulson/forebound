@@ -217,7 +217,7 @@ export default {
     if (candle) p.rect(x, y - 32, 1, 3, C.lamp3).px(x, y - 30, C.white).px(x, y - 33, C.lamp2);
     p.rect(x + 8, y - 25, 5, 6, C.stone3).rect(x + 8, y - 25, 1, 6, C.stone5).rect(x + 8, y - 25, 5, 1, C.stone1).px(x + 13, y - 23, C.stone3).px(x + 13, y - 22, C.stone3);
   },
-  front(look) {
+  mid(look) { // the counter and what stands on it: in front of the barman and of whoever sits at its end, behind everybody on this side of it
     const p = new Pix(320, 180), L = light(look);
     counterTop(p, L); pump(p, 262, L);
     half(p, 184, 104, !look.f.walked && !look.late);
@@ -225,8 +225,11 @@ export default {
     else p.rect(182, 104, 9, 1, C.wood5);
     p.rect(213, 97, 9, 5, C.stone4).rect(213, 97, 9, 1, C.white).rect(220, 98, 2, 4, C.stone2).rect(214, 95, 6, 2, C.stone5); // folded cloth
     if (look.late) { stool(p, 202, 102, L, true); stool(p, 252 + 46, 102, L, true); }
-    // the near post, dark against the room
-    p.rect(311, 0, 9, 180, C.wood0).rect(311, 0, 1, 180, C.wood2).rect(316, 0, 4, 180, C.ink);
+    if (look.f.pursed && !look.f.walked) p.oval(199, 101, 4, 3, C.ink).oval(199, 101, 3, 2, C.sea2).rect(197, 100, 3, 1, C.sea4).rect(197, 98, 5, 1, C.lamp3).px(199, 97, C.lamp4); // her purse, with her again
+    return { pix: p, z: 150 };
+  },
+  front() { // the near post, dark against the room
+    const p = new Pix(320, 180); p.rect(311, 0, 9, 180, C.wood0).rect(311, 0, 1, 180, C.wood2).rect(316, 0, 4, 180, C.ink);
     return p;
   },
   lights: (look) => [

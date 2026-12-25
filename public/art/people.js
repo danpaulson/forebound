@@ -22,6 +22,8 @@ const R = {
   sea: r4("sea0", "sea1", "sea2", "sea3"), oil: r4("lamp0", "lamp1", "lamp2", "lamp3"), fire: r4("wood1", "lamp0", "lamp1", "lamp2"), black: r4("ink", "ink", "night0", "stone1"),
   bone: r4("wood2", "wood4", "stone5", "white"),
 };
+// Your coat: the good one, the only thing in Underlow in this colour. Long, camel, with four horn buttons.
+R.coat = r4("wood1", "wood3", "wood4", "wood5"); const HORN = [C.ink, C.stone5];
 const dim = (r) => [r[0], r[0], r[1], r[2]]; // the same cloth on the far side
 
 // what each colour turns into where the lamp catches its edge
@@ -116,7 +118,7 @@ const HAIR = {
     b: ["...hhhhh..", "..HHHhhhh.", ".HHHhhhhhd", ".HHhhhhhhd", ".HHhhhhhhd", "HHHhhhhhhd", "HHhhhhhhhd", "HHhhdhhhhd", "HHhhdhhhhd", "HHhhdhhdhd", "HHhhdhhdhd", ".hhhdhhdd.", "..hhdhdd.."],
   },
   bun: {
-    s: [".HHhhhhh..", "HhhHHhhhh.", "HhdHHhhhh.", "dddHhhhh..", ".hHhhh....", ".hhhh.....", "..hhh.....", "..hh......"],
+    s: ["HHhhhhhh..", "HHhHHhhhh.", "HhdHHhhhh.", "hddHhhhh..", ".hHhhh....", ".hhhh.....", "..hhh.....", "..hh......"],
     f: ["...HHhh...", "..dddddd..", ".HHHHhhhh.", ".HHhhhhhhd", ".Hh....hhd", ".H......hd", ".h.......d"],
     b: ["...hhhhh..", "..HHhhhhh.", ".HhHHhhhhd", ".HHHhhhhhd", ".hHHhhhhhd", ".HddddddHd", ".HHhhhhhhd", "..hhhhhdd.", "...hhhd..."],
   },
@@ -313,12 +315,12 @@ export function side(L, pose = {}) {
   hand.f = arm(p, L, shX + D * 0.12, shY + b.ar + 1, at(o.fa), true, { under: o.farItem && ((q, x, y) => o.farItem(q, x, y, L)) });
   if (!o.nolegs) { leg(p, L, hipX + 0.6, hipY - 0.5, o.fl, true); leg(p, L, hipX - 0.4, hipY - 0.5, o.nl, false); }
   if (o.seat) o.seat(p, J);
-  if (L.skirt && !o.nolegs) { // coat, robe or tunic below the belt: follows the feet
-    const n = Math.min(b.leg * L.skirt.len, G - 1 - hipY), S = b.leg * 0.44, x = [o.nl, o.fl].map((f) => (f[3] ? f[0] : f[0] * S)), f = Math.min(1, L.skirt.len + 0.12), e = L.skirt.flare ?? 1, lo = Math.min(-D * 0.5, Math.min(...x) * f - 1.5) - e, hi = Math.max(D * 0.5, Math.max(...x) * f + 2) + e * 0.6;
-    const r = L.skirt.r || L.top;
+  if (!o.nolegs) for (const K of [L.skirt, L.long]) if (K) { // coat, robe or tunic below the belt: follows the feet
+    const n = Math.min(b.leg * K.len, G - 1 - hipY), S = b.leg * 0.44, x = [o.nl, o.fl].map((f) => (f[3] ? f[0] : f[0] * S)), f = Math.min(1, K.len + 0.12), e = K.flare ?? 1, lo = Math.min(-D * 0.5, Math.min(...x) * f * (K === L.long ? 0.7 : 1) - 1.5) - e, hi = K === L.long ? D * 0.5 + 0.5 + Math.max(0, Math.max(...x)) * 0.12 : Math.max(D * 0.5, Math.max(...x) * f + 2) + e * 0.6; // a long coat hangs open: the leg in front comes out of it
+    const r = K.r || L.top;
     if (o.lap) slab(p, hipX, hipY - 2, hipY + b.lr + 2, [[0, -D * 0.5, D * 0.6], [0.3, -D * 0.55, o.lap], [1, -D * 0.45, o.lap + 1]], r);
-    else slab(p, hipX, hipY - 2, hipY + n, [[0, -D * 0.5, D * 0.46], [0.35, -D * 0.52 + lo * 0.12, D * 0.5 + hi * 0.1], [1, lo - o.flap * 0.4, hi]], r, { tex: L.skirt.tex ? L.skirt.tex(r) : folds(r, 3, D + 4) });
-    if (L.skirt.hem) { const y = Math.round(hipY + n) - 1; if (!o.lap) for (let i = 0; i < W; i++) if (has(p, i, y) && i >= hipX + lo - 1 && i <= hipX + hi) set(p, i, y, L.skirt.hem); }
+    else slab(p, hipX, hipY - 2, hipY + n, [[0, -D * 0.5, D * 0.46], [0.35, -D * 0.52 + lo * 0.12, D * 0.5 + hi * 0.1], [1, lo - o.flap * 0.4, hi]], r, { tex: K.tex ? K.tex(r) : folds(r, 3, D + 4) });
+    if (K.hem) { const y = Math.round(hipY + n) - 1; if (!o.lap) for (let i = 0; i < W; i++) if (has(p, i, y) && i >= hipX + lo - 1 && i <= hipX + hi) set(p, i, y, K.hem); }
   }
   slab(p, shX, shY - (b.neck ? 2 : 0), shY + 2, [[0, -1.6, 2.2], [1, -2, 2.6]], [L.skin[0], L.skin[1], L.skin[1], L.skin[2]]);
   const fat = L.belly || 0;
@@ -338,7 +340,7 @@ export function side(L, pose = {}) {
 
 function flat(L, back, pose = {}) { // front and back
   const p = new Pix(W, H), b = L.b, o = { l: [0, 0], r: [0, 0], al: null, ar: null, dy: 0, hx: 0, ...pose }, hipX = CX + o.hx, hipY = G - b.leg + o.dy + (o.drop || 0), shY = hipY - b.torso - (o.breath ? 1 : 0), view = back ? "back" : "front", lean = o.lean || 0, shX = hipX + lean;
-  const J = { shX, shY, hipX, hipY, D: b.sh, o, front: true }, S = b.sh / 2, Q = b.hip / 2;
+  L.facing = view; const J = { shX, shY, hipX, hipY, D: b.sh, o, front: true }, S = b.sh / 2, Q = b.hip / 2;
   if (L.cloak && !back) slab(p, shX, shY, shY + b.torso + b.leg * L.cloak.len, [[0, -S + 1, S - 1], [0.2, -S - 1, S + 1], [1, -S - 2, S + 2]], dim(L.cloak.r));
   if (L.backpack && !back) L.backpack(p, view, J);
   if (o.behind) o.behind(p, J);
@@ -349,8 +351,8 @@ function flat(L, back, pose = {}) { // front and back
     const t = L.bootTop ?? 0.45; if (t) tube(p, [[ax + (kx - ax) * t, ay + (ky - ay) * t, q + 0.1], [ax, ay, q]], bt, false);
     const w = Math.round(q * 2) + 1, x0 = Math.round(ax - w / 2), y = Math.round(ay + 0.5); p.rect(x0, y, w, 1, bt[2]).rect(x0, y + 1, w, 1, bt[1]).px(x0, y, bt[3]).px(x0 + 1, y, bt[3]);
   }
-  if (L.skirt) { const r = L.skirt.r || L.top, n = b.leg * L.skirt.len, e = (L.skirt.flare ?? 1) + Math.abs(o.l[1] - o.r[1]) * 0.2; slab(p, hipX, hipY - 2, hipY + n, [[0, -Q - 0.5, Q + 0.5], [1, -Q - 1.2 - e, Q + 1.2 + e]], r, { tex: L.skirt.tex ? L.skirt.tex(r, true) : (x, y, u, v) => ((!back && L.skirt.open && Math.abs(x - CX) < 1) || folds(r, 4, b.hip + 4)(x, y, u, v) ? r[0] === C.ink ? r[1] : r[0] : 0) });
-    if (L.skirt.hem) { const y = Math.round(hipY + n) - 1; for (let i = Math.round(hipX - Q - 2 - e); i <= hipX + Q + 2 + e; i++) if (has(p, i, y)) set(p, i, y, L.skirt.hem); } }
+  for (const K of [L.skirt, L.long]) if (K) { const r = K.r || L.top, n = b.leg * K.len, e = (K.flare ?? 1) + Math.abs(o.l[1] - o.r[1]) * 0.2; slab(p, hipX, hipY - 2, hipY + n, [[0, -Q - 0.5, Q + 0.5], [1, -Q - 1.2 - e, Q + 1.2 + e]], r, { tex: K.tex ? K.tex(r, true) : (x, y, u, v) => ((!back && K.open && Math.abs(x - CX) < 1) || folds(r, 4, b.hip + 4)(x, y, u, v) ? r[0] === C.ink ? r[1] : r[0] : 0) });
+    if (K.hem) { const y = Math.round(hipY + n) - 1; for (let i = Math.round(hipX - Q - 2 - e); i <= hipX + Q + 2 + e; i++) if (has(p, i, y)) set(p, i, y, K.hem); } }
   slab(p, shX, shY - 2, shY + 1, [[0, -2, 2], [1, -2, 2]], [L.skin[0], L.skin[1], L.skin[1], L.skin[2]]);
   const drawArms = () => { const hs = []; [[-1, o.al], [1, o.ar]].forEach(([sgn, a], i) => { const sx = shX + sgn * (S - b.ar + 0.6), sy = shY + b.ar + 1.2, dn = { to: [sx + sgn * 1.6, sy + b.arm * 0.88], way: sgn }; a = typeof a === "function" ? a(J, sx, sy) : a || dn;
       hs.push(arm(p, L, sx, sy, a, false, { under: o.items?.[i] && ((q, x, y) => o.items[i](q, x, y, L)) })); }); return hs; };
@@ -383,7 +385,7 @@ function fwalk(L, f, extra = {}) {
 const idles = (L, extra = {}) => [{}, { breath: 1 }, { breath: 1, blink: 1 }, {}].map((q) => front(L, { turn: 1, ...q, ...extra }));
 
 function sheet(L, extra = {}, o = {}) {
-  return { w: PW, h: H, foot: FOOT, body: Math.round(L.b.sh + L.b.ar * 2), side: [0, 1, 2, 3, 4, 5].map((i) => side(L, { ...step(i, o.swing ?? 1), ...(o.side || {}), ...(o.sideAt?.(i) || {}) })), front: fwalk(L, front, o.front), back: fwalk(L, back, o.back), idle: o.idle || idles(L, o.idlePose), extra };
+  return { w: PW, h: H, foot: FOOT, body: Math.round(L.b.sh + L.b.ar * 2), side: [0, 1, 2, 3, 4, 5].map((i) => side(L, { ...step(i, o.swing ?? 1), ...(o.side || {}), ...(o.sideAt?.(i) || {}) })), front: fwalk(L, front, o.front), back: fwalk(L, back, o.back), idle: o.idle || idles(L, o.idlePose), extra: { ...extra, get turned() { const v = [{}, { breath: 1 }].map((q) => back(L, { ...(o.back || {}), ...q })); Object.defineProperty(this, "turned", { value: v, enumerable: true }); return v; } } }; // turned: standing with his back to you
 }
 
 // a round stool under somebody sitting sideways; h = height of the seat above the floor
@@ -391,7 +393,7 @@ const stool = (h) => (p, J) => { const y = G - h, x = Math.round(J.hipX); p.rect
   if (h > 8) { p.line(x - 4, y + 3, x - 6, G - 1, C.wood3).line(x - 3, y + 3, x - 5, G - 1, C.wood1).line(x + 3, y + 3, x + 5, G - 1, C.wood3).line(x + 4, y + 3, x + 6, G - 1, C.wood1); const m = G - Math.round(h * 0.38); p.rect(x - 5, m, 10, 1, C.wood3).rect(x - 5, m + 1, 10, 1, C.wood1); } else p.rect(x - 5, y + 3, 2, h - 3, C.wood2).rect(x + 3, y + 3, 2, h - 3, C.wood1); };
 function sit(L, o = {}) { // thighs forward, shins down
   const b = L.b, t = (b.leg - 2) / 2, h = o.h ?? Math.max(9, Math.round(Math.min(20, b.leg + 1))), kx = t * 0.95, up = Math.max(0, h - t - 3);
-  return side(L, { drop: b.leg - h - b.lr, hx: -3, lean: 0.4, nl: [kx - 3, up, 0, 1], fl: [kx - 1, up + 1.5, 0, 1], lap: L.skirt ? kx + 1 : 0, behind: stool(h), na: [28, 78], fa: [20, 70], ...o });
+  return side(L, { drop: b.leg - h - b.lr, hx: -3, lean: 0.4, nl: [kx - 3, up, 0, 1], fl: [kx - 1, up + 1.5, 0, 1], lap: L.skirt || L.long ? kx + 1 : 0, behind: stool(h), na: [28, 78], fa: [20, 70], ...o });
 }
 
 // ---------- heroes ----------
@@ -442,8 +444,25 @@ const CLASS = {
   }),
 };
 
-export const HERO = (race = "human", cls = "warrior") => {
+// The coat over whatever your trade has you wearing: open down the front, half a belt behind, down to the calf.
+function coated(L) {
+  const r = R.coat, inner = L.tex, under = L.skirt?.r || L.legs, b = L.b, wear = L.over;
+  const lapel = (x, y, u, v) => (v < 0.36 ? 0.1 + v * 0.3 : 0.2);
+  L.top0 = L.top; const T = L.top, shade = (u, q) => (u < 0.3 ? q[3] : u > 0.72 ? q[1] : q[2]);
+  L.top = r; L.arm = r; L.cuff = true; L.cloak = null; L.belt = null; if (L.pad) L.pad = null;
+  L.tex = (view, me) => { const f = inner && inner(view, me); return (x, y, u, v) => {
+    if (view === "back") return v > 0.72 && v < 0.82 ? (Math.abs(u - 0.2) < 0.05 || Math.abs(u - 0.8) < 0.05 ? HORN[0] : r[1]) : Math.abs(u - 0.5) < 0.04 && v > 0.82 ? r[0] : 0;
+    if (view === "side") return u > 0.8 ? (f && f(x, y, u, v)) || T[2] : u > 0.72 ? r[0] : 0;
+    const k = Math.abs(u - 0.5), w = 0.24 - v * 0.1; return k < w ? (f && f(x, y, u, v)) || shade(u, T) : k < w + 0.07 ? r[0] : k < w + 0.16 && v < 0.4 ? r[3] : 0; }; };
+  L.over = (p, view, J) => { if (view !== "back") wear?.(p, view, J); const n = b.torso > 12 ? 3 : 2; if (view === "back") return;
+    for (let i = 0; i < n; i++) { const y = Math.round(J.shY + b.torso * 0.42 + i * 4), x = view === "front" ? Math.round(J.shX + J.D * 0.3) : Math.round(J.shX + J.D * 0.14); p.px(x, y, HORN[0]).px(x, y + 1, HORN[0]).px(x - 1, y, HORN[1]); } };
+  L.long = { r, len: b.leg < 12 ? 0.7 : 0.78, flare: 1.5, hem: r[1], tex: (q, flat) => { const f = folds(q, 4, b.hip + 6); return (x, y, u, v) => (flat && L.facing !== "back" && Math.abs(u - 0.5) < 0.1 + v * 0.07 ? (Math.abs(u - 0.5) > 0.07 + v * 0.07 ? r[0] : under[1]) : f(x, y, u, v)); } };
+  return L;
+}
+// shirt: true once somebody else has the coat on.
+export const HERO = (race = "human", cls = "warrior", shirt = false) => {
   const base = RACE[race] || RACE.human, kit = (CLASS[cls] || CLASS.warrior)(), L = { ...base, ...kit }; L.arm = L.arm || L.skin; L.hand = L.hand || L.skin;
+  if (shirt) { L.arm = R.linen; L.cuff = true; L.pad = null; L.cloak = null; } else coated(L);
   const b = L.b, T = THING, k = b.leg / 19, up = b.torso / 15, hold = (n, a, ...z) => (p, x, y) => T[n](p, x, y, a, L, ...z);
   const o = {};
   if (cls === "shaman") { // the staff goes along on every walk
@@ -474,13 +493,15 @@ const buttons = (c, n = 4) => (p, view, J) => { if (view === "back") return; con
 const vest = (r, sh) => (view) => (x, y, u, v) => { if (view === "back") return 0; if (view === "side") return u > 0.8 && v < 0.35 ? sh[3] : 0; const k = Math.abs(u - 0.5); return v < 0.42 && k < 0.2 - v * 0.42 ? sh[2] : 0; };
 const collarUp = (r) => (p, view, J, hx, hy) => { const X = Math.round(hx), Y = Math.round(hy); if (view === "side") slab(p, X - 1, Y - 4, Y + 3, [[0, -4, -1], [0.5, -4, 1.5], [1, -3.5, 4]], r); else if (view === "back") slab(p, X, Y - 3, Y + 2, [[0, -4, 4], [1, -5, 5]], r); else { slab(p, X - 4, Y - 3, Y + 3, [[0, -2, 0], [1, 0, 4]], [r[0], r[2], r[3], C.sea4]); slab(p, X + 4, Y - 3, Y + 3, [[0, 0, 2], [1, -3.4, 0]], [r[0], r[1], r[2], r[3]]); } };
 const muffler = (r) => (p, view, J, hx, hy) => { const X = Math.round(hx), Y = Math.round(hy); slab(p, X - (view === "side" ? 1 : 0), Y - 1, Y + 2, [[0, -4, 4], [1, -4.4, 4.4]], r); if (view === "front") slab(p, X - 2, Y + 2, Y + 9, [[0, -1, 2], [1, -1.5, 1.5]], r); if (view === "side") slab(p, X + 2, Y + 2, Y + 8, [[0, -1.5, 1.5], [1, -1.5, 1]], r); };
+// a coloured scarf tied low, clear of the chin: white under a face reads as a beard
+const shawl = (r) => (p, view, J, hx, hy) => { const X = Math.round(hx), Y = Math.round(hy) + 1; if (view === "side") slab(p, X - 1, Y, Y + 4, [[0, -3, 2.5], [0.5, -4.4, 4], [1, -4, 4.6]], r); else { slab(p, X, Y, Y + 4, [[0, -3, 3], [0.6, -5, 5], [1, -4, 4]], r); if (view === "front") p.rect(X, Y + 3, 2, 4, r[2]).px(X, Y + 3, r[3]); } };
 const apron = (r) => (p, view, J) => { const D = J.D, y = Math.round(J.shY) + 4, h = J.hipY + 12 - y; if (view === "back") { p.rect(J.hipX - D * 0.32, J.hipY - 5, D * 0.62, 1, r[2]).rect(J.hipX - 1, J.hipY - 5, 2, 4, r[3]); return; }
   if (view === "side") slab(p, J.hipX, y, y + h, [[0, D * 0.12, D * 0.5 + 1], [0.4, -D * 0.05, D * 0.5 + 2.6], [1, D * 0.0, D * 0.5 + 2]], r, { lit: 0.5, shade: 0.8 }); else slab(p, J.hipX, y, y + h, [[0, -3, 3], [0.3, -3.4, 3.4], [0.36, -D * 0.36, D * 0.36], [1, -D * 0.4, D * 0.4]], r); };
 const irons = (p, J, h) => { // cuffs, and the chain to the next one along
   const a = Math.round(h.n ? h.n[0] : h[0][0]), y = h.n ? h.n[1] : h[0][1]; for (let i = 0; i < 40; i++) { const x = a - i, q = y + 3 + Math.round(Math.sin((i / 36) * Math.PI) * 6); if (x > 1) p.px(x, q, i % 3 === 0 ? C.stone5 : i % 3 === 1 ? C.stone3 : C.stone2); } p.rect(a - 1, y - 2, 4, 1, C.stone5); };
 
 const LOOK = {
-  nell: { b: BODY.old, skin: R.skin, hair: R.silver, style: "bun", ears: "round", cheek: C.skin2, lip: C.red1, top: R.red, arm: R.red, legs: R.dark, boots: R.leather, skirt: { r: R.red, len: 0.72, flare: 1.4, open: true }, over: buttons(C.lamp3, 3), collar: muffler(R.linen) },
+  nell: { b: BODY.old, skin: R.skin, hair: R.silver, style: "bun", ears: "round", cheek: C.skin2, lip: C.red1, brow: C.stone3, top: R.red, arm: R.red, legs: R.dark, boots: R.leather, skirt: { r: R.red, len: 0.84, flare: 2.2, open: true }, over: buttons(C.lamp3, 4), collar: shawl(R.sea) },
   barman: { b: BODY.heavy, skin: R.ruddy, hair: R.leather, style: "bald", beard: "tache", ears: "round", belly: 1.6, top: R.moss, arm: R.linen, legs: R.dark, boots: R.leather, bootTop: 0.2, tex: vest(R.moss, R.linen), over: apron(R.linen) },
   wren: { b: BODY.slim, skin: R.pale, hair: R.black, style: "messy", ears: "round", nose: "sharp", brow: C.ink, top: R.sea, arm: R.sea, legs: R.dark, boots: R.leather, skirt: { r: R.sea, len: 0.5, flare: 0.8, open: true }, collar: collarUp(R.sea) },
   warder: { b: BODY.heavy, skin: R.ruddy, hair: R.leather, style: "short", beard: "tache", ears: "round", belly: 2, top: R.blue, arm: R.blue, legs: R.navy, boots: R.black, belt: R.leather, hat: warderCap, skirt: { r: R.blue, len: 0.25, flare: 0.5 },
@@ -499,7 +520,9 @@ const LOOK = {
   queue1: { b: BODY.human, skin: R.skin, hair: R.leather, style: "short", beard: "tache", ears: "round", top: R.moss, arm: R.moss, legs: R.leather, boots: R.black, hat: strawHat(R.dark), skirt: { r: R.moss, len: 0.45, open: true }, over: buttons(C.lamp2, 3) },
   queue2: { b: BODY.old, skin: R.tan, hair: R.dark, style: "short", top: R.lilac, arm: R.lilac, legs: R.dark, boots: R.leather, hat: scarf(R.straw), skirt: { r: R.blue, len: 0.82, flare: 1.8 }, belt: R.leather },
   queue3: { b: BODY.old, skin: R.pale, hair: R.white, style: "bald", beard: "full", ears: "round", stoop: 2.4, top: R.grey, arm: R.grey, legs: R.leather, boots: R.black, hat: cap(R.hide, C.wood1), skirt: { r: R.grey, len: 0.4, open: true }, collar: muffler(R.sea) },
-  queue4: { b: BODY.slim, skin: R.brown, hair: R.black, style: "bun", ears: "round", lip: C.red1, top: R.fire, arm: R.fire, legs: R.dark, boots: R.leather, skirt: { r: R.leather, len: 0.8, flare: 1.8 }, collar: muffler(R.linen) },
+  wrencoat: { b: BODY.slim, skin: R.pale, hair: R.black, style: "messy", ears: "round", nose: "sharp", brow: C.ink, top: R.coat, arm: R.coat, legs: R.dark, boots: R.leather, skirt: { r: R.coat, len: 0.95, flare: 2, open: true, hem: R.coat[1] }, over: buttons(C.ink, 4), collar: collarUp(R.coat) }, // in your coat, too long in the arms
+  away: { b: BODY.human, skin: R.skin, hair: R.silver, style: "short", beard: "tache", ears: "round", brow: C.stone3, top: R.blue, arm: R.blue, legs: R.dark, boots: R.black, hat: strawHat(R.plum), skirt: { r: R.blue, len: 0.6, flare: 0.8, open: true }, over: buttons(C.stone4, 3) }, // the man looking the wrong way
+  queue4: { b: BODY.slim, skin: R.brown, hair: R.leather, style: "bun", ears: "round", lip: C.red1, top: R.fire, arm: R.fire, legs: R.dark, boots: R.leather, skirt: { r: R.leather, len: 0.8, flare: 1.8 }, collar: muffler(R.linen) },
 };
 const T = THING, item = (n, a = 0, ...z) => (p, x, y, L) => T[n](p, x, y, a, L, ...z);
 const down = (dx = 0, dy = 0, k = 0.86) => (J, sx, sy) => ({ to: [sx + dx, sy + 14 * k + dy], way: Math.sign(sx - J.shX) });
@@ -581,6 +604,9 @@ function make(name) {
       const desk = [d({}), d({ blink: 1 }), d({ talk: 1 }), d({ ar: to(8, 13) })]; return sheet(L, { desk }, { idle: desk }); }
     case "bonded1": case "bonded2": case "bonded3": { const n = +name.slice(-1), q = { na: [22, 62], fa: [30, 66], after: irons, head: [0, 1] }, f = { al: to(-2, 13), ar: to(2, 13), after: (p, J, h) => p.rect(h[0][0], h[0][1] - 2, h[1][0] - h[0][0], 1, C.stone5) };
       const s = sheet(L, { stand: [side(L, q), side(L, { ...q, blink: 1 })] }, { side: q, front: f, back: {}, idlePose: f }); const k = (n - 1) * 2; s.side = [...s.side.slice(k), ...s.side.slice(0, k)]; return s; }
+    case "wrencoat": return sheet({ ...L, hand: R.coat }, {}, { side: { lean: 1.6 } });
+    case "away": { const c = item("suitcase"), w = (q) => side(L, { nl: [0.14, 0], fl: [-0.16, 0], na: [-2, 4], fa: [4, 12], item: c, lean: 0, ...q });
+      return sheet(L, { wait: [w({}), w({}), w({ blink: 1 }), w({ head: [0, -1] })] }, { side: { na: [-2, 4], item: c }, front: { items: [c, null] }, back: { items: [null, c] }, idlePose: { items: [c, null] } }); }
     case "queue1": return sheet(L, {}, { side: { na: [-2, 4], item: item("suitcase") }, front: { items: [item("suitcase"), null], al: null }, back: { items: [null, item("suitcase")], ar: null }, idlePose: { items: [item("suitcase"), null] } });
     case "queue2": { const f = { al: to(-4, 11), ar: to(4, 11), after: (p, J, h) => { T.bundle(p, Math.round(J.shX) - 1, Math.round(J.shY) + 6); p.rect(h[0][0] - 1, h[0][1], 3, 2, C.skin3).rect(h[1][0] - 1, h[1][1], 3, 2, C.skin2); } };
       return sheet(L, {}, { side: { na: reach(7, 11), fa: reach(9, 10), mid: (p, J) => T.bundle(p, Math.round(J.shX) + 7, Math.round(J.shY) + 4) }, front: f, idlePose: f }); }

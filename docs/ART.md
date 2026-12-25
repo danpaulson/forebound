@@ -55,3 +55,8 @@ export default {
 }
 ```
 `look` has `who: { race, cls }`, `f` and `minute`. You are only ever seen from behind or as hands. These are the pictures people will remember: close, bold, lit like a stage, one idea each.
+
+## Added in the third round
+- A room may have `mid(look)`, returning `{ pix, z }`: a layer people can stand behind (the bar counter, Marrow's desk).
+- `youOf(look)` in `public/art/you.js` gives the hero's skin, hair and coat, for scenes that show you.
+- Every people sheet has a `turned` pose, seen from behind.
