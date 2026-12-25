@@ -52,9 +52,9 @@ const hold = (on) => { busy = on; document.body.classList.toggle("busy", on); co
 
 // ---------- words ----------
 const canvasOf = (p) => { const c = el("canvas", { className: "face", width: p.w, height: p.h }); c.getContext("2d").putImageData(new ImageData(p.rgba(), p.w, p.h), 0, 0); return c; };
-const show = (...kids) => { panel.classList.remove("quiet"); panel.replaceChildren(...kids); panel.scrollTop = 0; if (!kids[0]?.classList.contains("say")) born = performance.now(); place(); edge(); };
+const show = (...kids) => { document.body.classList.toggle("high", !!touching && !up && touching.top < 80 && !!kids[0]?.classList.contains("say")); panel.classList.remove("quiet"); panel.replaceChildren(...kids); panel.scrollTop = 0; if (!kids[0]?.classList.contains("say")) born = performance.now(); place(); edge(); };
 // On a wide screen the box goes where the people being talked about aren't: left, middle or right, and it stays put while it can.
-let side = 0.5;
+let side = 0.5, touching = null, tapped = null; // the thing the words are about, and the one under the finger
 function place() {
   const b = document.body.classList; if (!b.contains("wide") || b.contains("short") || b.contains("shot") || !world?.room || !game || game.ending) { panel.style.removeProperty("--x"); return; }
   const W = innerWidth, w = panel.offsetWidth || Math.min(W - 40, 620), low = panel.offsetTop + panel.offsetHeight, k = world.zoom / world.dpr, at = (s) => 24 + (W - w - 48) * s, all = [].concat(world.focus || []);
@@ -253,16 +253,15 @@ function hit(x, y) {
   const rest = calm && world.spotAt(x, y, (id) => !FOLK.test(id) || present(id)); return rest ? { spot: rest } : null;
 }
 // The thing the words are about: you go and stand in front of it, and the camera has it in the picture until the next move.
-let touching = null, tapped = null;
 async function goTo(id, stay) {
   const r = world.room, t = r.things?.[id] || r.spots?.[id]; if (!t || !hero) return; const b = (tapped?.id === id && tapped.box) || t.box, mid = b ? b[0] + b[2] / 2 : t.x, off = b && b !== t.box ? mid - (t.box[0] + t.box[2] / 2) : 0;
   touching = b ? { x: mid, y: b[1] + 62, top: b[1], r: Math.min(40, b[2] / 2) } : null; if (stay) return touching && aim(touching, hero); touching ? aim(touching, hero) : aim(hero);
   if (!(await hero.walk(world.free(Math.max(r.walk.x0, Math.min(r.walk.x1, t.x + off)), t.y, hero.sheet, ["hero", "friend"]), t.y))) return; if (b && hero.pose === "idle") { hero.flip = mid < hero.x; if (Math.abs(mid - hero.x) < Math.max(16, b[2] / 2) && b[1] + b[3] < hero.y - 4) hero.pose = "turned"; }
 }
 // What you change stays changed, and this is what it sounds like.
-const out = "puff", STAYS = { candleout: out, mantelout: out, lanternout: out, ropelampout: out, officelampout: out, piccrooked: "creak", signcrooked: "creak", curtainshut: "page", blinddown: "crank", firebig: "fire", saltface: "page", coilsdown: "dig", sockin: "page", knocked: "knock", gullgone: "gull" };
+const out = "puff", STAYS = { candleout: out, mantelout: out, lanternout: out, ropelampout: out, piccrooked: "creak", signcrooked: "creak", curtainshut: "page", blinddown: "crank", firebig: "fire", saltface: "page", coilsdown: "dig", sockin: "page", knocked: "knock", gullgone: "gull" };
 const news = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
-const heard = (k) => STAYS[k] && sound.sfx(STAYS[k] === out && !game.stage.f[k] ? "fire" : STAYS[k]);
+const heard = (k) => k === "officelampon" ? sound.sfx(game.stage.f[k] ? "fire" : out) : STAYS[k] && sound.sfx(STAYS[k] === out && !game.stage.f[k] ? "fire" : STAYS[k]);
 const spotXY = (id) => { const s = world.room.spots?.[id]; return s && { x: s.x, y: s.y }; };
 async function walkTo(id) { const p = spotXY(id); if (!p || !hero || world.hidden.has(id)) return true; { aim(hero); if (!(await hero.walk(id === "exit" ? p.x : world.free(p.x, p.y, hero.sheet, ["hero", "friend"]), p.y))) return false; const b = world.room.spots[id].box; if (hero && Math.abs(b[0] + b[2] / 2 - hero.x) > 4) hero.flip = b[0] + b[2] / 2 < hero.x; } return true; }
 

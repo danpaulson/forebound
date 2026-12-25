@@ -1110,15 +1110,15 @@ It's a while before either of you says anything else.
   if (s.scene === "box" && s.f.free && !s.f.bond && /\b(left|wren'?s?|bond|your)\b/.test(low) && !/\b(right|nell|deed|hers|both)\b/.test(low)) return LEFT;
   const denied = (OWNUP.test(low) || /\b(sign|forge|lie|steal|do it|do that|name|bond)\b/.test(low)) && /\b(\w+n't|never|no|not|if|cannot|refuse|rather|nothing)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""));
   if (s.scene === "yourgo" && denied) return "All right. Nothing's happened yet. Say which one you do want.";
-  if (s.scene === "yourgo" && OWNUP.test(low) && !asking && ADMIT.test(low) && !/\b(why|how|she|he|you) (\w+ )?(lied|signed|did)\b/.test(low)) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
+  if (s.scene === "yourgo" && OWNUP.test(low) && !asking && ADMIT.test(low) && !/\b(her|nell|him|he|she) (to|should|must|has to|needs to)\b/.test(low) && !/\b(why|how|she|he|you) (\w+ )?(lied|signed|did)\b/.test(low)) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
   // Here, take it: said to somebody, with a ticket in your hand.
   if (s.scene === "gang" && /\b(take|have) (it|this|mine)\b|\bhere('s| is)?\b.*\b(you|your|ticket)\b/.test(low)) { const give = list.filter((ch) => /^Give (Wren|Nell) (your|a) ticket/.test(ch.label)), who = give.filter((ch) => low.includes(ch.label.split(" ")[1].toLowerCase())); const one = who.length === 1 ? who[0] : give.length === 1 ? give[0] : null; if (one) return `If you mean "${one.label}", say yes.`; }
   if (/\b(get stuffed|go to hell|drop dead|get lost|sod off|bugger off|piss off|fuck\w*|shove it|up yours|bastard|damn you)\b/.test(low)) { const m = rude(s, low); if (m) return m; }
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
-  if (s.scene ? no : (no && !asking) || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  if (s.scene ? no : (no && !asking) || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low) ? own(raw, 5, () => "You stay where you are for a bit.") : own(raw, 0, () => { s.touched = ""; return "You don't, then."; });
   // Going somewhere with her is not going there.
-  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(go|walk|head|run|leave|come|get going)\b.*\b(with|together with) (nell|her)\b|\b(take|bring|walk|escort) (nell|her)\b.*\b(to|down|along|out|there)\b/.test(low) && !/\b(sit|stand|rest|drink|talk|chat|wait|fire|window|table|bar|counter|over)\b/.test(low) && !/^(tell|ask|say)\b/.test(low)) {
+  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(go|walk|head|run|leave|come|get going)\b.*\b(with|together with) (nell|her)\b|\b(take|bring|walk|escort) (nell|her)\b.*\b(to|down|along|out|there)\b/.test(low) && !/\b(sit|stand|rest|drink|talk|chat|wait|fire|window|table|bar|counter|over|check|catch|see|stay|back)\b/.test(low) && !/^(tell|ask|say)\b/.test(low)) {
     const walk = list.find((ch) => /^Walk Nell/.test(ch.label)); if (walk && !asking && !/\b(customs|lane|alley|ropewalk)\b/.test(low)) return walk;
     return walk ? "She's only going as far as the ferry. If you mean \"Walk Nell down to the ferry\", say yes." : "She isn't going anywhere yet. She's got her eye on the clock, and half a drink she's not drinking. You could go by yourself.";
   }
@@ -1140,6 +1140,8 @@ It's a while before either of you says anything else.
   if (/^(i |just )?(look|examine|inspect|watch|study|stare|peer|glance|x|see)\b/.test(low)) {
     if (FIGHTING[s.scene]) return FIGHTING[s.scene];
     const x = thing(s, low); if (x) return touch(s, raw, x, verbOf(low) || "look");
+    if (s.scene === "box" && /\b(drawers?|bond|deed|left|right|card|label|thread)\b/.test(low)) return own(raw, 0, () => { s.touched = "box"; const f = s.f, L = f.bond ? "The left one's empty. There's a card on it that says WREN, and nothing for it to be about." : "The left one's got a card on it. WREN, in capitals. He's ruled a line underneath, so as to get it straight.", N = f.deed ? "The right one's empty." : "The right one's got a bit of blue thread caught in the crack. That's a house, in there. It's not even a full drawer."; return /\b(left|bond)\b/.test(low) ? L : /\b(right|deed|thread)\b/.test(low) ? N : `${L}\n\n${N}`; });
+    if (/^(box|nellwalk|yourgo)$/.test(s.scene) && /\b(around|about|room|office|place)\b/.test(low)) return own(raw, 0, () => { s.touched = ""; return VAGUE[PLACE(s)]; });
     if (s.scene) { const no = s.scene !== "gang" && missing(s, low); return no && !list.some((ch) => tokens(no).some((w) => [...tokens(ch.label), ...tokens(ch.keys)].includes(w))) ? own(raw, 0, () => absent(s, no)) : "You look. It doesn't make the decision for you. Say which one you mean."; }
     return own(raw, 0, () => { const seen = look(s, low); if (seen) return seen; const no = missing(s, low); if (no) return absent(s, no); s.touched = ""; return VAGUE[PLACE(s)]; });
   }
@@ -1203,9 +1205,10 @@ const thing = (s, low, to) => (/^(words|sixty)$/.test(s.scene) || (to && !/'s\b/
 const touch = (s, raw, x, verb) => (s.turn >= 1000 ? "You've touched everything in Underlow by now. Some of it twice." : own(raw, 0, () => handle(s, x, verb)));
 const GENTLE = /^(look|out_of|read|touch|smell|listen|clean|talk|sit|draw|knock|out|light|feed|fix|drink|eat|throw|near|shut)$/;
 function touching(s, raw, low, to, list, asking) {
-  if (/\b(everyone|everybody|all of them|them all|every door|door to door|all the doors|whole street|people|neighbours)\b/.test(low)) return null; // that's a job, not a thing
+  if (/\b(everyone|everybody|all of them|them all|every door|door to door|all (of )?(the |their )?(doors|houses)|every house|each (door|house)|whole street|people|neighbours)\b/.test(low)) return null; // that's a job, not a thing
   const verb = verbOf(low), x = thing(s, low, to);
-  if (s.at === "customs" && !s.f.free && /\b(free|rescue|save|get|break|spring|bust|bring|pull|sneak)\b.*\bwren\b(?!')/.test(low)) return null; // that's what you came for
+  if (s.at === "customs" && !s.f.free && /\b(free|rescue|save|get|break|spring|bust|bring|pull|sneak)\b.*\b(wren\b(?!')|(them|my friend) (out|free|away))/.test(low)) return null; // that's what you came for
+  if (x && /\b(work|job|unload\w*|haul\w*|dig\w*|shovel\w*|evacuate|forge|forging)\b/.test(low) && list.some((ch) => { const job = LONG.find(([l]) => l.test(ch.label)); return job && job[1].test(low.replace(/ing\b/g, "")) && tokens(low.match(x.re)[0]).some((w) => tokens(ch.label + " " + ch.keys).includes(w)); })) return null;
   const knock = x?.id === "door" && s.at === "customs" && !s.scene && list.find((ch) => /kitchen door/i.test(ch.label));
   if (knock) { // she asked you for one thing
     if (asking || !verb || /^(look|listen|read|smell|sit)$/.test(verb)) return touch(s, raw, x, "look");
@@ -1238,7 +1241,7 @@ const dear = (s, ch) => !FIGHTING[s.scene] && s.scene !== "nellwalk" && (/^(box|
 const DOING = { ask: /\b(ask|borrow|loan|lend|use|take|get|(can|could|may) i have)\b/, walk: /\b(walk|take|go|lead|escort|come|bring)\b/, tell: /\b(tell|say|warn|admit|confess|own up|truth|mention|let (her|nell) know)\b|\b(i|i've|we)\b.*\b(signed|forged|lied|did it)\b|\bmy fault\b/, pull: /\b(pull|open|take|choose|pick|left|right|get|try)\b/, put: /\b(put|use|turn|insert|stick|fit|crank|try)\b/, take: /\b(take|grab|use|get)\b/, knock: /\b(knock|bang)\b/, give: /\b(give|hand|here|pass|show|swear|promise|vouch|vow|oath)\b/, let: /\b(let|send|open|go in|get in|enter|use|unlock)\b/, sell: /\b(sell|trade|swap|give)\b/, sit: /\b(sit|talk|join|speak|go|meet|chat)\b/, go: /\b(go|walk|head|run|back|visit|return|see|travel)\b/ };
 function means(ch, low) {
   if (/\b(not|never|don't|won't|shouldn't|mustn't|can't)\b/.test(low)) return false;
-  if (/^Tell her about the name/.test(ch.label)) return ADMIT.test(low) || /\btell\b.*\b(name|bond|loan)\b/.test(low);
+  if (/^Tell her about the name/.test(ch.label)) return (ADMIT.test(low) && !/\b(her|nell|him|he|she) (to|should|must|has to|needs to)\b/.test(low)) || /\btell\b.*\b(name|bond|loan)\b/.test(low);
   if (/\b(how|why|whether|what|if|who|should)\b/.test(low) && !/^(Ask|Say|Go to)\b/.test(ch.label)) return false;
   const first = ch.label.split(" ")[0].toLowerCase(), need = LONG.find(([l]) => l.test(ch.label))?.[1] || DOING[first]; return need ? need.test(low) : new RegExp(`\\b${first}`).test(low);
 }
@@ -1365,7 +1368,7 @@ function pause(s, raw, low) {
 // One move. Never changes the state it was given. Returns { state, did } or { error }.
 export function step(old, input) {
   if (old.over) return { error: "This night is over. Start a new one." };
-  const s = structuredClone(old); s.touched = null; const chosen = pick(s, input);
+  const s = structuredClone(old); s.touched = null; if (s.scene !== "box") delete s.f.officelampon; const chosen = pick(s, input);
   if (typeof chosen === "string") { const ask = chosen.match(/^(?:.* )?[Ii]f you mean "(.+)", say yes\.$/)?.[1]; return { error: chosen, ...(ask ? { ask } : {}) }; }
   const [min, text] = chosen.fn();
   // Looking and dithering are free, but not for ever.

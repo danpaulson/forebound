@@ -17,7 +17,7 @@ test("everything in every place answers, for nothing, and starts nothing", () =>
 test("the scenes in between have things in them too", () => {
   for (const [scene, place, o] of [["box", "office", { at: "ropewalk", t: 200 }], ["nellwalk", "wall", { at: "bar", t: 240, f: { nell: 2 } }], ["yourgo", "wall", { at: "dock", t: 250, f: { nell: 2, walked: true } }], ["gang", "dock", { at: "dock", t: 295 }]])
     for (const x of THINGS[place]) for (const p of ["look at X", "touch X", "take X", "kick X", "sit on X"]) { const s = at({ scene, ...o }), r = step(s, p.replace("X", x.name)); assert.ok(r.error || (r.state.t === s.t && r.state.scene === scene && !r.state.over), `${scene} ${p} ${x.name} ${r.did}`); }
-  assert.match(say(at({ scene: "box", at: "ropewalk", t: 200 }), "turn off the lamp"), /moonlight/);
+  const bx = at({ scene: "box", at: "ropewalk", t: 200 }), lit = step(bx, "light the lamp").state; assert.equal(lit.f.officelampon, true); assert.match(say(lit, "turn off the lamp"), /moonlight/); for (const x of ["look at the box", "open the box", "look at the drawers", "look at the left drawer", "look at the deed", "look around the room"]) { const r = step(bx, x); assert.ok(!r.error, x); assert.equal(r.state.scene, "box", x); assert.equal(r.state.t, 200, x); }
   assert.match(say(at({ scene: "collectors", at: "ropewalk" }), "look at the ropes"), /^(!|You)/);
 });
 test("what Dan typed", () => {
@@ -110,4 +110,12 @@ test("a question is not a job, and not a refusal", () => {
   assert.ok(cost({ t: 280, f: { nell: 2 } }, "go sit by the fire with nell") < 10); assert.equal(cost({ t: 290 }, "cant i still make the ferry?"), 0);
   for (const x of ["does odd have the handle?", "does odd have the hanlde?"]) assert.ok(!step(at({ at: "lane", t: 200, f: { odd: true, up: true, trick: true } }), x).state?.f.handle, x); assert.ok(step(at({ at: "lane", t: 200, f: { odd: true, up: true, trick: true } }), "borrow the handle").state.f.handle);
   assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "i think wren lied to me").state?.f.told);
+});
+
+test("work is work, and no costs nothing", () => {
+  const did = (o, x, w) => { const r = step(at(o, w), x); return r.did || r.ask || ""; }, cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ t: 280, f: { nell: 2 } }, "go check in with nell") < 10); assert.equal(cost({ t: 290 }, "dont wait"), 0);
+  assert.ok(step(at({ scene: "warder", at: "customs", f: { wren: true } }), "put teh whistle down").error);
+  assert.ok(!step(at({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }), "tell her to confess to her son").state?.f.told);
+  assert.match(did({ at: "customs", f: { wren: true } }, "use the drain to get them out", { race: "gnome" }), /^Get Wren/); assert.match(did({ at: "dock" }, "go to work unloading salt", { past: "soldier" }), /^Unload/); assert.match(did({ at: "lane", f: { odd: true } }, "knock on all doors"), /^Go door/);
 });

@@ -66,3 +66,8 @@ export default {
 - `look.how` says how the night ended (`board`, `stay`, `missed`, `sign`). `youOf(look).ears` is for races that have them.
 - Hero poses for long jobs: `fiddle`, `write`, `salt`.
 - The `GO` table in `public/game/main.js` ties somebody leaving to the line that says so. Reword the line, and it has to change there too; a test checks.
+
+## Added in the sixth round
+- A room may have `things: { id: { x, y, box: [x, y, w, h] } }`, ids as in `src/things.js`. Tapping the box sends `look at <name>`; without a box a thing can only be typed.
+- `stage.things` is `[{ id, name }]`, what can be touched just now (empty in fights and on the last screens). `stage.touched` is the thing the last move was about: the hero walks to it. `""` and `null` both mean nothing to walk to.
+- Flags set by touching things, which change the picture and nothing else: bar `candleout mantelout piccrooked curtainshut lanternout firebig`, dock `blinddown saltface`, customs `signcrooked`, ropewalk `ropelampout coilsdown`, Low Lane `sockin knocked`, office `officelampon` (dark otherwise, once he's gone to his supper), harbour wall `gullgone`.

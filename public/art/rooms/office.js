@@ -12,7 +12,7 @@ const IRON = [C.ink, C.stone0, C.stone1, C.stone2, C.stone3, C.stone4, C.stone5]
 const WIN = { x: 52, y: 26, w: 46, h: 62 }, DESK = { x: 150, r: 292, top: 100, edge: 108, foot: 140 };
 const LAMP = { x: 170, y: 86 }, HOOK = { x: 190, y: 50 }, BOX = { x: 234, y: 82, w: 54, h: 24 };
 
-const nobody = (look) => look.minute >= 150 || !!look.f.officelampout; // nobody's lit the lamp, or somebody's put it out
+const nobody = (look) => look.minute >= 150 && !look.f.officelampon; // he's at his supper, unless you've lit the lamp
 const set = (look) => {
   const dark = nobody(look);
   const L = dark
@@ -166,7 +166,7 @@ export default {
     left: { x: 238, y: 156, box: [234, 80, 27, 28] }, right: { x: 284, y: 156, box: [261, 80, 28, 28] },
   },
   things: {
-    lamp: { x: 170, y: 156, box: [154, 72, 32, 33] }, window: { x: 75, y: 156, box: [50, 24, 50, 65] }, chart: { x: 126, y: 156, box: [110, 33, 32, 43] }, shelves: { x: 222, y: 156, box: [202, 22, 114, 55], also: [[150, 22, 30, 50]] }, hook: { x: 190, y: 156, box: [183, 41, 16, 40] }, pen: { x: 196, y: 156, box: [186, 85, 13, 19] },
+    box: { x: 234, y: 156 }, lamp: { x: 170, y: 156, box: [154, 72, 32, 33] }, window: { x: 75, y: 156, box: [50, 24, 50, 65] }, chart: { x: 126, y: 156, box: [110, 33, 32, 43] }, shelves: { x: 222, y: 156, box: [202, 22, 114, 55], also: [[150, 22, 30, 50]] }, hook: { x: 190, y: 156, box: [183, 41, 16, 40] }, pen: { x: 196, y: 156, box: [186, 85, 13, 19] },
     books: { x: 76, y: 156, box: [52, 100, 48, 22] }, certificate: { x: 28, y: 156, box: [13, 30, 24, 20] }, papers: { x: 212, y: 156, box: [201, 98, 24, 12] }, rug: { x: 210, y: 162 },
   },
   people: { marrow: { x: 212, y: 113, flip: true } },

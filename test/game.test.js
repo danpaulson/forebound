@@ -133,7 +133,7 @@ test("everything you might try has an answer in every place, and nothing leaks",
 test("no, looking and waiting do what they say", () => {
   const at = (o) => ({ ...start(H), ...o }), gang = at({ at: "dock", t: 300, scene: "gang", f: {} });
   for (const x of ["never get on", "I don't want to get on", "look at the ferry", "watch them get on"]) assert.ok(step(gang, x).error, x);
-  assert.ok(step(at({ at: "ropewalk", t: 200, scene: "box", f: {} }), "look at the left drawer").error);
+  { const r = step(at({ at: "ropewalk", t: 200, scene: "box", f: {} }), "look at the left drawer").state; assert.equal(r.scene, "box"); assert.ok(!r.f.bond); }
   const q = step(at({ at: "dock", t: 60 }), "look at the money").state; assert.deepEqual([q.t, q.f.worked], [60, undefined]);
   for (const [x, t] of [["wait 2 hours", 120], ["wait 1 hour 30 minutes", 90], ["wait an hour and a half", 90], ["wait half an hour", 30], ["wait until 21:30", 150], ["wait until quarter to ten", 165], ["wait for a couple of hours", 120], ["wait 20 minutes", 20], ["wait", 15]]) assert.equal(step(at({}), x).state.t, t, x);
   assert.ok(step(at({}), "wait until 3").error); assert.ok(step(at({}), "wait until dawn").error);
@@ -164,7 +164,7 @@ test("the person in front of you knows you mean them", () => {
   for (const x of ["get on the ferry", "I'll get on", "board", "go aboard"]) assert.match(did(chained, x), /^Get on/, x);
   const boxed = { at: "ropewalk", t: 200, scene: "box", f: { wren: true, nell: 2 } }, purse = { t: 100, f: { nell: 2, purse: true } }, bond = { at: "customs", t: 200, f: { wren: true, bond: "have" } }, onlywren = { ...gang, f: { free: "drain", wren: true, nell: 2 } };
   for (const x of ["Get on the ferry only after Wren boards", "Get on the ferry? No.", "Take my place in the queue", "the ferry goes on without me", "sign language", "let me think", "I might stay"]) assert.match(did(chained, x), /^! /, x);
-  for (const x of ["Take a look at the right drawer", "should I pull the left one?", "pull my hair", "the right one is Nell's"]) assert.match(did(boxed, x), /^! /, x);
+  assert.ok(!step(at(boxed), "Take a look at the right drawer").state.f.deed); for (const x of ["should I pull the left one?", "pull my hair", "the right one is Nell's"]) assert.match(did(boxed, x), /^! /, x);
   for (const x of ["Should I give Nell her purse back?", "Tell Nell not to hand over her purse", "Give Nell her purse if she asks"]) assert.doesNotMatch(did(purse, x), /that's the fare/, x);
   for (const x of ["Light a candle", "burn the place down", "would the bond burn?"]) assert.doesNotMatch(did(bond, x), /That was the paper/, x);
   for (const x of ["Wren, take my place", "I'll pass", "I'll give Wren a hand"]) { assert.match(did(chained, x), /^! /, x); assert.match(did(gang, x), /^! /, x); }

@@ -7,7 +7,8 @@ A text game for people and bots, set in the world of Forebound. You have one nig
 - **No dice.** The same choices always give the same night. If it goes wrong, you did that.
 - **Prices up front.** Every choice shows its cost in minutes before you make it. It doesn't show what else that time was for.
 - **Who you were matters.** Six races, six classes and six pasts change what you can do and how fast.
-- **Say what you like.** Pick from the list, or type something nobody offered you. Looking at things is free. "Don't" means don't.
+- **Say what you like.** Pick from the list, or type something nobody offered you. "Don't" means don't.
+- **Touch things.** Blow out the candle. Look behind the painting. Nearly everything in a room answers, it's free, and some of it stays the way you left it.
 - **Fifteen endings.**
 
 ## Playing from a bot or a terminal
@@ -35,6 +36,8 @@ curl -d "sit with the woman" https://forebound.dan.gg/g/<key>
 |---|---|
 | `src/game.js` | All the rules and nearly all the words. Pure functions: `start`, `view`, `step`. |
 | `src/try.js` | Answers to things you might try that aren't on the list. All written by hand; no model is asked anything. |
+| `src/things.js` | Everything in the rooms that you can look at, touch, kick or blow out, and what it does about it. |
+| `src/spell.js` | Thumbs. A misspelt word is put right, and anything that matters is checked with you first. `tools/spelling.mjs` makes its word list. |
 | `src/first.js` | The first telling, frozen, so that nights begun under it can still be finished. |
 | `src/worker.js` | The HTTP side: a Cloudflare Worker with one Durable Object per game. |
 | `public/game/` | The adventure: PixiJS (WebGL) for rooms, people, light, water and rain. It only shows and asks; the server has the rules. |

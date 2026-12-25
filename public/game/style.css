@@ -67,6 +67,8 @@ body.wide.short.in:not(.shot) #panel { top:0; bottom:auto; padding-top:calc(46px
 body.wide.short.in:not(.shot) #panel:has(.opt) { background:linear-gradient(rgba(11,14,26,.93),rgba(11,14,26,.9) calc(100% - 24px),transparent) } body.wide.short { --size:20px } body.wide.short #panel { padding-top:30px; padding-bottom:calc(8px + var(--bottom)) } body.wide.short .face { width:84px; height:84px; margin-bottom:0 } body.wide.short #hud { padding-top:var(--top) }
 body.wide.short #panel:has(.opt) { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; align-content:start; background:linear-gradient(transparent,rgba(11,14,26,.93) 22px) } body.wide.short #panel:has(.opt) > :not(.opt) { grid-column:1/-1 } body.wide.short #panel .opt { margin-top:0 } body.wide.short #panel .opt { padding:8px 10px }
 body.wide.short.title #panel:has(.start) { display:block; max-height:calc(100% - 8px) } body.wide.short .start { max-width:600px }
+/* What you're looking at is up there: the words go underneath. */
+body.wide.short.in.high:not(.shot) #panel { top:auto; bottom:var(--bar); max-height:calc(100% - 56px - var(--bar)); padding-top:26px; padding-bottom:10px; background:linear-gradient(transparent,rgba(11,14,26,.92) 24px) }
 @media (min-height:1200px) { body.wide .face { width:168px; height:168px } }
 body.wide.title:not(.shot):not(.short) #panel { top:auto; bottom:24px }
 @media (prefers-reduced-motion:reduce) { .more { animation:none } }
