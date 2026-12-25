@@ -60,3 +60,9 @@ export default {
 - A room may have `mid(look)`, returning `{ pix, z }`: a layer people can stand behind (the bar counter, Marrow's desk).
 - `youOf(look)` in `public/art/you.js` gives the hero's skin, hair and coat, for scenes that show you.
 - Every people sheet has a `turned` pose, seen from behind.
+
+## Added in the fourth round
+- A scene may set `still: true` (no drift: paper and lettering) and `water.layer` (which layer the moving water touches, so it never runs over paper).
+- `look.how` says how the night ended (`board`, `stay`, `missed`, `sign`). `youOf(look).ears` is for races that have them.
+- Hero poses for long jobs: `fiddle`, `write`, `salt`.
+- The `GO` table in `public/game/main.js` ties somebody leaving to the line that says so. Reword the line, and it has to change there too; a test checks.

@@ -214,3 +214,9 @@ test("the ending sees what you did", () => {
   assert.match(step({ ...start(H), at: "dock", t: 145 }, "wait for the ferry").error, /five to midnight/);
   assert.match(step(start(H), "steal the old woman's drink").state.text, /using that/);
 });
+
+test("the lines somebody leaves on are still in the story", async () => {
+  const { readFileSync } = await import("node:fs"), page = readFileSync(new URL("../public/game/main.js", import.meta.url), "utf8"), story = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
+  const go = page.slice(page.indexOf("const GO = {"), page.indexOf("const COMES")), all = [...go.matchAll(/\[\/((?:\\.|[^/])+)\//g)].map((m) => m[1]); assert.ok(all.length >= 5);
+  for (const line of all.flatMap((x) => x.split("|"))) assert.match(story, new RegExp(line), line);
+});

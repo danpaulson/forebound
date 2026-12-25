@@ -1,4 +1,6 @@
-// Four words, two hands, the lamp over the bar.
+// Four words, two hands, the lamp over the bar. After the ferry (look.how) it is turned over, and the back is ticket.js's to draw.
+import { youOf } from "../you.js";
+import back from "./ticket.js";
 import { form, CLOTH } from "../faces.js";
 import { M, tone, warmth, noise, hash, clamp, halo, fill, planksV } from "../harbour.js";
 import { Pix, C, write, limb, nail, crease, skinOf, paper, PAPER, shade, sweep, bend, smoke } from "../hand.js";
@@ -64,14 +66,14 @@ function hands(look) {
     limb(p, thumb, S, top);
     nail(p, X(114), V(128.5), A(-0.68), 5.6 * k, 3.9 * k, S);
     for (const [a, b, l] of [[96, 143.5, 4], [98.5, 141.5, 5], [101, 140, 3]]) crease(p, X(a), V(b), A(-0.65), l, S[4]);
-    form(p, [[40, 200], [48, 164], [62, 152], [80, 160], [92, 172], [96, 200]].map(([x, y]) => [X(x), V(y)]), CLOTH.blue, { r: 12, ...top });
-    form(p, [[52, 162], [64, 148], [86, 158], [97, 170], [92, 177], [76, 166], [60, 166]].map(([x, y]) => [X(x), V(y)]), CLOTH.blue, { r: 5, ...top, amb: 0.2 });
+    form(p, [[40, 200], [48, 164], [62, 152], [80, 160], [92, 172], [96, 200]].map(([x, y]) => [X(x), V(y)]), youOf(look).lit, { r: 12, ...top });
+    form(p, [[52, 162], [64, 148], [86, 158], [97, 170], [92, 177], [76, 166], [60, 166]].map(([x, y]) => [X(x), V(y)]), youOf(look).lit, { r: 5, ...top, amb: 0.2 });
   });
   return p;
 }
 export default {
   id: "letter", w: 320, h: 180, focus: 160,
-  layers: (look) => [{ pix: bar(), depth: 0 }, { pix: lamp(), depth: 0.35 }, { pix: hands(look), depth: 1 }],
-  lights: () => [{ x: 160, y: 22, r: 90, c: "#ffcb62", a: 0.45, flicker: true }, { x: 160, y: 70, r: 80, c: "#fff0b0", a: 0.16 }], water: null, rain: false,
-  moves: () => [{ frames: smoke(40, 110, 8, [C.wood1, C.wood2, C.wood3], 2), x: 222, y: 10, ms: 260, depth: 0.2 }],
+  layers: (look) => look.how ? back.layers(look) : [{ pix: bar(), depth: 0 }, { pix: lamp(), depth: 0.35 }, { pix: hands(look), depth: 1 }],
+  lights: (look) => look.how ? back.lights(look) : [{ x: 160, y: 20, r: 42, c: "#ffcb62", a: 0.45, flicker: true }], still: true, water: (look) => (look.how ? back.water : null), rain: false,
+  moves: (look) => look.how ? back.moves() : [{ frames: smoke(40, 110, 8, [C.wood1, C.wood2, C.wood3], 2), x: 222, y: 10, ms: 260, depth: 0.2 }],
 };

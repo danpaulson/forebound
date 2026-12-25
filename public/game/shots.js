@@ -3,6 +3,7 @@ import { paintScene, sceneOf } from "./light.js";
 
 // What the player is likely to see next, by where they are. Only a head start; a wrong guess costs nothing.
 const NEXT = { bar: ["halfpint", "grating", "marrow"], customs: ["grating", "kitchen", "marrow"], ropewalk: ["marrow", "bond", "drawers"], office: ["bond", "drawers"], lane: ["handle", "eel", "doors", "digging", "gate"], wall: ["wall"], dock: ["ticket", "sign", "chain", "pails"] };
+const written = (l) => JSON.stringify([l?.f?.words, l?.how, l?.f?.coat, l?.who]); // what a picture must not get wrong: one made ahead with other words on the paper is no use
 const wake = (p) => { p.rgba = function () { return this.d; }; };
 
 export class Shots {
@@ -35,9 +36,9 @@ export class Shots {
   // The painting for tonight, or after half a second the one made ahead, which may be a few minutes out.
   async load(id, look) {
     if (typeof id !== "string" || Date.now() - (this.bad.get(id) || 0) < 60000) return null; // it went wrong a moment ago: the room will do
-    const now = this.paint(id, look, 4000), old = this.spare?.id === id ? this.spare : null, s = old ? await Promise.race([now, new Promise((r) => setTimeout(r, 500, old))]) : await now;
+    const now = this.paint(id, look, 4000), old = this.spare?.id === id && this.spare.for === written(look) ? this.spare : null, s = old ? await Promise.race([now, new Promise((r) => setTimeout(r, 500, old))]) : await now;
     if (old) this.spare = null; if (!s && !old) this.bad.set(id, Date.now()); return s || old;
   }
   ahead(ids, look) { for (const id of ids) this.paint(id, look, 15000).then((s) => { if (!s) this.missing.add(id); }); }
-  guess(room, look, seen) { const id = (NEXT[room] || []).find((x) => !seen.has(x) && !this.missing.has(x)); if (!id || this.spare?.id === id) return; this.paint(id, look, 15000).then((s) => { if (s) this.spare = s; else this.missing.add(id); }); }
+  guess(room, look, seen) { const id = (NEXT[room] || []).find((x) => !seen.has(x) && !this.missing.has(x)); if (!id || this.spare?.id === id) return; this.paint(id, look, 15000).then((s) => { if (s) { s.for = written(look); this.spare = s; } else this.missing.add(id); }); }
 }

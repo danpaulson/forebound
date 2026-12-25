@@ -940,7 +940,7 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
 On the Ropewalk, Marrow opens the box, because he likes to look at them before bed. He looks in one drawer, and then in the other. Then he turns the box round, and looks at the back for a long time.`);
 
   if (f.away === 2 && how === "board") p.push("[[]]", "You never see the man with the small case again. You do look.");
-  else if (f.away === 2) p.push("You see the man with the small case again on the Saturday. He's carrying somebody's shopping. He lifts his hat, and she asks him who that was.");
+  else if (f.away === 2) p.push("[[]]", "You see the man with the small case again on the Saturday. He's carrying somebody's shopping. He lifts his hat, and she asks him who that was.");
   else if (f.away === 1) p.push("There was a man on the dock who only wanted asking.");
 
   if (f.free === "oath" && f.wrenAboard && how === "board") p.push("At dawn there's a warder on the customs house steps with his hat in both hands, looking down an empty street. You gave him your oath. He'd made you say it three times.");

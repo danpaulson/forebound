@@ -52,8 +52,8 @@ function shade(k) {
 }
 function you(look) {
   const me = youOf(look);
-  const p = new Pix(NEAR, H), L = { light: [0.45, -0.75, 0.2], amb: 0, gain: 0.6 }, x = 128, y = 82, s = 1.3;
-  coatBack(p, x, y, s, me.coat, L); headBack(p, x, y, s, { ...L, coat: me.coat, skin: me.skin, hair: me.hair }); return rimlight(rimlight(p, 1, -1, C.lamp1), 0, -1, C.lamp3, y + 34 * s);
+  const p = new Pix(NEAR, H), L = { light: [0.45, -0.75, 0.2], amb: 0, gain: 0.6 }, x = 128, s = 1.3, y = 82 + (1 - me.tall) * 64 * s;
+  coatBack(p, x, y, s, me.coat, L); headBack(p, x, y, s, { ...L, ears: me.ears, coat: me.coat, skin: me.skin, hair: me.hair }); return rimlight(rimlight(p, 1, -1, C.lamp1), 0, -1, C.lamp3, y + 34 * s);
 }
 export default {
   id: "kitchen", w: 320, h: H, focus: 162,

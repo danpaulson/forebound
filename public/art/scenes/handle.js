@@ -1,4 +1,5 @@
 // Odd in his hut, holding the crank handle out to you. He only had the one tap. The sea is just outside.
+import { youOf } from "../you.js";
 import { form, CLOTH, SKIN, HAIR, strands } from "../faces.js";
 import { M, tone, warmth, noise, hash, clamp, halo, fill, planksV, sky } from "../harbour.js";
 import { Pix, C, limb, nail, crease, skinOf, sweep, bend } from "../hand.js";
@@ -89,7 +90,7 @@ function give(look) { // his fist round the iron, the red grip turned towards yo
   form(p, [[232, 200], [230, 180], [246, 170], [270, 164], [292, 166], [312, 200]].map(([x, y]) => [x - 8, y - 3]), S, { r: 14, ...n });
   for (const f of [[[266, 180, 8], [250, 178, 6.6], [234, 178, 6], [221, 173, 5]], [[262, 189, 8], [246, 187, 6.6], [230, 187, 6], [215, 182, 5]]]) limb(p, q(f), S, n);
   limb(p, q([[286, 172, 10], [275, 156, 8], [264, 145, 6.8], [256, 138, 5.4]]), S, n); nail(p, 250.5, 138, -2.3, 5 * k, 3.6 * k, S);
-  form(p, [[256, 200], [268, 176], [292, 158], [336, 150], [346, 200]].map(([x, y]) => [x - 8, y - 2]), CLOTH.blue, { r: 12, ...n });
+  form(p, [[256, 200], [268, 176], [292, 158], [336, 150], [346, 200]].map(([x, y]) => [x - 8, y - 2]), youOf(look).lit, { r: 12, ...n });
   return p;
 }
 export default {

@@ -21,7 +21,7 @@ export function coatBack(p, x, y, s, coat = COAT, { light = [0, -0.6, 0.5], amb 
   if (arms) for (const d of [-1, 1]) form(p, P([[13 * d, 32], [21 * d, 34], [25 * d, 52], [25 * d, 74], [18 * d, 76], [16 * d, 54]]), coat, { ...L, r: 5 * s });
 }
 // a head and collar from behind, or turned a little (look -1 left, 1 right). x = middle, y = crown, s = 1 is a head of 24
-export function headBack(p, x, y, s, { coat = COAT, hair = HEAD, look = 0, light = [0, -0.6, 0.5], amb = 0.1, gain = 0.75, collar = true, smile, messy, skin = FLESH } = {}) {
+export function headBack(p, x, y, s, { coat = COAT, hair = HEAD, look = 0, light = [0, -0.6, 0.5], amb = 0.1, gain = 0.75, collar = true, smile, messy, skin = FLESH, ears } = {}) {
   const P = (a) => a.map(([u, v, k]) => [x + u * s * (look || 1), y + v * s, k]), L = { light, amb, gain };
   if (look) {
     form(p, P([[-6, 18], [6, 18], [7, 31], [-8, 31]]), skin, { ...L, r: 5 * s, gain: gain * 0.7 });
@@ -31,7 +31,7 @@ export function headBack(p, x, y, s, { coat = COAT, hair = HEAD, look = 0, light
     const e = (u, v, w, c) => { const W = Math.max(1, Math.round(w * s)); p.rect(look > 0 ? Math.round(x + u * s) : Math.round(x - u * s) - W + 1, Math.round(y + v * s), W, 1, c); };
     e(5.6, 10.8, 3, C.ink); e(7, 11.8, 1.2, C.ink); e(5.2, 8, 3.8, C.ink); e(smile ? 6 : 7.6, 20.1, smile ? 4.4 : 3, C.red0); if (smile) e(5.4, 19.2, 1, C.red0);
   } else {
-    for (const d of [-1, 1]) form(p, P([[9.5 * d, 9], [11.6 * d, 10], [11 * d, 15], [9 * d, 16]]), skin, { ...L, r: 2 });
+    for (const d of [-1, 1]) form(p, P((ears === "elf" ? [[9, 9], [18, 2, 1], [13, 13], [9, 16]] : ears === "big" ? [[9, 7], [15, 6.5], [15.4, 12], [12, 17], [9, 17]] : [[9.5, 9], [11.6, 10], [11, 15], [9, 16]]).map(([u, v, k]) => [u * d, v, k])), skin, { ...L, r: 2, amb: amb + (ears ? 0.12 : 0) });
     form(p, P([[-6, 17], [6, 17], [7, 29], [-7, 29]]), skin, { ...L, r: 4 * s });
     form(p, P([[0, -2.5], [7, 0], [10.5, 7], [10, 15], [6, 21.5], [0, 23], [-6, 21.5], [-10, 15], [-10.5, 7], [-7, 0]]), hair, { ...L, r: 8 * s, tex: strands(0.12, 1.4 / s, 0.09) });
   }
@@ -96,17 +96,18 @@ function people(look) {
   const o = new Pix(NEAR, H);
   salt(o, 104, 184, 92, 42, 1); salt(o, 236, 184, 94, 42, -1); salt(o, 170, 186, 66, 46, 0);
   const body = (x, y, s, coat, d, opt) => { // sitting: a coat that spreads over the sack. d = which side the sun is
-    const p = new Pix(NEAR, H), P = (a) => a.map(([u, v, k]) => [x + u * s, y + v * s, k]), L = { light: [d * 0.65, -0.5, 0.3], amb: opt.shirt ? 0.16 : 0.07, gain: opt.shirt ? 0.7 : 0.8 }, m = opt.shirt ? 0.92 : 1;
+    const T = opt.tall || 1, w = opt.wide || 1; y += 88 * s * (1 - T); // everybody sits on the same sack
+    const p = new Pix(NEAR, H), P = (a) => a.map(([u, v, k]) => [x + u * s * w, y + v * s * T, k]), L = { light: [d * 0.65, -0.5, 0.3], amb: opt.shirt ? 0.16 : 0.07, gain: opt.shirt ? 0.7 : 0.8 }, m = opt.shirt ? 0.92 : 1;
     form(p, P(opt.shirt ? [[0, 23], [9, 26], [18, 31], [20, 44], [16, 66], [17, 84], [0, 87], [-17, 84], [-16, 66], [-20, 44], [-18, 31], [-9, 26]] : [[0, 23], [9, 26], [20, 32], [22, 46], [20, 62], [26, 80], [29, 88], [0, 92], [-29, 88], [-26, 80], [-20, 62], [-22, 46], [-20, 32], [-9, 26]]), coat, { ...L, r: 12 * s, tex: (X, Y) => (opt.shirt ? (noise(X / 5, Y / 13) - 0.5) * 0.3 : Math.abs(X - x) < 1 && Y > y + 38 * s ? -0.16 : Y > y + 62 * s ? Math.sin((X - x) / s / 3.2) * 0.1 : 0) });
     if (opt.shirt) { // braces, and trousers to hold up
-      form(p, P([[-17, 77], [0, 79], [17, 77], [22, 86], [21, 93], [0, 95], [-21, 93], [-22, 86]]), BLACK, { ...L, r: 6 }); for (const k of [-1, 1]) for (let i = 0; i < 50 * s; i++) p.rect(x + k * Math.max(0, 11 - i / s * 0.42) * s - 1, y + 28 * s + i, 3, 1, C.wood1).px(x + k * Math.max(0, 11 - i / s * 0.42) * s + 1, y + 28 * s + i, C.wood3); p.rect(x - 2, y + 53 * s, 5, 4, C.wood4);
+      form(p, P([[-17, 77], [0, 79], [17, 77], [22, 86], [21, 93], [0, 95], [-21, 93], [-22, 86]]), BLACK, { ...L, r: 6 }); for (const k of [-1, 1]) for (let i = 0; i < 50 * s * T; i++) p.rect(x + k * Math.max(0, 11 - i / s / T * 0.42) * s - 1, y + 28 * s * T + i, 3, 1, C.wood1).px(x + k * Math.max(0, 11 - i / s / T * 0.42) * s + 1, y + 28 * s * T + i, C.wood3); p.rect(x - 2, y + 53 * s * T, 5, 4, C.wood4);
     }
     for (const k of [-1, 1]) form(p, P(k === opt.reach ? [[13, 32], [21, 34], [28, 52], [35, 71], [30, 76], [21, 62], [15, 50]].map(([u, v]) => [u * k, v]) : [[13, 32], [21, 34], [26, 50], [22, 68], [14, 72], [15, 54]].map(([u, v]) => [u * k * m, v])), coat, { ...L, r: 5 * s });
     if (opt.reach) form(p, P([[29, 73], [35, 70], [41, 74], [40, 78], [31, 78]].map(([u, v]) => [u * opt.reach, v])), FLESH, { ...L, r: 3, amb: 0.3 });
-    headBack(p, x, y, s, { ...L, amb: 0.07, gain: 0.8, coat, ...opt }); rimlight(p, d, -1, C.lamp4, y + 64 * s); o.put(p, 0, 0);
+    headBack(p, x, y, s * (1 + T) / 2, { ...L, amb: 0.07, gain: 0.8, coat, ...opt }); rimlight(p, d, -1, C.lamp4, y + 64 * s); o.put(p, 0, 0);
   };
   body(110, 50, shirt ? 1.34 : 1.3, shirt ? COAT : TEAL, 1, { hair: BLACK, look: 1, reach: 1, smile: true, messy: true });
-  body(230, 46, 1.36, shirt ? SHIRT : COAT, -1, { hair: me.hair, skin: me.skin, shirt, ...(shirt ? { collar: "shirt" } : {}) });
+  body(230, 46, 1.36, shirt ? SHIRT : COAT, -1, { hair: me.hair, skin: me.skin, ears: me.ears, tall: me.tall, wide: me.wide, shirt, ...(shirt ? { collar: "shirt" } : {}) });
   o.put(ticket(false), TICKET.x + 8, TICKET.y); o.line(186, 152, 192, 149, C.ink).line(185, 151, 191, 148, C.red2).px(184, 152, C.wood5); // a stub of pencil
   return o;
 }

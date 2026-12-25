@@ -272,6 +272,8 @@ const THING = {
   suitcase(p, x, y) { p.rect(x - 6, y + 3, 13, 9, C.wood3).rect(x - 6, y + 3, 13, 1, C.wood5).rect(x - 6, y + 11, 13, 1, C.wood1).rect(x - 4, y + 3, 1, 9, C.wood1).rect(x + 4, y + 3, 1, 9, C.wood1).frame(x - 2, y + 1, 5, 3, C.wood1); },
   board(p, x, y) { p.rect(x, y - 7, 8, 10, C.wood3).rect(x + 1, y - 6, 6, 8, C.stone5).rect(x + 2, y - 4, 4, 1, C.stone2).rect(x + 2, y - 2, 3, 1, C.stone2).rect(x + 2, y, 4, 1, C.stone2).rect(x + 2, y - 8, 3, 1, C.stone3); },
   cane(p, x, y) { rod(p, x + 1, y, x + 3, G - 1, C.wood4, C.wood2); p.rect(x - 1, y - 1, 3, 1, C.wood5); },
+  pen(p, x, y) { p.line(x, y, x + 3, y - 5, C.white).px(x - 1, y + 1, C.ink); },
+  paper(p, x, y) { p.rect(x - 2, y - 6, 9, 10, C.stone3).rect(x - 2, y - 6, 8, 9, C.white); for (const j of [-4, -2, 0]) p.rect(x, y + j, 5 - (j & 1), 1, C.stone2); },
   crank(p, x, y) { p.rect(x - 1, y - 1, 3, 3, C.stone4); },
   shield(p, x, y, a, L, w = 11) { const h = Math.round(w * 1.25), q = w >> 1; for (let j = 0; j < h; j++) { const k = j < h * 0.45 ? q : Math.round(q * Math.sqrt(Math.max(0, 1 - ((j - h * 0.45) / (h * 0.56)) ** 2))); for (let i = -k; i <= k; i++) { const e = Math.abs(i) === k || !j || j === h - 1; p.px(x + i, y - (h >> 1) + j, e ? (i < 0 ? C.lamp3 : C.lamp1) : Math.abs(i) < 1 || j === Math.round(h * 0.38) ? C.lamp3 : i < 0 ? C.night4 : C.night3); } } },
 };
@@ -484,7 +486,15 @@ export const HERO = (race = "human", cls = "warrior", shirt = false) => {
   const dig = (a, x, y, m) => ({ ...guard, ...m, ...pair(a, x, y), item: hold("shovel", a) }), earth = (a, n) => (p, J, h) => { const [u, v] = dir(a), z = Math.max(0.62, Math.min(1.15, (b.leg + b.torso) / 34)) * 13, x = Math.round(h.n[0] + u * z), y = Math.round(h.n[1] + v * z); p.oval(x, y - 2, 3, 2, C.wood2).rect(x - 2, y - 4, 3, 1, C.wood3); if (n) p.rect(x + 4, y - 7, 2, 2, C.wood2).px(x + 1, y - 8, C.wood3).px(x + 7, y - 4, C.wood2).px(x + 4, y - 11, C.wood3); };
   const digs = [dig(24, 0.45, 0.62, { lean: 4 * up }), dig(58, 0.5, 0.66, { lean: 6 * up, drop: 4 * k, head: [1, 1], after: earth(58) }), dig(118, 0.7, 0.42, { lean: 0, after: earth(118, true) })];
   const hurt = side(L, { ...guard, nl: [0.35, 0], fl: [-0.5, 0], drop: 3 * k, lean: 5 * up, head: [1, 2], blink: 1, na: (J) => ({ to: [J.shX - lean0(J) + J.D * 0.35, J.shY + b.torso * 0.72], way: -1 }), fa: [30, 20] });
-  return sheet(L, { fight: fights.map((f) => side(L, f)), hurt: [hurt], dig: digs.map((f) => side(L, f)), sit: [sit(L)] }, o);
+  const all = sheet(L, { fight: fights.map((f) => side(L, f)), hurt: [hurt], dig: digs.map((f) => side(L, f)), sit: [sit(L)] }, o);
+  // working for a ticket: a fiddle under the chin, somebody else's letter, a sack of salt. Drawn when somebody first asks
+  const later = (name, make) => Object.defineProperty(all.extra, name, { configurable: true, enumerable: false, get() { const value = make(); Object.defineProperty(all.extra, name, { value }); return value; } });
+  later("fiddle", () => [0, 1, 2, 1].map((i) => side(L, { armed: 1, lean: 0.4, head: [0, 1], fa: [70, 118], na: [48 + i * 9, 96 + i * 7], after: (p, J, h) => { const x = Math.round(J.shX + J.D * 0.3), y = Math.round(J.shY + 1);
+    p.oval(x + 3, y + 1, 4, 3, C.ink).oval(x + 8, y, 4, 3, C.ink).oval(x + 3, y + 1, 3, 2, C.lamp1).oval(x + 8, y, 3, 2, C.lamp1).rect(x + 2, y, 7, 1, C.lamp2).rect(x + 11, y - 2, 8, 3, C.ink).rect(x + 11, y - 1, 8, 1, C.wood2).rect(x + 5, y, 9, 1, C.white).rect(x + 18, y - 3, 2, 3, C.wood3);
+    const bx = x + 1 + i * 3, by = y + 8 - i * 2; p.line(bx, by, bx + 8, y - 9 - i, C.wood5).line(bx + 1, by, bx + 9, y - 9 - i, C.white); } })));
+  later("write", () => [0, 1].map((i) => front(L, { turn: 1, head: [0, 1], al: (J, sx, sy) => ({ to: [J.shX - 2, sy + b.arm * 0.6], way: -1 }), ar: (J, sx, sy) => ({ to: [J.shX + 3 + i * 2, sy + b.arm * 0.5], way: 1 }), items: [null, null], after: (p, J, hs) => { T.paper(p, hs[0][0], hs[0][1] - 1); T.pen(p, hs[0][0] + 2 + i * 3, hs[0][1] - 4 + i); } })));
+  later("salt", () => [0, 1].map((i) => side(L, { armed: 1, lean: 3 * up, drop: k + i, nl: [0.5, 0], fl: [-0.5, 0], na: [150, 200], fa: [30, 40], head: [2, 2], after: (p, J) => { const x = Math.round(J.shX - J.D * 0.35), y = Math.round(J.shY - 4); p.oval(x, y, 11, 7, C.ink).oval(x, y, 10, 6, C.stone3).oval(x - 1, y - 2, 8, 3, C.stone4).rect(x - 5, y - 4, 7, 1, C.stone5).rect(x + 7, y - 2, 3, 4, C.wood3).rect(x - 4, y + 2, 5, 1, C.red1); } })));
+  return all;
 };
 const lean0 = (J) => (J.shX - J.hipX) * 0.6;
 

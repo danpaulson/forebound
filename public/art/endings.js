@@ -29,7 +29,9 @@ let ME = youOf(); // you, on the night the picture is of
 function figure(to, x, y, s, o = {}) {
   const p = new Pix(W, H);
   const { coat = ME.coat, hair = o.coat ? DARK.hair : ME.hair, skin = o.coat ? DARK.skin : ME.skin, look = 0, light = [0, -0.6, 0.5], rim, rimAt = [0, -1], arms = "down", collar = true, bun, hat, long = 112, amb = 0.1, gain = 0.7, wide = o.coat ? 1 : 1 + (ME.wide - 1) * 0.6, smile, clip = H } = o;
-  const P = (pts) => pts.map(([a, b, c]) => [x + a * s, y + b * s, c]), L = { light, amb, gain }, w = wide;
+  // how tall you are is all between the head and the elbows, so your hands still reach the rail
+  const D = o.coat ? 0 : (1 - ME.tall) * 60, up = (b) => (b <= 24 ? b + D : b < 62 ? 24 + D + (b - 24) * (38 - D) / 38 : b), ears = o.coat ? null : ME.ears;
+  const P = (pts) => pts.map(([a, b, c]) => [x + a * s, y + up(b) * s, c]), L = { light, amb, gain }, w = wide;
   const arm = (d) => {
     const q = (pts) => P(pts.map(([a, b]) => [a * d * w, b]));
     if (arms === "rail") { form(p, q([[13, 33], [21, 33], [29, 47], [30, 60], [22, 60], [15, 48]]), coat, { ...L, r: 5 * s }); form(p, q([[24, 52], [31, 55], [30, 63], [14, 65], [13, 60]]), coat, { ...L, r: 4 * s }); }
@@ -45,7 +47,7 @@ function figure(to, x, y, s, o = {}) {
     form(p, q([[7.5, 1], [2, -3.5], [-7, -2], [-11, 6], [-10, 17], [-5, 21], [-2, 17], [-1, 10], [3, 7, 1], [5, 4], [9.5, 5.5, 1]]), hair, { ...L, r: 6 * s, tex: strands(0.4, 1.5 / s, 0.08) });
     const e = (a, b, w2, c) => p.rect(f > 0 ? x + a * s : x - (a + w2) * s + 1, y + b * s, Math.max(1, Math.round(w2 * s)), 1, c); e(6.4, 11, 3, C.ink); e(7.5, 12, 1, C.ink); e(6, 8.4, 3.4, hair[1]); e(smile ? 6.6 : 8, 20, smile ? 4 : 3, C.red0); if (smile) p.px(x + 6 * s * f, y + 19 * s, C.red0);
   } else {
-    form(p, P([[-9.5, 9], [-11.6, 10], [-11, 15], [-9, 16]]), skin, { ...L, r: 2 }); form(p, P([[9.5, 9], [11.6, 10], [11, 15], [9, 16]]), skin, { ...L, r: 2 });
+    for (const d of [-1, 1]) form(p, P((ears === "elf" ? [[9, 9], [18, 2, 1], [13, 13], [9, 16]] : ears === "big" ? [[9, 7], [15, 6.5], [15.4, 12], [12, 17], [9, 17]] : [[9.5, 9], [11.6, 10], [11, 15], [9, 16]]).map(([u, v, k]) => [u * d, v, k])), skin, { ...L, r: 2, amb: amb + (ears ? 0.12 : 0) });
     form(p, P([[-6, 17], [6, 17], [7, 29], [-7, 29]]), skin, { ...L, r: 4 * s });
     form(p, P([[0, -2.5], [7, 0], [10.5, 7], [10, 15], [6, 21.5], [0, 23], [-6, 21.5], [-10, 15], [-10.5, 7], [-7, 0]]), hair, { ...L, r: 8 * s, tex: strands(0.12, 1.4 / s, 0.09) });
   }

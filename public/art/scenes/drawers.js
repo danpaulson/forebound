@@ -1,4 +1,5 @@
 // The iron box from behind: the sluice handle in the back of it, and both drawers coming out at once.
+import { youOf } from "../you.js";
 import { form, CLOTH } from "../faces.js";
 import { M, tone, warmth, noise, hash, clamp, halo, fill } from "../harbour.js";
 import { Pix, C, limb, crease, skinOf, sweep, bend } from "../hand.js";
@@ -85,7 +86,7 @@ function crank(look) { // the handle, and your hand on it
   const F = [[[250, 134, 7], [238, 124, 6.4], [222, 122, 5.8], [212, 129, 5]], [[254, 143, 7], [240, 133.5, 6.4], [223, 132, 5.8], [212, 139, 5]], [[258, 153, 7], [243, 143.5, 6.2], [226, 142, 5.6], [215, 149, 4.8]], [[262, 163, 6.6], [247, 153, 5.6], [231, 152, 5], [221, 158, 4.2]]].map((f) => q3(f.map(([a, b, r]) => [a, b + dy, r]))).reverse();
   for (const f of F) limb(p, f, S, o);
   for (const [a, b] of [[238, 123], [240, 132.5], [243, 142.5]]) { crease(p, a, b + dy, 0.4, 4, S[4]); crease(p, a + 3, b + dy + 1.5, 0.5, 4, S[5]); }
-  form(p, [[232, 200], [240, 172], [262, 150], [292, 150], [340, 170], [340, 200]], CLOTH.blue, { r: 14, ...o }); form(p, [[236, 182], [242, 164], [262, 146], [282, 142], [288, 153], [268, 162], [254, 178], [250, 192]], CLOTH.blue, { r: 6, ...o, amb: 0.26 });
+  form(p, [[232, 200], [240, 172], [262, 150], [292, 150], [340, 170], [340, 200]], youOf(look).lit, { r: 14, ...o }); form(p, [[236, 182], [242, 164], [262, 146], [282, 142], [288, 153], [268, 162], [254, 178], [250, 192]], youOf(look).lit, { r: 6, ...o, amb: 0.26 });
   return p;
 }
 // dust in the lamplight, going round

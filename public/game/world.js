@@ -46,6 +46,10 @@ float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); r
 void main(){ vec4 c = texture(uTexture, vTextureCoord); if (uFade > 0.5) { finalColor = c * (1.0 - uGone); return; }
  vec2 at = floor(vTextureCoord * uInputSize.xy / uCell); float k = b8(at) * 0.55 + n(at / 22.0) * 0.45; finalColor = c * step(uGone * 1.02, k); }`;
 
+const halves = new WeakMap(), halfOf = (s) => { // how far somebody reaches to either side, standing still
+  let n = halves.get(s); if (n === undefined) { const p = s.idle?.[0] || s.side[0], cx = p.foot?.[0] ?? s.foot[0], at = []; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.get(x, y)) at.push(Math.abs(x - cx)); at.sort((a, b) => a - b); halves.set(s, (n = Math.min(26, (at[Math.floor(at.length * 0.97)] || 8) + 1))); } return n;
+};
+const CROWD = /^(queue|bonded|clerk|barman|cat|eel|short$|tall$)/; // nobody here to step aside for
 class Actor {
   constructor(world, id, sheet, x, y, opt = {}) {
     Object.assign(this, { world, id, sheet, x, y, flip: !!opt.flip, pose: opt.pose || "idle", t: Math.random() * 3, path: null, speed: opt.speed || 104, z: opt.z, follow: opt.follow });
@@ -86,6 +90,7 @@ class Actor {
     const k = Math.min(1, sum), on = from && best > 0.12 && this.world.fx > 1; this.body.tint = mix(this.world.dusk, 0xfffaf0, Math.min(1, k * 1.5)); this.edge.visible = !!on; if (!on) return;
     const right = from.x > this.x, e = this.edge; e.texture = tex(rimOf(p, right !== this.flip ? 1 : -1)); e.anchor.copyFrom(this.body.anchor); e.scale.copyFrom(this.body.scale); e.tint = rgb(from.c); e.alpha = Math.min(0.6, best * 0.75);
   }
+  get half() { return halfOf(this.sheet); }
   gone() { this.done?.(false); this.view.destroy({ children: true }); this.world.actors.delete(this.id); }
 }
 
@@ -140,6 +145,14 @@ export class World {
     return Math.max(this.vw - w, Math.min(0, this.vw / 2 - (lo + hi) / 2));
   }
   aim(list) { this.focus = list; this.held = null; }
+  // The nearest place to x where whoever wears this sheet stands clear of everybody you can talk to.
+  free(x, y, sheet, skip = []) {
+    const r = this.room.walk || { x0: 0, x1: this.room.w }, me = halfOf(sheet), all = [...this.actors.values()].filter((a) => !skip.includes(a.id) && !CROWD.test(a.id) && !a.leaving && Math.abs((a.path?.y ?? a.y) - y) < 50).map((a) => [a.path?.x ?? a.x, a.half]);
+    const ok = (q) => q >= r.x0 && q <= r.x1 && all.every(([ax, h]) => Math.abs(ax - q) >= h + me); x = Math.max(r.x0, Math.min(r.x1, x)); if (ok(x)) return x;
+    for (let d = 2; d < 160; d += 2) for (const s of [x < all[0]?.[0] ? -1 : 1, x < all[0]?.[0] ? 1 : -1]) if (ok(x + d * s)) return x + d * s;
+    return x;
+  }
+  beside(a, h) { const gap = a.half + h.half + 1; return this.free(h.x + (a.x < h.x ? -gap : gap), h.y, a.sheet, [a.id]); } // where whoever goes along with you waits
   shake(sec = 0.3) { if (!CALM.matches) this.shakeT = sec; }
 
   // ---------- from one picture to the next ----------
@@ -177,10 +190,10 @@ export class World {
     this.shot.removeChildren().forEach((x) => x.destroy()); drop(this.shots);
   }
   drift(dt) { // the camera: on a narrow screen it finds what matters and stays near it; the layers slide by how near they are
-    const s = this.up, t = (this.upT += dt), calm = CALM.matches, snapTo = (v) => Math.round(v * this.zoom) / this.zoom;
+    const s = this.up, t = (this.upT += dt), calm = CALM.matches || s.still, snapTo = (v) => Math.round(v * this.zoom) / this.zoom;
     const side = s.focus > s.w / 2 ? -1 : 1, find = calm ? 0 : side * 20 * (1 - Math.min(1, t / 6)) ** 3 + Math.sin(t * 0.3) * 4 * Math.min(1, t / 6), pan = this.vw >= s.w ? (this.vw - s.w) / 2 : this.slid ?? Math.max(this.vw - s.w, Math.min(0, this.vw / 2 - s.focus - find));
     this.panX = pan; this.shot.x = snapTo(pan); const slide = calm ? 0 : Math.sin(t * 0.24) * 6;
-    for (const v of this.shot.children) { if (v.at !== undefined) v.x = Math.round(v.at) + snapTo(slide * v.depth); if (v.reel && !calm) v.texture = v.reel[Math.floor((t * 1000) / v.ms) % v.reel.length]; }
+    for (const v of this.shot.children) { if (v.at !== undefined) v.x = Math.round(v.at) + snapTo(slide * v.depth); if (v.reel && !CALM.matches) v.texture = v.reel[Math.floor((t * 1000) / v.ms) % v.reel.length]; }
     this.flicker(this.shot.children); if (this.shower && s.rain) this.shower.tick(dt, calm, this.fx < 1);
   }
   lamp(l) { const s = new Sprite(tex(poolOf(l.r))); s.anchor.set(0.5); s.position.set(Math.round(l.x), Math.round(l.y)); s.tint = rgb(l.c); s.blendMode = "add"; s.base = (l.a ?? 0.5) * 0.6; s.alpha = s.base; s.flick = l.flicker; s.seed = Math.random() * 9; s.lamp = l; return s; }
@@ -242,7 +255,7 @@ export class World {
   tick(dt) {
     this.time += dt; this.dt = dt; if (this.shakeT > 0) this.shakeT -= dt;
     for (const t of this.tides) t.resources.tide.uniforms.uTime = this.time; if (this.going) { const g = this.going; g.t += dt / g.sec; this.melt.resources.melt.uniforms.uGone = Math.min(1, g.t); if (g.t >= 1) this.skip(); }
-    for (const a of this.actors.values()) { if (a.follow && !a.path) { const h = this.actors.get(a.follow); if (h && Math.abs(h.x - a.x) > 34) { a.walk(h.x + (h.x > a.x ? -24 : 24), Math.max(this.room.walk?.y0 ?? 0, h.y - 2)); a.speed = h.speed * 1.1; } } a.tick(dt); }
+    for (const a of this.actors.values()) { if (a.follow && !a.path) { const h = this.actors.get(a.follow); const near = h && Math.abs(h.x - a.x), y = h && Math.max(this.room.walk?.y0 ?? 0, h.y - 2); if (h?.path) { if (near > 44) { a.walk(h.x + (h.x > a.x ? -30 : 30), y); a.speed = h.speed * 1.1; } } else if (h && (a.stood !== h.x || this.crowd !== this.actors.size)) { a.stood = h.x; this.crowd = this.actors.size; a.walk(this.beside(a, h), y); a.speed = h.speed; } } a.tick(dt); }
     if (this.up) return this.drift(dt); // the room is out of sight
     this.flicker(this.lights.children);
     if (this.boat && !this.sail) this.boat.y = this.boat.home.y + (CALM.matches ? 0 : Math.round(Math.sin(this.time * 0.9)));

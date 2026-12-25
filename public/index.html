@@ -13,10 +13,11 @@
 <body>
 <div id="stage" aria-hidden="true"></div>
 <div id="hud" hidden><span id="clock"></span><span id="where"></span>
-  <span id="tools"><button id="list" type="button" aria-label="Everything you can do">Do</button><button id="mute" type="button" aria-pressed="false">Sound</button></span></div>
+  <span id="tools"><button id="mute" type="button" aria-pressed="false">Sound</button></span></div>
 <div id="tip" aria-hidden="true"></div>
 <main id="panel" aria-live="polite"></main>
-<form id="bar"><span aria-hidden="true">&gt;</span><input id="said" maxlength="120" autocomplete="off" enterkeyhint="go" aria-label="Say what you do"><span id="bag"></span></form>
+<div id="more" aria-hidden="true">▼</div>
+<form id="bar"><span aria-hidden="true">&gt;</span><input id="said" maxlength="120" autocomplete="off" enterkeyhint="go" aria-label="Say what you do"><button id="list" type="button">What can I do?</button><span id="bag"></span></form>
 <div id="map" hidden role="dialog" aria-label="Where to"></div>
 <noscript><p>The pictures need JavaScript. The game itself doesn't: <a href="/help">play it as plain text</a>.</p></noscript>
 <script type="module" src="/game/main.js"></script>

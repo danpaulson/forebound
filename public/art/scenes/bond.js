@@ -1,4 +1,5 @@
 // The bond held up to a candle. The light comes through it, and there are two names on it in one hand.
+import { youOf } from "../you.js";
 import { form, CLOTH } from "../faces.js";
 import { M, tone, warmth, noise, hash, clamp, halo, fill, planksV, planksH } from "../harbour.js";
 import { Pix, C, write, limb, nail, crease, skinOf, PAPER, shade, sweep, bend, smoke, flame, measure } from "../hand.js";
@@ -72,8 +73,8 @@ function bond(look) {
   // thumb and sleeve
   const thumb = q3([[56, 140, 17], [72, 122, 12], [87, 109, 8.4], [100, 101, 8], [111, 95, 6]]); shade(p, sweep(new Pix(336, 180), bend(thumb)), R, -3, 3, 2);
   limb(p, thumb, S, near); nail(p, 107.5, 96, -0.5, 5.8 * k, 4 * k, S); for (const [a, b, l] of [[88, 109, 4], [91, 107, 5], [94, 105.5, 3]]) crease(p, a, b, -0.6, l, S[4]);
-  form(p, [[-10, 200], [10, 158], [34, 128], [58, 122], [78, 138], [80, 158], [62, 200]], CLOTH.blue, { r: 16, ...near });
-  form(p, [[34, 124], [50, 108], [66, 116], [84, 134], [86, 150], [78, 158], [66, 142], [50, 130]], CLOTH.blue, { r: 6, ...near, amb: 0.2 });
+  form(p, [[-10, 200], [10, 158], [34, 128], [58, 122], [78, 138], [80, 158], [62, 200]], youOf(look).lit, { r: 16, ...near });
+  form(p, [[34, 124], [50, 108], [66, 116], [84, 134], [86, 150], [78, 158], [66, 142], [50, 130]], youOf(look).lit, { r: 6, ...near, amb: 0.2 });
   for (const [x, y] of [[55, 148], [47, 160]]) { p.oval(x, y, 3, 3, C.ink).oval(x, y, 2, 2, C.lamp1).rect(x, y - 1, 2, 1, C.lamp3); }
   return p;
 }

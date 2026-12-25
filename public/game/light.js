@@ -66,14 +66,14 @@ export function paintScene(s, look) {
   const W = 320, H = 180, at = layers.map((l) => l.x ?? -Math.round((l.pix.w - W) / 2)), top = (x, y) => { for (let i = layers.length - 1; i >= 0; i--) if (layers[i].pix.get(x - at[i], y)) return i; return 0; };
   const all = new Pix(W, H); layers.forEach((l, i) => all.put(l.pix, at[i], 0));
   const cover = layers.map((l, i) => { const above = layers.slice(i + 1).map((m, k) => [m.pix, at[i] - at[i + 1 + k]]); return above.length ? (n) => { const x = n % l.pix.w, y = (n / l.pix.w) | 0; return !above.some(([m, dx]) => m.get(x + dx, y)); } : null; });
-  const out = { w: W, focus: Number.isFinite(call(s.focus, look)) ? call(s.focus, look) : 160, rain: !!call(s.rain, look), wings: wings(all), water: null,
+  const out = { w: W, focus: Number.isFinite(call(s.focus, look)) ? call(s.focus, look) : 160, still: !!s.still, rain: !!call(s.rain, look), wings: wings(all), water: null,
     layers: layers.map((l, i) => ({ pic: plain(l.pix), x: at[i], depth: l.depth || 0, bloom: bloom(l.pix, cover[i]) })) };
   try { out.lights = (call(s.lights, look) || []).map((l) => ({ x: l.x, y: l.y, r: l.r, c: l.c, a: l.a, flicker: !!l.flicker, depth: layers[top(l.x, l.y)].depth || 0 })); } catch { out.lights = []; }
   try { out.moves = (call(s.moves, look) || []).map((m) => ({ x: m.x, y: m.y, ms: m.ms || 300, depth: m.depth || 0, frames: m.frames.filter(Boolean).map(plain) })).filter((m) => m.frames.length); } catch { out.moves = []; }
   const wb = call(s.water, look);
   if (wb) { // cut from whichever layer the water is painted on
     const x0 = Math.round(call(wb.x0, look) ?? 0), x1 = Math.round(call(wb.x1, look) ?? W), y0 = Math.round(call(wb.y0, look)), y1 = Math.min(H, Math.round(call(wb.y1, look))), n = new Array(layers.length).fill(0);
-    if (x1 > x0 && y1 > y0) { for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 3) n[top(x, y)]++; const i = n.indexOf(Math.max(...n)), q = new Pix(x1 - x0, y1 - y0).put(layers[i].pix, at[i] - x0, -y0); out.water = { layer: i, x: x0, y: y0, pic: plain(q) }; }
+    if (x1 > x0 && y1 > y0) { for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 3) n[top(x, y)]++; const i = wb.layer ?? n.indexOf(Math.max(...n)), q = new Pix(x1 - x0, y1 - y0).put(layers[i].pix, at[i] - x0, -y0); out.water = { layer: i, x: x0, y: y0, pic: plain(q) }; }
   }
   return out;
 }
