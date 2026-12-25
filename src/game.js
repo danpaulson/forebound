@@ -1098,7 +1098,7 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
-  const boarding = /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat)\b|\b(until|till|til) (it|they) (loads?|boards?|comes?)\b/.test(low), timed = !boarding && /\d|\b(until|till|til|minutes?|mins?|hours?|hrs?)\b/.test(low);
+  const boarding = /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat)\b|\b(until|till|til) (it|they) (loads?|boards?|comes?)\b/.test(low), timed = !boarding && (/\b(until|till|til)\b/.test(low) || TIMEY.test(low));
   if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
   if (!s.scene && !asking && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low)) return list.find((ch) => /^Wait here/.test(ch.label));
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
@@ -1230,11 +1230,12 @@ function attempt(s, t, raw, low, to) {
 const LEFT = `"Leave mine," says Wren, from the door. "They've lost me already. They won't lose me any harder for want of a bit of paper."`;
 const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+const TIMEY = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|ninety|hundred|half|quarter|past|before|after|hours?|hrs?|h|minutes?|mins?|m|seconds?)\b/;
 function pause(s, raw, low) {
   low = low.replace(/\b(hrs?|h)\b|(?<=\d)(hours?|hrs?|h)\b/g, " hour").replace(/\b(mins?|m)\b|(?<=\d)(minutes?|mins?|m)\b/g, " minute").replace(/-/g, " ").replace(/ +/g, " ");
   const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
   // Half understood is not understood: anything about time left over, and it asks, sooner than take the wrong amount of somebody's night.
-  const over = (x) => new RegExp(`\\d|\\b(${Object.keys(NUMBERS).filter((w) => !/^(an?|one)$/.test(w)).join("|")}|thirty|forty|fifty|half|quarter|past|before|after|hours?|minutes?)\\b`).test(x);
+  const over = (x) => TIMEY.test(x);
   const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d)| (thirty|fifteen|forty five)\\b)?(?: ?pm\\b| o'clock\\b)?`));
   let min = 15;
   if (until) {
@@ -1245,8 +1246,9 @@ function pause(s, raw, low) {
   } else if (/\b(until|till|til)\b/.test(low)) return "Until when? Say a time, or how long.";
   else {
     let rest = low, sum = 0; const eat = (re, f) => { rest = rest.replace(re, (...m) => { sum += f(m); return " "; }); };
-    eat(/\b(a )?half (an? |of an )?hour\b/, () => 30); eat(/\b((a )?quarter of an|a quarter) hour\b/, () => 15);
-    eat(new RegExp(`\\b${n} and a half hours?\\b`), (m) => num(m[1]) * 60 + 30); eat(/\b(an?|one) hour and a half\b/, () => 90);
+ eat(/\b((a )?quarter of an|a quarter) hour\b/, () => 15);
+    eat(new RegExp(`\\b${n} and a half hours?\\b`), (m) => num(m[1]) * 60 + 30); eat(new RegExp(`\\b${n} hours? and a half\\b`), (m) => num(m[1]) * 60 + 30);
+    eat(/\b(a )?half (an? |of an )?hour\b/, () => 30);
     eat(new RegExp(`\\b${n} (?:of )?hours?\\b`), (m) => num(m[1]) * 60); eat(new RegExp(`\\b${n} minutes?\\b`), (m) => num(m[1]));
     rest = rest.replace(/\b(a )?(few|couple of|couple) minutes?\b/, " ");
     if (over(rest)) return "How long? Say it in minutes, or say a time.";
