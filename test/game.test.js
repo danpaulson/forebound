@@ -160,6 +160,13 @@ test("the person in front of you knows you mean them", () => {
   for (const x of ["ask him why", "go back", "man", "why won't he stay?"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);
   for (const x of ["ask him to stay", "stay", "tell him to stay"]) assert.match(did(man, x), /it's just the words/, x);
   for (const x of ["get on the ferry", "I'll get on", "board", "go aboard"]) assert.match(did(chained, x), /^Get on/, x);
+  const boxed = { at: "ropewalk", t: 200, scene: "box", f: { wren: true, nell: 2 } }, purse = { t: 100, f: { nell: 2, purse: true } }, bond = { at: "customs", t: 200, f: { wren: true, bond: "have" } }, onlywren = { ...gang, f: { free: "drain", wren: true, nell: 2 } };
+  for (const x of ["Get on the ferry only after Wren boards", "Get on the ferry? No.", "Take my place in the queue", "the ferry goes on without me", "sign language", "let me think", "I might stay"]) assert.match(did(chained, x), /^! /, x);
+  for (const x of ["Take a look at the right drawer", "should I pull the left one?", "pull my hair", "the right one is Nell's"]) assert.match(did(boxed, x), /^! /, x);
+  for (const x of ["Should I give Nell her purse back?", "Tell Nell not to hand over her purse", "Give Nell her purse if she asks"]) assert.doesNotMatch(did(purse, x), /that's the fare/, x);
+  for (const x of ["Light a candle", "burn the place down", "would the bond burn?"]) assert.doesNotMatch(did(bond, x), /That was the paper/, x);
+  assert.match(did(onlywren, "Give my ticket to Nell"), /^! /); assert.doesNotMatch(did(man, "Stay on the dock"), /it's just the words/); assert.match(did({ t: 0 }, "Should I wait until midnight?"), /^! /);
+  assert.match(did(boxed, "pull the left drawer"), /^Pull the left/); assert.match(did(boxed, "open the right one"), /^Pull the right/); assert.match(did(bond, "burn it"), /^Burn/); assert.match(did(gang, "I'll give it to Nell"), /^Give Nell/); assert.match(did(gang, "ok, give wren the ticket"), /^Give Wren/);
   assert.match(did(chained, "take wren's place"), /^Take Wren's place/); assert.match(did(chained, "I'll stay"), /^Stay/);
   const rope = { at: "ropewalk", t: 60, f: { free: "drain", wren: true, handle: "have", lent: true, marrow: true, pen: true, odd: true, trick: true } };
   for (const x of ["show my friend the handle", "show wren the handle", "handle"]) assert.doesNotMatch(did(rope, x), /^Give Marrow/, x);

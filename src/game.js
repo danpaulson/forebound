@@ -1044,6 +1044,12 @@ const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s
 
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
+  const got = understand(s, input), low = String(input).trim().toLowerCase().replace(/[’`]/g, "'"); if (typeof got === "string" || !got.label) return got;
+  const list = choices(s), last = FINAL.find(([label]) => label.test(got.label)), at = list.findIndex((ch) => ch.label === got.label);
+  if (!last || at < 0 || s.scene === "words" || /^#?\d{1,2}[.)]?$/.test(low) || low === got.label.toLowerCase() || plainly(last, low)) return got;
+  return /\b(hug|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) && s.scene === "gang" ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${got.label}", say it like that, or say ${at + 1}.`;
+}
+function understand(s, input) {
   const list = choices(s), raw = String(input).trim();
   if (s.scene === "words" && !/^([12]|leave it blank|blank)$/i.test(raw)) {
     const w = raw.replace(/^write:\s*/i, "").replace(/[^\p{L}\p{N}' .,!?-]/gu, "").split(/\s+/).filter(Boolean);
@@ -1079,9 +1085,12 @@ It's a while before either of you says anything else.
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
   const low = raw.toLowerCase().replace(/[’`]/g, "'"), exact = list.find((ch) => ch.label.toLowerCase() === low);
   if (exact) return exact;
+  const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
+  const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
   if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
   // Looking is free, and who you're talking to matters more than what the list was about to say.
@@ -1101,8 +1110,6 @@ It's a while before either of you says anything else.
   }
   if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : `Say a number from 1 to ${list.length}, or say what you'd like to do. Trying things is allowed.`;
   if (s.scene === "gang" && low === "leave") return "Leave how? On it, or not on it?";
-  const asking = /\?$|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should)\b/.test(low), hedged = /\b(hug|kiss|without|unless|if)\b(?! (he'll|to) stay)/.test(low);
-  if (!asking && !hedged) { const plain = list.filter((ch) => FINAL.some(([label, said]) => label.test(ch.label) && said.test(low))); if (plain.length === 1 && !/^Give|^Pull/.test(plain[0].label)) return plain[0]; }
   let want = tokens(raw); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
   if (!want.length) return `Say a number from 1 to ${list.length}, or what you'd like to do.`;
   // You only go somewhere if you say you're going, or say nothing but where.
@@ -1123,18 +1130,21 @@ It's a while before either of you says anything else.
   }
   // A question is never an action, unless asking is the action.
   if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
-  // Anything that can't be taken back has to be said plainly.
-  const plainly = FINAL.find(([label]) => label.test(top[1].label));
-  if (plainly && (!plainly[1].test(low) || hedged)) return /\b(hug|hold|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${top[1].label}", say it like that, or say ${list.indexOf(top[1]) + 1}.`;
   return top[1];
 }
 const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);
-const I = "^(?:ok(?:ay)?,? |right,? |then |so |please |i(?:'ll| will|'m going to| want to|'d like to)? |let me |let's |we )*(?:just )?";
+// What can't be taken back: its label, the verb it needs, and every word you may say it with. One word from anywhere else, and it asks.
+const FILL = "ok okay right then so please i ll will m going to want d like let me s just now my the a an it that this yes well and";
 const FINAL = [
-  [/^Give (Wren|Nell) (your|a) ticket/, /(give|hand|offer|pass)\b.*\b(ticket|it)\b/], [/^Get on the ferry/, /((get|go|climb|step|walk|hop|jump)\b.*\b(on|onto|aboard)\b|board\b)/], [/^Stay on the dock/, /(stay|remain|stop here|let (it|the ferry) go|wait for the next)\b/],
-  [/^Take Marrow's pen/, /(sign\b|(take|use|grab)\b.*\bpen\b)/], [/^Take Wren's place/, /((take|swap)\b.*\b(places?|chain)\b|go (on the chain|instead)|swap\b)/], [/^Pull the/, /(pull|open|take|try)\b/], [/^Burn the bond/, /(burn|set fire|light)\b/],
-  [/^Ask him to stay/, /((ask|tell|beg) (him|the man)( if he'll| to)? stay|(say |tell him |ask him )?["']?(please )?stay\b)/], [/^Give Nell (her purse|the deed)/, /(give|hand|return|pass|offer)\b/], [/^Give Marrow the handle/, /(give|hand|sell|swap|trade)\b.*\b(marrow|him)\b/],
-].map(([label, said]) => [label, new RegExp(I + said.source)]);
+  [/^Give Wren (your|a) ticket/, /\b(give|hand|offer|pass)\b/, "give hand offer pass wren them ticket tickets spare other last your"], [/^Give Nell (your|a) ticket/, /\b(give|hand|offer|pass)\b/, "give hand offer pass nell her ticket tickets spare other last your"],
+  [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
+  [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
+  [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
+  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /\bstay\b/, "ask tell beg say him man stay he should you here"],
+  [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],
+  [/^Give Marrow the handle/, /\b(give|hand|sell|swap|trade)\b.*\bhandle\b/, "give hand sell swap trade marrow him odd crank handle for of wren bond nell deed house take"],
+].map(([label, verb, words]) => [label, verb, new Set(`${FILL} ${words}`.split(" "))]);
+const plainly = ([, verb, words], low) => !/\?/.test(low) && verb.test(low) && low.split(/[^\p{L}\p{N}]+/u).filter(Boolean).every((w) => words.has(w));
 // Who is here, and which of them you mean.
 const near = {
   nell: (s) => (s.at === "bar" && !s.f.walked && !s.f.sent) || (s.at === "dock" && s.f.walked && !s.f.nellAboard && !s.f.nellAway),
