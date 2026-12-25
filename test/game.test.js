@@ -22,7 +22,7 @@ test("every character, random play: costs stay in range and the night always end
     seen[s.over] = (seen[s.over] || 0) + 1;
   }
   // The best one can't be stumbled into. The rest turn up by chance.
-  assert.deepEqual(Object.keys(ENDINGS).filter((k) => !seen[k] && !["low", "four", "far"].includes(k)), []);
+  assert.deepEqual(Object.keys(ENDINGS).filter((k) => !seen[k] && !["low", "four", "far", "all"].includes(k)), []);
 });
 
 test("words work like numbers, and a tie asks", () => {
@@ -57,7 +57,7 @@ const KNOWING = [/Sit down next/, /really wrong/, /customs house$/, /say Wren's/
 
 test("anybody who has learned what people can do can save everyone, and still has to say it", () => {
   for (const r of RACES) for (const c of CLASSES) for (const p of PASTS) assert.equal(plan(who(r, c, p), ...KNOWING).over, "low");
-  const s = plan(H, ...KNOWING.slice(0, -2), /blank/); assert.equal(s.over, "half"); assert.match(s.text, /leaving gaps/);
+  const s = plan(H, ...KNOWING.slice(0, -2), /blank/); assert.equal(s.over, "all"); assert.match(s.text, /leaving gaps/);
   assert.notEqual(plan(H, ...KNOWING.slice(0, -1), /never had it/).over, "low");
 });
 
@@ -100,7 +100,7 @@ test("every picture a text asks for is one that was drawn or an ending", async (
 test("what Codex found", () => {
   const at = (o) => ({ ...start(H), ...o });
   const together = [/Wait here/, /Give Wren/, /signed your name/, /bought a coat/, /^Stay/];
-  assert.equal(plan(at({ t: 290, at: "dock", f: { nell: 2, deed: "given", lane: "dry", free: "bond", know: true } }), ...together).over, "ticket");
+  assert.equal(plan(at({ t: 290, at: "dock", f: { nell: 2, deed: "given", lane: "dry", free: "bond", know: true } }), ...together).over, "all");
   assert.equal(plan(at({ t: 100, at: "lane", f: { odd: true, song: true, eel: "gone", dug: true } }), /^Whistle/, /Help them crank/).f.lane, "dry");
   let s = plan(at({ t: 285, at: "lane", f: { nell: 2, wren: true, sent: 80, purse: true } }), /ferry dock$/); assert.ok(!s.f.nellAboard); assert.match(s.text, /They were on the dock/);
   s = plan(at({ t: 215, at: "dock", f: { nell: 2, wren: true, sent: 80 } }), /made a fare/); if (s.t >= 270) assert.equal(s.f.free, "nell");
@@ -183,7 +183,7 @@ test("the man looking the wrong way", () => {
 });
 
 test("the last screen says how everybody got on", () => {
-  let s = plan(H, ...KNOWING), f = stage(s).fates.map((x) => x.text).join(" "); assert.match(f, /walking home.*Dry\. You said it, and the coat/);
+  let s = plan(H, ...KNOWING), f = stage(s).fates.map((x) => x.text).join(" "); assert.match(f, /walking home.*Dry\. Two empty.*You said it, and the coat/);
   s = step({ ...start(H), at: "dock", t: 300, scene: "gang" }, "stay").state; assert.match(stage(s).fates.map((x) => x.text).join(" "), /At the salt works/);
   s = step({ ...start(H), at: "customs", f: { wren: true, bond: "have", know: true } }, "burn the bond").state; assert.match(s.text, /\[\[out\]\]/);
 });
@@ -203,4 +203,14 @@ test("you can own up to whoever is there (Larry, 8:30)", () => {
   assert.match(did({ at: "lane", t: 120, f: { odd: true, stole: true, handle: "sold" } }, "ask Odd what he did before he took this job").did, /^Ask Odd what he did/);
   assert.ok(!did({ at: "lane", t: 100, f: { odd: true, stole: true, handle: "have" } }, "I took the handle").state.f.owned);
   assert.match(did(up, "Threaten Marrow with my knife and take the bond").state.text, /notary/);
+});
+
+test("the ending sees what you did", () => {
+  const at = (o) => ({ ...start(H), at: "dock", t: 300, scene: "gang", ...o }), did = { free: "drain", wren: true, know: true, nell: 2, walked: true, lane: "dry", up: true, dug: true, bond: "have", deed: "given" };
+  let s = plan(at({ f: { ...did } }), /Give Wren/, /blank/, /^Stay/); assert.equal(s.over, "all"); assert.match(s.text, /\[\[empty\]\]/); assert.match(stage(s).fates.map((x) => x.who).join(), /^You,Wren,Nell,Low Lane,Marrow,The name/);
+  s = plan(at({ f: { ...did, lane: null } }), /Give Wren/, /blank/, /^Stay/); assert.equal(s.over, "ticket");
+  s = plan({ ...start(H), at: "dock", t: 290 }, /wrong way/, /him to stay/); assert.equal(s.tickets, 2);
+  assert.match(step({ ...start(H), f: { bond: "have" } }, "throw the bond on the fire").state.text, /Corry/);
+  assert.match(step({ ...start(H), at: "dock", t: 145 }, "wait for the ferry").error, /five to midnight/);
+  assert.match(step(start(H), "steal the old woman's drink").state.text, /using that/);
 });

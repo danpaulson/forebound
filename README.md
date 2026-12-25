@@ -8,7 +8,7 @@ A text game for people and bots, set in the world of Forebound. You have one nig
 - **Prices up front.** Every choice shows its cost in minutes before you make it. It doesn't show what else that time was for.
 - **Who you were matters.** Six races, six classes and six pasts change what you can do and how fast.
 - **Say what you like.** Pick from the list, or type something nobody offered you. Looking at things is free. "Don't" means don't.
-- **Fourteen endings.**
+- **Fifteen endings.**
 
 ## Playing from a bot or a terminal
 

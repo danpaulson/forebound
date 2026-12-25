@@ -25,6 +25,8 @@ const OWN = /\b(sign(ed)?|forged?|confess\w*|guilty|my fault|i did (it|that|sign
 const marrowNear = (s) => s.f.marrow && ((rope(s) && s.t < 150) || has.marrow(s)) && (!s.to || s.to === "marrow");
 
 export const TRY = [
+  { first: true, when: (s) => s.f.bond === "have" && !(s.at === "customs"), re: /\b(burn|fire|flame|candle)\b/, say: (s) => (bar(s) ? [`You hold it out towards the fire. "I wouldn't," says the barman. "Not here. Corry's got to see it go, or it's only a fire."`, `"In front of Corry," says the barman.`] : "You could, but nobody would see. It has to go in front of the warder, or it's only a bit of smoke.") },
+  { first: true, when: has.nell, re: /\b(steal|take|drink|pinch|nick)\b.*\b(her|nell'?s?|woman'?s|lady'?s) (drink|half|glass|beer)\b/, say: () => [`You reach for it. She moves it two inches, without looking away from the clock. "I'm using that," she says.`, `"I'm still using it," she says.`] },
   { first: true, costs: 5, set: "owned", when: (s) => lane(s) && s.f.odd && s.f.handle === "sold" && (!s.to || s.to === "odd"), re: TOOK, say: () => [`"I sold your handle," you say. "To Marrow."
 
 Odd stops blowing. He wipes his mouth.
