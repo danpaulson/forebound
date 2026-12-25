@@ -1,0 +1,11 @@
+{
+  "name": "forebound",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx -y wrangler@4 dev --port 3044",
+    "test": "node --test test/",
+    "cf": "sh -c 'set -a && . ./.env.cf && set +a && exec npx -y wrangler@4 \"$@\"' --",
+    "deploy": "npm test && npm run cf -- deploy"
+  }
+}
