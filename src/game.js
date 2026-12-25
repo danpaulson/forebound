@@ -1114,11 +1114,13 @@ It's a while before either of you says anything else.
   if (!want.length) return `Say a number from 1 to ${list.length}, or what you'd like to do.`;
   // You only go somewhere if you say you're going, or say nothing but where.
   const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
-  const scored = list.filter((ch) => going || !TRAVEL.test(ch.label)).map((ch) => {
+  // Talking to somebody never breaks a door down.
+  const talk = /^(i |i'll |let me )?(ask|tell|talk|speak|say|chat|greet)\b/.test(low), deed = /^(Break|Let yourself|Go in at|Have it out|Get Wren|Write out|Go door|Point|Climb|Lift|Pass|Unload|Play|Dig|Coax|Burn|Turn|Whistle|Take)/;
+  const scored = list.filter((ch) => (going || !TRAVEL.test(ch.label)) && !(talk && deed.test(ch.label))).map((ch) => {
     const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]), hits = want.filter((w) => all.has(w)).length;
     return [hits + (going && TRAVEL.test(ch.label) ? 0.5 : 0), ch, hits / want.length];
   }).sort((a, b) => b[0] - a[0]);
-  const top = scored[0], sure = top && (top[2] >= 0.6 || (top[0] >= 2 && top[2] >= 0.4));
+  const top = scored[0], sure = !!top && (top[2] >= 0.6 || (top[0] >= 2 && top[2] >= 0.4));
   if (!sure && !s.scene) {
     const t = tries(s, low, to); if (t) return attempt(s, t, raw, low, to);
   }
@@ -1134,11 +1136,11 @@ It's a while before either of you says anything else.
 }
 const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);
 // What can't be taken back: its label, the verb it needs, and every word you may say it with. One word from anywhere else, and it asks.
-const FILL = "ok okay right then so please i ll will m going to want d like let me s just now my the a an it that this yes well and";
+const FILL = "ok okay then so please i ll will m going to want d like let me s just now my the a an it that this yes well and";
 const FINAL = [
-  [/^Give Wren (your|a) ticket/, /\b(give|hand|offer|pass)\b/, "give hand offer pass wren them ticket tickets spare other last your"], [/^Give Nell (your|a) ticket/, /\b(give|hand|offer|pass)\b/, "give hand offer pass nell her ticket tickets spare other last your"],
+  [/^Give Wren (your|a) ticket/, /\b(give|hand|offer|pass)\b.*\b(tickets?|it)\b/, "give hand offer pass wren them ticket tickets spare other last your"], [/^Give Nell (your|a) ticket/, /\b(give|hand|offer|pass)\b.*\b(tickets?|it)\b/, "give hand offer pass nell her ticket tickets spare other last your"],
   [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
-  [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
+  [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /^(?!.*\bmy\b).*\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
   [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
   [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /\bstay\b/, "ask tell beg say him man stay he should you here"],
   [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],

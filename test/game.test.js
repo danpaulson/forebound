@@ -165,6 +165,8 @@ test("the person in front of you knows you mean them", () => {
   for (const x of ["Take a look at the right drawer", "should I pull the left one?", "pull my hair", "the right one is Nell's"]) assert.match(did(boxed, x), /^! /, x);
   for (const x of ["Should I give Nell her purse back?", "Tell Nell not to hand over her purse", "Give Nell her purse if she asks"]) assert.doesNotMatch(did(purse, x), /that's the fare/, x);
   for (const x of ["Light a candle", "burn the place down", "would the bond burn?"]) assert.doesNotMatch(did(bond, x), /That was the paper/, x);
+  for (const x of ["Wren, take my place", "I'll pass", "I'll give Wren a hand"]) { assert.match(did(chained, x), /^! /, x); assert.match(did(gang, x), /^! /, x); }
+  assert.match(did(boxed, "Pull the right drawer then the left"), /^! /); assert.doesNotMatch(did({ at: "ropewalk", t: 270 }, "Talk to Marrow"), /^Break/);
   assert.match(did(onlywren, "Give my ticket to Nell"), /^! /); assert.doesNotMatch(did(man, "Stay on the dock"), /it's just the words/); assert.match(did({ t: 0 }, "Should I wait until midnight?"), /^! /);
   assert.match(did(boxed, "pull the left drawer"), /^Pull the left/); assert.match(did(boxed, "open the right one"), /^Pull the right/); assert.match(did(bond, "burn it"), /^Burn/); assert.match(did(gang, "I'll give it to Nell"), /^Give Nell/); assert.match(did(gang, "ok, give wren the ticket"), /^Give Wren/);
   assert.match(did(chained, "take wren's place"), /^Take Wren's place/); assert.match(did(chained, "I'll stay"), /^Stay/);
