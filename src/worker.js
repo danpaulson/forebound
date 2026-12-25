@@ -5,7 +5,7 @@ import * as first from "./first.js";
 const { RACES, CLASSES, PASTS, parseWho, start } = now;
 // A night is played to its end by the rules it was begun under.
 const rules = (state) => (state.v === 1 ? first : now);
-const seen = (state) => ({ ...rules(state).view(state), stage: rules(state).stage(state) });
+const seen = (state) => ({ ...rules(state).view(state), stage: rules(state).stage(state), of: Object.keys(rules(state).ENDINGS).length });
 
 // A game nobody touches is deleted after 30 days, or after one if it was hardly begun.
 const keep = (turn) => Date.now() + (turn < 3 ? 1 : 30) * 86400e3;
@@ -52,7 +52,7 @@ function asText(d, origin) {
   if (d.error) out.push(`! ${d.error}`);
   if (d.clock) out.push(`[ ${d.clock} | ${d.place} | turn ${d.turn} ]`);
   out.push(d.text);
-  if (d.ending) out.push(`*** ${d.ending} ***\nOne of ${Object.keys(now.ENDINGS).length} endings.\nThe whole night: ${origin}/w/${d.id}\nAgain: ${origin}/new`);
+  if (d.ending) out.push(`*** ${d.ending} ***\nOne of ${d.of} endings.\nThe whole night: ${origin}/w/${d.id}\nAgain: ${origin}/new`);
   else out.push(`Carrying: ${d.carrying.join(", ")}`, d.choices.join("\n"));
   if (d.play) out.push(`Your address, keep it to yourself: ${origin}${d.play}\nFor anyone watching:               ${origin}/w/${d.id}`);
   return out.join("\n\n");

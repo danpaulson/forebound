@@ -96,3 +96,15 @@ test("every picture a text asks for is one that was drawn or an ending", async (
   for (const [, id] of src.matchAll(/\[\[([a-z]+)\]\]/g)) if (id !== "name") assert.ok(existsSync(new URL(`../public/art/scenes/${id}.js`, import.meta.url)), id);
   assert.deepEqual(beats("a\n\n[[x]]\n\nb\n\nc\n\n[[]]\n\nd"), [{ shot: null, text: "a" }, { shot: "x", text: "b\n\nc" }, { shot: null, text: "d" }]);
 });
+
+test("what Codex found", () => {
+  const at = (o) => ({ ...start(H), ...o });
+  const together = [/Wait here/, /Give Wren/, /signed your name/, /bought a coat/, /^Stay/];
+  assert.equal(plan(at({ t: 290, at: "dock", f: { nell: 2, deed: "given", lane: "dry", free: "bond", know: true } }), ...together).over, "ticket");
+  assert.equal(plan(at({ t: 100, at: "lane", f: { odd: true, song: true, eel: "gone", dug: true } }), /^Whistle/, /Help them crank/).f.lane, "dry");
+  let s = plan(at({ t: 285, at: "lane", f: { nell: 2, wren: true, sent: 80, purse: true } }), /ferry dock$/); assert.ok(!s.f.nellAboard); assert.match(s.text, /They were on the dock/);
+  s = plan(at({ t: 215, at: "dock", f: { nell: 2, wren: true, sent: 80 } }), /made a fare/); if (s.t >= 270) assert.equal(s.f.free, "nell");
+  s = plan(at({ t: 200, at: "ropewalk", f: { trick: true, handle: "sold", bond: "have" } }), /Break into/, /off Marrow's hook/); assert.deepEqual([s.f.deed, s.f.handle], ["have", "have"]);
+  s = plan(at({ t: 290, at: "dock", tickets: 2, f: { free: "drain", walked: true, nell: 2, know: true } }), /Wait here/, /Give Wren/, /Give Nell/); assert.equal(s.scene, "words");
+  s = plan(at({ t: 290, at: "dock", f: { free: "nell", walked: true, nell: 2 } }), /Wait here/, /Give Wren/); assert.ok(step(s, "I signed your name").state.f.truth); assert.ok(!step(s, "Write me back soon").error);
+});
