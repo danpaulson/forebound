@@ -1251,7 +1251,8 @@ function pause(s, raw, low) {
   if (/\d*[.,/]\d+ ?(hour|minute)|[½¼¾]/.test(low)) return "How long? Say it in whole minutes.";
   const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
   // Half understood is not understood: anything about time left over, and it asks, sooner than take the wrong amount of somebody's night.
-  const over = (x) => TIMEY.test(x);
+  // Once the time is taken out, what's left has to be about waiting and nothing else.
+  const over = (x) => TIMEY.test(x) || /[^\x00-\x7f]/.test(x) || x.replace(/[^a-z' ]/g, " ").split(" ").some((w) => w && !/^(please|just|then|ok|okay|so|and|now|i|i'll|i'd|will|would|like|want|to|let's|let|me|we|we'll|you|wait|waiting|sit|stay|stand|rest|linger|hang|stop|go|on|try|here|there|around|about|down|for|at|by|in|the|a|an|another|more|only|maybe|dock|bar|lane|street|fire|with|wren|nell|them|her|him|ferry|boat|it|loads?|comes?|clock|tide|quietly|bit|longer|roughly|almost|nearly|exactly)$/.test(w));
   const until = low.match(new RegExp(`\\b(?:until|till|til) (?:about )?(?:(half past|quarter past|quarter to) )?(midnight|${n})(?:[:.](\\d\\d)| (thirty|fifteen|forty five)\\b)?(?: ?pm\\b| o'clock\\b)?`));
   let min = 15;
   if (until) {
@@ -1267,7 +1268,7 @@ function pause(s, raw, low) {
     eat(/\b(a )?half (an? |of an )?hour\b/, () => 30);
     eat(new RegExp(`\\b${n} (?:of )?hours?\\b`), (m) => num(m[1]) * 60); eat(new RegExp(`\\b${n} minutes?\\b`), (m) => num(m[1]));
     rest = rest.replace(/\b(a )?(few|couple of|couple) minutes?\b/, " ");
-    if (over(rest)) return "How long? Say it in minutes, or say a time.";
+    if ((sum || TIMEY.test(rest)) && over(rest)) return "How long? Say it in minutes, or say a time.";
     if (sum) min = sum;
   }
   if (!(min > 0)) return "That's been and gone.";
