@@ -67,3 +67,11 @@ test("what Codex found in things, again", () => {
   for (const x of ["knock on doors and wake everyone", "go door to door and wake everyone"]) assert.match(step(at({ at: "lane", f: { odd: true } }), x).did || "", /^Go door to door/, x);
   const sixty = at({ at: "dock", t: 300, scene: "sixty", f: { free: "drain", know: true } }); assert.ok(!step(sixty, "keep my caot").state?.over);
 });
+
+test("what Codex found in things, a third time", () => {
+  assert.equal(step(at({ t: 290 }), "clok?").state?.over ?? null, null); const gang = { at: "dock", t: 300, scene: "gang", tickets: 1, f: { free: "drain", wren: true } }; assert.ok(!step(at(gang), "gimme a ticket").state?.over); assert.equal(step(at(gang), "gimme a ticket").state?.tickets ?? 1, 1);
+  const box = at({ at: "ropewalk", t: 200, scene: "box", f: { nell: 2, trick: true, handle: "sold" } }), h = step(box, "the hook"); assert.equal(h.state.scene, "box"); assert.ok(!h.state.f.deed && !h.state.f.bond);
+  const k = { at: "customs", t: 215, f: { nell: 2, wren: true, sent: 210 } }; for (const x of ["the kitchen door", "can I open the kitchen door?", "open the kitchen door", "try the door", "listen at the door"]) { const r = step(at(k), x); assert.ok(!r.state?.f.spoiled, x); assert.ok(!/always open/.test(r.state?.text || ""), x); } assert.ok(step(at(k), "knock on the kitchen door").state.f.spoiled);
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["It wasn't my fault", "it wasnt my fault", "I haven't lied", "i havent lied", "I didn't sign it, I never signed anything"]) assert.ok(!step(at(go), x).state?.f.told, x);
+  assert.match(step(at({ at: "customs", f: { wren: true } }, { race: "gnome", cls: "rogue" }), "use the drain to free Wren").did || "", /^Get Wren out through the drain/);
+});
