@@ -1,0 +1,2 @@
+pixi.min.mjs   PixiJS 8.24.0, MIT, https://pixijs.com
+pixel.woff2    VT323 by Peter Hull, SIL Open Font License 1.1, https://fonts.google.com/specimen/VT323

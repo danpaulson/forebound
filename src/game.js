@@ -76,7 +76,20 @@ const WALK = {
 };
 export const walk = (a, b) => WALK[[a, b].sort().join(" ")];
 
+// Out of the cells, Wren has things to say. Once in each place.
+const WREN = {
+  bar: `"Four years," says Wren in the doorway, "and he still hasn't changed the coaster."`,
+  dock: `Wren reads the whole of the notice board and then says, very evenly, "They spelled it right. That's something."`,
+  ropewalk: `"I used to think he was the clever one," says Wren, looking up at Marrow's window. "He just writes everything down."`,
+  lane: `"I lived there," says Wren. "Third on the left. After you went." It isn't said as a reproach. It's worse, it's said as directions.`,
+};
 function arrive(s) {
+  const text = scenery(s), f = s.f;
+  if (!f.free || f.wrenAboard || !WREN[s.at] || f["said" + s.at]) return text;
+  f["said" + s.at] = true;
+  return `${text}\n\n${WREN[s.at]}`;
+}
+function scenery(s) {
   const f = s.f, late = s.t >= 240;
   switch (s.at) {
     case "bar":
@@ -227,7 +240,7 @@ Under that, smaller and older: HIGH WATER 12:20. LOW LANE RESIDENTS SEE SLUICEKE
           : "Salt is heavier than it looks and gets into everything you've ever cut. It comes to exactly one ticket."];
       });
     }
-    if (s.t >= 270) add("Wait here for the ferry to load", "wait ferry load stay", [0, 30], () => {
+    if (s.t >= 240) add("Wait here for the ferry to load", "wait ferry load stay", [0, 60], () => {
       s.scene = "gang";
       return [MIDNIGHT - s.t, gangText(s)];
     });
@@ -414,6 +427,7 @@ function sceneChoices(s) {
       c("Walk backwards in front of her, so she can say it to a face", "backwards face practise practice", [10, 10], end(10, `You get in front of her and walk backwards. She gets as far as "Son" twice. The third time she makes it all the way through, looking right at you, and neither of you says anything until the dock.`, true)),
     ];
   }
+  if (s.scene === "words") return [c("Leave it blank", "blank nothing", [0, 0], () => { s.scene = "gang"; return [0, `You hand it back as it is. Wren looks at both sides, to be sure. "No," says Wren. "That's about right." And goes up the plank.`]; })];
   if (s.scene === "box") {
     const pull = (k, t) => () => { s.scene = null; f[k] = "have"; return [5, t]; };
     const out = [];
@@ -425,12 +439,12 @@ function sceneChoices(s) {
   // The gangway. The clock has stopped; what's left is who gets a ticket.
   const out = [], n = s.tickets;
   if (n && f.free && !f.wrenAboard) out.push(c(n > 1 ? "Give Wren a ticket" : "Give Wren your ticket", "give wren ticket", [0, 0], () => {
-    s.tickets--; f.wrenAboard = true;
+    s.tickets--; f.wrenAboard = true; if (!s.tickets) s.scene = "words";
     return [0, `Wren looks at the ticket. "What about you?"
 
 "${s.tickets ? "I've got one." : "I'll get the next one."}"
 
-${s.tickets ? "Wren goes up the plank and saves you a place at the rail." : `"This is the last one. It's called the last ferry." But Wren is already on the plank.`}`];
+${s.tickets ? "Wren goes up the plank and saves you a place at the rail." : `"This is the last one. It's called the last ferry." Then Wren turns the ticket over and holds it out, with a stub of pencil. The back's blank. "Four words," says Wren. "I managed."`}`];
   }));
   if (n && f.walked && !f.nellAboard) out.push(c(n > 1 ? "Give Nell a ticket" : "Give Nell your ticket", "give nell ticket", [0, 0], () => {
     s.tickets--; f.nellAboard = true;
@@ -467,7 +481,7 @@ function finish(s, how) {
 
   // Wren
   if (how === "swap") p.push("The salt works is two years, or ten. It turns out to be three. There's a letter every month. The first is four words long: \"You idiot. Thank you.\"");
-  else if (f.wrenAboard) p.push(how === "board" ? "Wren is at the rail with two cups of something hot and a complaint about the price of it. It's four years since you did this last. You're both worse at it, and it's better." : `Wren stands at the rail with one hand up, not waving, just up, until the dark takes it. ${f.free === "oath" ? "At dawn you go to the customs house, because of the oath, and tell the warder that you're what he's got instead." : "In the spring there's a letter with no name on it. It says where."}`);
+  else if (f.wrenAboard) p.push(how === "board" ? "Wren is at the rail with two cups of something hot and a complaint about the price of it. It's four years since you did this last. You're both worse at it, and it's better." : `Wren stands at the rail with one hand up, not waving, just up, until the dark takes it. ${f.free === "oath" ? "At dawn you go to the customs house, because of the oath, and tell the warder that you're what he's got instead." : f.words ? `In the spring there's a letter with no name on it. Your ticket's inside. Under "${f.words}", in the same pencil, there are four more: "Come and find me."` : "In the spring there's a letter with no name on it. Four words again: \"Come and find me.\""}`);
   else if (f.free === "bond") p.push(how === "board" ? "Wren stays, and is seen in broad daylight the next morning buying bread, slowly, from the front of the queue." : "Wren sleeps until noon, on purpose, in a bed, and spends the afternoon telling you everything that's wrong with your coat.");
   else if (f.free) p.push(`${how === "board" ? "You left Wren on the dock with a collar turned up and nowhere to be." : "There isn't another boat for a week."} They find Wren on the ${f.free === "oath" ? "customs house steps at dawn, keeping your word for you" : "third day, in a net loft"}. There's always another ferry to the salt works.`);
   else {
@@ -524,11 +538,30 @@ export function view(s) {
   const list = choices(s).map((ch, i) => `${i + 1}. ${ch.label}${cost(ch.range, s, ch)}`);
   const parts = [s.text];
   if (FIGHTS[s.scene]) parts.push(`${odds(s, s.scene)} Win, and it's forty minutes to an hour and ten. Lose, and it's an hour and a half.`);
+  if (s.scene === "words") parts.push("(Write four words of your own, or 1 to leave it blank.)");
   return {
     turn: s.turn, clock: s.over ? null : clock(Math.min(s.t, MIDNIGHT)), minute: Math.min(s.t, MIDNIGHT),
     place: s.over ? null : s.scene === "nellwalk" ? "the harbour wall" : PLACES[s.at],
     text: parts.join("\n\n"), carrying: bag(s), choices: list, ending: s.over ? ENDINGS[s.over] : null,
   };
+}
+
+// For the picture: which room this is, and which thing in it each choice belongs to. Text players never see this.
+const SPOTS = [
+  [/^Pull the left/, "left"], [/^Pull the right/, "right"],
+  [/Nell['’]s purse|two men in the alley/, "collectors"], [/Marrow/, "marrow"], [/barman/, "barman"], [/Nell|woman/, "nell"],
+  [/notice board/, "board"], [/second ticket/, "foreman"], [/Wait here/, "ferry"],
+  [/drain/, "drain"], [/roof/, "roof"], [/warder|release/, "warder"], [/Wren/, "wren"],
+  [/old man|Tell Odd/, "odd"], [/off its hook|on its hook/, "handle"], [/door to door/, "doors"], [/crank|spindle/, "gate"], [/wreck/, "wreck"],
+];
+export function stage(s) {
+  const room = s.scene === "nellwalk" ? "wall" : s.scene === "box" ? "office" : s.at;
+  const options = choices(s).map((ch, i) => {
+    const place = !s.scene && Object.keys(PLACES).find((p) => ch.label === `Go to ${PLACES[p]}`);
+    const spot = place || s.scene && s.scene !== "box" ? null : (SPOTS.find(([re]) => re.test(ch.label.replace("(Wren takes the other shovel)", ""))) || [])[1] || null;
+    return { n: i + 1, label: ch.label, cost: cost(ch.range, s, ch).trim(), spot, ...(place ? { place, minutes: ch.range[0] } : {}) };
+  });
+  return { room, scene: s.scene, minute: s.t, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
 }
 
 const SMALL = new Set("the a an to and of in on at it her his with for you your is i my go get that them so into up us we".split(" "));
@@ -537,6 +570,12 @@ const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
   const list = choices(s), raw = String(input).trim();
+  if (s.scene === "words" && !/^(1|leave it blank|blank)$/i.test(raw)) {
+    const w = raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").split(/\s+/).filter(Boolean);
+    if (w.length !== 4 || w.join(" ").length > 48) return `Four words. That's all the room there is. You've got ${w.length}.`;
+    const text = w.join(" ");
+    return c(`Write: "${text}"`, "", [0, 0], () => { s.f.words = text; s.scene = "gang"; return [0, `Wren reads it, and reads it again, which can't take that long with four words. "You always did overwrite," says Wren, and goes up the plank holding the ticket by its edges.`]; });
+  }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
   const want = tokens(raw);
@@ -561,7 +600,7 @@ export function step(old, input) {
   const [min, text] = chosen.fn();
   s.t += min; s.turn++;
   s.text = text ?? arrive(s);
-  if (!s.over && s.t >= MIDNIGHT && s.scene !== "gang" && s.scene !== "nellwalk") {
+  if (!s.over && s.t >= MIDNIGHT && !["gang", "nellwalk", "words"].includes(s.scene)) {
     // Late to the dock with Nell: the boat has gone without either of you.
     if (s.f.walked && !old.f.walked) s.f.nellAboard = false; // left at the dock in good time, with her fare, she boards without you
     const before = text ? s.text + "\n\n" : "";

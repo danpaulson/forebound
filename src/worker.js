@@ -1,6 +1,6 @@
 // The Last Ferry over HTTP. One Durable Object per game; the rules are all in game.js.
 import { DurableObject } from "cloudflare:workers";
-import { RACES, CLASSES, PASTS, parseWho, start, step, view } from "./game.js";
+import { RACES, CLASSES, PASTS, parseWho, start, step, view, stage } from "./game.js";
 
 // A game nobody touches is deleted after 30 days, or after one if it was hardly begun.
 const keep = (turn) => Date.now() + (turn < 3 ? 1 : 30) * 86400e3;
@@ -58,17 +58,17 @@ export class Game extends DurableObject {
     const secret = code(20), state = start(who);
     await this.ctx.storage.put({ state, secret, log: [{ clock: "7:00", text: state.text }] });
     await this.ctx.storage.setAlarm(keep(0));
-    return { ...view(state), id, play: `/g/${id}.${secret}` };
+    return { ...view(state), stage: stage(state), id, play: `/g/${id}.${secret}` };
   }
 
   async play(id, secret, input, turn) {
     const got = await this.ctx.storage.get(["state", "secret", "log"]);
     const state = got.get("state");
     if (!state || got.get("secret") !== secret) return null;
-    if (input === null || (turn !== null && turn !== state.turn)) return { ...view(state), id };
+    if (input === null || (turn !== null && turn !== state.turn)) return { ...view(state), stage: stage(state), id };
     const res = step(state, input);
-    if (res.error) return { ...view(state), id, error: res.error };
-    const log = got.get("log"), v = view(res.state);
+    if (res.error) return { ...view(state), stage: stage(state), id, error: res.error };
+    const log = got.get("log"), v = { ...view(res.state), stage: stage(res.state), did: res.did };
     log.push({ did: res.did, clock: v.clock, text: res.state.text, ending: v.ending });
     await this.ctx.storage.put({ state: res.state, log });
     await this.ctx.storage.setAlarm(keep(v.turn));
@@ -104,7 +104,10 @@ export default {
     const fail = (error, status) => send({ error }, status);
     if (!["GET", "HEAD", "POST"].includes(req.method)) return fail("GET or POST.", 405);
     const post = req.method === "POST";
-    const page = () => env.ASSETS.fetch(new Request(new URL("/", url)));
+    const page = (name = url.searchParams.has("text") ? "/text" : "/") => env.ASSETS.fetch(new Request(new URL(name, url)));
+
+    if (!post && /^\/(art|game|lib)\/[\w/.-]+$/.test(path)) return env.ASSETS.fetch(req);
+    if (path === "/text" && !post) return page("/text");
 
     if (path === "/robots.txt") return text("User-agent: *\nDisallow: /");
     if (path === "/" || path === "/help") return !post && wantsPage && path === "/" ? page() : text(HELP(url.origin));
@@ -134,7 +137,7 @@ export default {
     }
     const w = path.match(/^\/w\/([a-z0-9]{10})$/);
     if (w && !post) {
-      if (wantsPage) return page();
+      if (wantsPage) return page("/text");
       const d = await env.GAME.getByName(w[1]).story();
       if (!d) return fail("There's no game at that address.", 404);
       if (wantsJson) return json(d);

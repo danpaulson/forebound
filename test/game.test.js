@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RACES, CLASSES, PASTS, ENDINGS, parseWho, start, choices, step, view, pick } from "../src/game.js";
+import { RACES, CLASSES, PASTS, ENDINGS, parseWho, start, choices, step, view, pick, stage } from "../src/game.js";
 
 const key = (s) => JSON.stringify([s.t, s.at, s.scene, s.hurt, s.tickets, s.over, Object.entries(s.f).filter((x) => x[1]).sort()]);
 const who = (r, c, p) => ({ name: "T", race: r, cls: c, past: p });
@@ -15,6 +15,7 @@ test("every character, random play: costs stay in range and the night always end
       const i = Math.floor(rnd() * list.length), [lo, hi] = list[i].range, res = step(s, String(i + 1));
       assert.ok(res.min >= lo && res.min <= hi, `${list[i].label}: ${res.min} not in ${lo}-${hi} (${r} ${c} ${p})`);
       s = res.state; const v = view(s);
+      for (const o of stage(s).options) assert.ok(o.spot || o.place || s.scene, `no place in the picture for: ${o.label}`);
       assert.ok(v.text && !/undefined|null|NaN|\[object/.test(v.text + v.choices), v.text);
       assert.ok(++n < 200);
     }
@@ -83,4 +84,12 @@ test("the purse reaches Nell on the dock later too, and a walk begun too late en
   s = by(by(s, /customs house$/), /ferry dock/); assert.equal(s.f.nellAboard, true);
   s = by(night(who("ogre", "warrior", "scribe"), { t: 290, f: { nell: 2 } }), /Walk Nell/); assert.equal(s.over, null);
   assert.match(by(s, /short one/).text, /last ferry pull away/);
+});
+
+test("four words on the back of the last ticket come back in the spring", () => {
+  let s = night(who("human", "rogue", "scribe"), { t: 290, at: "dock", f: { wren: true, free: "drain" } });
+  s = by(by(s, /Wait here/), /Give Wren/); assert.equal(s.scene, "words");
+  assert.match(step(s, "I am sorry").error, /You've got 3/); assert.match(step(s, "one two three four five").error, /Four words/);
+  s = step(s, "I <b>kept</b> your coat").state; assert.ok(!s.f.words.includes("<")); s = by(s, /Stay/);
+  assert.equal(s.over, "ticket"); assert.match(s.text, /Come and find me/); assert.match(s.text, /your coat/);
 });

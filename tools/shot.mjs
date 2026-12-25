@@ -11,7 +11,7 @@ export function png(p, z = 3) {
   const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head.set([8, 6, 0, 0, 0], 8);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
-const [mod, name, args, zoom] = process.argv.slice(2);
+const [mod, name, args, zoom] = process.argv[1]?.endsWith("shot.mjs") ? process.argv.slice(2) : [];
 if (mod) {
   let v = (await import(pathToFileURL(resolve(mod))))[name]; if (typeof v === "function") v = v(...(args ? JSON.parse(args) : []));
   if (!(v instanceof Pix)) {

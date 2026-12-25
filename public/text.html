@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101c22">
+<title>The Last Ferry</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23101c22'/><circle cx='8' cy='6' r='3' fill='%23f0b35a'/><path d='M0 12h16v4H0z' fill='%232f6670'/></svg>">
+<style>
+  :root { --night:#101c22; --tide:#1b3a42; --line:#4e8a92; --text:#e6e2d6; --dim:#9fb0b1; --lamp:#f0b35a; --rise:0%; }
+  * { box-sizing:border-box; margin:0 }
+  html { background:var(--night); color:var(--text); font:18px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; color-scheme:dark; -webkit-text-size-adjust:100% }
+  body { min-height:100dvh; padding:0 20px calc(48px + env(safe-area-inset-bottom)) }
+  /* The tide: it stands as high as the night is late. */
+  #tide { position:fixed; inset:auto 0 0 0; height:var(--rise); background:var(--tide); border-top:2px solid var(--line); z-index:-1; transition:height 1.4s ease-out }
+  main, header { max-width:38rem; margin:0 auto }
+  header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:14px 0 10px; background:linear-gradient(var(--night) 80%,transparent) }
+  #clock { color:var(--lamp); font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums }
+  #place { color:var(--dim); font-size:.95rem; text-align:right }
+  h1 { font-size:2.3rem; line-height:1.1; font-weight:500; margin:9vh 0 14px; text-wrap:balance }
+  h2 { color:var(--lamp); font-size:1.7rem; line-height:1.2; font-weight:500; margin:30px 0 6px }
+  p { margin:0 0 1em; white-space:pre-wrap; overflow-wrap:anywhere }
+  .did { color:var(--lamp); margin-top:1.8em }
+  .did::before { content:"\203A  " }
+  .dim { color:var(--dim); font-size:.92rem }
+  section { scroll-margin-top:60px }
+  .past p { color:#c3c5bd }
+  button, input, select { font:inherit; color:inherit; background:var(--night); border:1px solid var(--line); border-radius:4px; padding:11px 14px; min-height:46px; width:100% }
+  button { display:block; text-align:left; cursor:pointer; margin-top:8px; line-height:1.35 }
+  button:hover { border-color:var(--lamp) }
+  :focus-visible { outline:2px solid var(--lamp); outline-offset:2px }
+  button.go { background:var(--lamp); border-color:var(--lamp); color:#1c1508; text-align:center; margin-top:16px }
+  button:disabled { opacity:.5; cursor:default }
+  label { display:block; margin-top:12px; color:var(--dim); font-size:.92rem }
+  label > * { display:block; margin-top:4px; color:var(--text); font-size:1rem }
+  .three { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+  @media (max-width:30rem) { .three { grid-template-columns:1fr; gap:0 } }
+  a { color:var(--lamp) }
+  pre { font:.8rem/1.5 ui-monospace,Menlo,monospace; background:var(--night); border:1px solid var(--line); border-radius:4px; padding:12px; overflow-x:auto; margin:6px 0 1em }
+  @media (prefers-reduced-motion:reduce) { #tide { transition:none } }
+</style>
+</head>
+<body>
+<div id="tide" aria-hidden="true"></div>
+<header id="top" hidden><span id="clock"></span><span id="place"></span></header>
+<main id="main"></main>
+<script type="module">
+const $ = (id) => document.getElementById(id), main = $("main");
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const paras = (t) => t.split("\n\n").map((x) => el("p", { textContent: x }));
+const J = { accept: "application/json" };
+const ask = async (url, opt = {}) => { const r = await fetch(url, { ...opt, headers: J }); return { status: r.status, ...(await r.json()) }; };
+const rise = (m) => document.documentElement.style.setProperty("--rise", Math.round((m / 300) * 78) + "%");
+const store = { get: () => { try { return localStorage.getItem("game"); } catch { return null; } }, set: (v) => { try { v ? localStorage.setItem("game", v) : localStorage.removeItem("game"); } catch {} } };
+const forget = (url) => { if (store.get() === url) store.set(null); };
+// The choices and the story come from two requests: ask again until they are about the same turn.
+const both = async (url, d) => { for (let i = 0; i < 4; i++) { const s = await ask(`/w/${url.slice(3, 13)}`); if (s.turn === d.turn) return [d, s]; d = await ask(url); } throw new Error("moving"); };
+const say = (t) => { let n = $("note"); if (!n) { n = el("p", { id: "note", className: "dim" }); n.setAttribute("role", "status"); main.append(n); } n.textContent = t; };
+const OFF = "The line dropped. Nothing was lost; try that again.";
+
+function door() {
+  const sel = (name, list) => el("select", { name }, ...list.map((x) => el("option", { value: x, textContent: x })));
+  const form = el("form", {},
+    el("label", {}, "Your name", el("input", { name: "name", maxLength: 20, required: true, autocomplete: "off" })),
+    el("div", { className: "three" },
+      el("label", {}, "Race", sel("race", ["human", "dwarf", "gnome", "wood elf", "dark elf", "ogre"])),
+      el("label", {}, "Class", sel("cls", ["warrior", "ranger", "shaman", "rogue", "wizard", "paladin"])),
+      el("label", {}, "What you did before", sel("past", ["soldier", "gravedigger", "scribe", "burglar", "herder", "fiddler"]))),
+    el("button", { className: "go", textContent: "Go down into Underlow" }));
+  form.onsubmit = async (e) => {
+    e.preventDefault(); const b = form.querySelector("button"), f = new FormData(form); b.disabled = true;
+    try {
+      const name = f.get("name").replace(/,/g, " ").trim() || "Stranger";
+      const d = await ask("/new", { method: "POST", body: `${name}, ${f.get("race")}, ${f.get("cls")}, ${f.get("past")}` });
+      if (d.play) { store.set(d.play); location.href = d.play + "?text"; return; }
+      say(d.error);
+    } catch { say(OFF); }
+    b.disabled = false;
+  };
+  const old = store.get();
+  main.replaceChildren(el("h1", { textContent: "The Last Ferry" }), el("p", {}, el("a", { href: "/", textContent: "Play it with pictures" })),
+    ...paras("One night in Underlow, in the world of Forebound. The last ferry leaves at midnight. Three people need something from you before then, and there isn't time.\n\nNothing here is decided by dice. You're told what each thing will cost before you do it. You aren't told what else that hour was for."),
+    ...(old && /^\/g\/[a-z0-9.]+$/.test(old) ? [el("p", {}, el("a", { href: old + "?text", textContent: "Go back to the night you started" }))] : []),
+    form, el("h2", { textContent: "If you're a bot" }), el("p", { textContent: "Same game, plain text over HTTP. No account, no key." }),
+    el("pre", { textContent: `curl -d "Karn, ogre wizard, scribe" ${location.origin}/new\ncurl ${location.origin}/help` }));
+}
+
+function entry(e, past) {
+  const d = el("section", { className: past ? "past" : "" });
+  if (e.did) d.append(el("p", { className: "did", textContent: e.did }));
+  d.append(...paras(e.text)); if (e.ending) d.append(el("h2", { textContent: e.ending }));
+  return d;
+}
+
+async function play(url) {
+  const id = url.slice(3, 13), log = el("div"), menu = el("div");
+  const show = (d) => {
+    $("top").hidden = false; $("clock").textContent = d.clock || "Midnight"; $("place").textContent = d.place || "after the ferry"; rise(d.minute);
+    menu.replaceChildren();
+    const watch = el("p", { className: "dim" }, "To let someone read along: ", el("a", { href: `/w/${id}`, textContent: `${location.host}/w/${id}` }));
+    if (d.ending) { forget(url); menu.append(el("p", { className: "dim", textContent: "One of twelve endings." }), watch, el("button", { className: "go", textContent: "Start another night", onclick: () => (location.href = "/text") })); return; }
+    d.choices.forEach((c, i) => menu.append(el("button", { textContent: c.replace(/^\d+\. /, ""), onclick: () => move(String(i + 1), d.turn) })));
+    menu.append(el("p", { className: "dim", style: "margin-top:20px", textContent: `Carrying: ${d.carrying.join(", ")}` }), watch);
+  };
+  const move = async (input, turn) => {
+    menu.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try {
+      let d = await ask(`${url}?turn=${turn}`, { method: "POST", body: input });
+      if (!d.text) { say(d.error); menu.querySelectorAll("button").forEach((b) => (b.disabled = false)); return; }
+      let story; [d, story] = await both(url, d); const sec = entry(story.log.at(-1));
+      // Moves made elsewhere with the same address are shown too.
+      log.replaceChildren(...story.log.slice(0, -1).map((e) => entry(e, true)), sec);
+      if (/^(You'd (win|lose)|It's about even|They're better)/m.test(d.text)) sec.append(...paras(d.text.split("\n\n").at(-1)));
+      $("note")?.remove(); show(d);
+      sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+    } catch { say(OFF); menu.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+  };
+  let d = await ask(url), story;
+  if (!d.text && d.status !== 404) throw new Error(d.error);
+  if (!d.text) { main.replaceChildren(el("h1", { textContent: "No game here" }), el("p", {}, el("a", { href: "/text", textContent: "Start one" }))); forget(url); return; }
+  [d, story] = await both(url, d);
+  main.replaceChildren(log, menu); log.append(...story.log.map((e, i, a) => entry(e, i < a.length - 1)));
+  if (/^(You'd (win|lose)|It's about even|They're better)/m.test(d.text)) log.lastChild.append(...paras(d.text.split("\n\n").at(-1)));
+  show(d); if (d.turn) log.lastChild.scrollIntoView();
+}
+
+async function watch(id) {
+  let shown = 0;
+  const tick = async () => {
+    let done = false;
+    try {
+      const d = await ask(`/w/${id}`);
+      if (!d.log) { main.replaceChildren(el("h1", { textContent: "No game here" }), el("p", {}, el("a", { href: "/text", textContent: "Start one" }))); return; }
+      if (!shown) main.replaceChildren(el("h1", { textContent: d.name }), el("p", { className: "dim", textContent: d.is.join(", ") }));
+      d.log.slice(shown).forEach((e) => main.append(entry(e))); shown = d.log.length;
+      const last = d.log.at(-1); done = !!last.ending; $("top").hidden = false; rise(d.minute);
+      $("clock").textContent = last.clock || "Midnight"; $("place").textContent = done ? "after the ferry" : "watching, updates by itself";
+      if (done) main.append(el("p", {}, el("a", { href: "/", textContent: "Play your own night" })));
+    } catch {}
+    if (!done) setTimeout(tick, 8000);
+  };
+  tick();
+}
+
+const p = location.pathname.replace(/\/$/, "");
+if (p === "/text") door();
+else if (p.startsWith("/g/")) play(p).catch(() => { main.replaceChildren(); say("The line dropped. Your game is still there; reload the page in a minute."); });
+else if (p.startsWith("/w/")) watch(p.slice(3)); else door();
+</script>
+</body>
+</html>

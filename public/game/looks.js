@@ -1,0 +1,28 @@
+// What you see when you look at something. Looking is free. Two lines means the second is for the second look.
+export const LOOKS = {
+  nell: ["Silver hair, dark eyes, a travelling coat buttoned one button wrong.", "She has looked at the clock again. So have you."],
+  barman: ["He's drying a glass that was dry an hour ago.", "Whatever he knows, he's heard it from people who thought he wasn't listening."],
+  clock: ["It's right. Everyone asks.", "It has the only clean glass in the building."],
+  fire: ["Driftwood. It burns blue at the edges, from the salt.", "You could stand here all night. That's how it gets people."],
+  board: ["Notices, one nailed over the other, going back years. The top one has a seal on it."],
+  foreman: ["Salt sacks, and a man who's counting them out loud so that nobody talks to him."],
+  window: ["The blind's half down. Behind it a clerk is eating a sandwich in secret.", "You've got your ticket already. It's the only thing you were ever early for."],
+  ferry: ["The last ferry. It leaves at midnight, and it always has.", "Lamps in every window. From here it looks like a street that decided to go somewhere."],
+  queue: ["People with bundles, standing near each other as if by accident."],
+  wren: ["A grating the width of a face. It's dark on the other side.", "Somebody in there is whistling the wrong note, on purpose."],
+  warder: ["One lit door, one warder, one supper going cold.", "He's got a whistle on a string. He touches it now and then, to see that it's there."],
+  roof: ["Ivy, slates, a chimney stack. Somebody lighter than most could manage it."],
+  drain: ["There's always a drain."],
+  marrow: ["C. MARROW, ADVANCES. The plate's been polished so often that the C is nearly gone.", "The stairs have been swept. In this street."],
+  left: ["The left drawer. The tag says WREN."], right: ["The right drawer. There's a blue thread round what's in it."],
+  collectors: ["Two men with nothing to do, doing it carefully.", "One of them never stops talking. It's the other one you should be looking at."],
+  odd: ["Seventy-four, in oilskins older than you are.", "He's talking to the gate. It isn't going well."],
+  gate: ["An iron gate as tall as two men. The sea's on the other side of it, higher than your head."],
+  wreck: ["Half a boat, and it's jammed in there like a cork. Something moved."],
+  handle: ["A crank handle on a hook. It's the only polished thing in the hut."],
+  doors: ["Thirty-one doors. You can hear somebody singing behind the nearest one, to a baby or to themselves."],
+  girl: ["She's putting a hat on a cat. The cat has decided to outlive this.", "\"He's called Admiral,\" she says. That's all she's prepared to say."],
+  empty: ["Nothing here you haven't already seen to."],
+};
+export const NAMES = { nell: "Nell", barman: "The barman", clock: "The clock", fire: "The fire", board: "Notice board", foreman: "The foreman", window: "Ticket window", ferry: "The ferry", queue: "The queue", wren: "The grating",
+  warder: "The warder", roof: "The roof", drain: "The drain", marrow: "Marrow's stairs", left: "Left drawer", right: "Right drawer", collectors: "Two men", odd: "The old man", gate: "The sluice gate", wreck: "The wreck", handle: "The sluice hut", doors: "The houses", girl: "A girl, with a cat", exit: "Leave" };
