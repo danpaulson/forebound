@@ -145,7 +145,7 @@ const FIGHTS = {
     need: 3, look: `They come off the walls together. The tall one does the talking, all of it, with his hands. The short one hasn't said a word, and he's standing with the weight off his left knee.`,
     good: ["Go for the short one, low and on the left", "short knee left low", `You ignore every word the tall one is saying and take the short one's bad knee out from under him. The tall one stops in the middle of a sentence. It turns out he was the talking and the other one was the fighting.`],
     mid: ["Back into a doorway so they come one at a time", "back doorway door", "You get a doorway round you and make them take turns. It's ugly and it's slow, and the doorway does half of it."],
-    bad: ["Hit the one who's talking", "tall talking hit talker", "You hit the tall one, who goes down pleased, because now you have your back to the short one."],
+    bad: ["Hit the one who's talking", "tall talking hit talker", "You hit the tall one, who goes down pleased, because now you have your back to the short one. You find out about the short one."],
     win: (s) => { s.f.beaten = true; s.f.purse = true; return `There's a purse inside the tall one's coat with an N stitched on it in blue. ${s.f.nell === 2 ? "He says it was interest. You say it was hers." : "He says it was interest. You don't know who N is, but it isn't him, so you keep it."}`; },
     lose: "You come to against the wall with a cobble in your ear. They've left you your ticket. They've folded it for you.",
   },
@@ -207,15 +207,25 @@ function pails(s) {
   const f = s.f; f.free = "nell"; f.wren = true; f.walked = true; f.brave = "second"; f.saiddock = true; if (f.purse) f.nellAboard = true;
   return `[[pails]]
 
-Two people from the kitchens are coming along the dock with the empty dinner pails. One of them has silver hair. The other one's apron is on back to front, and she's walking like somebody who has been told to walk normally.
+Two people from the kitchens are coming along the dock with the empty dinner pails. One of them has silver hair. The other one has an apron on back to front, and is walking like somebody who has been told to walk normally.
 
 "Don't wave," says Wren.
 
 Nell puts her pails down. "He cried," she says. "He had two helpings and then he cried. He's gone to look at the back door for a quarter of an hour, because I told him it wanted looking at." She takes the apron off Wren and folds it. "They'll count, when the boat's loaded, and then they'll look. So not here, after that."
 
-"She's been practising on me," Wren tells you. "It's five words. I've counted."${f.purse ? "\n\nYou give Nell the purse with the N on it. She doesn't ask. She counts out the fare and holds on to it." : ""}`;
+"She's been practising on me," Wren tells you. "It's five words. I've counted."${f.pursed ? "\n\nNell gets the purse out, counts the fare, and holds on to it." : f.purse ? "\n\nYou give Nell the purse with the N on it. She doesn't ask. She counts out the fare and holds on to it." : ""}`;
 }
-const free = (s, how) => { s.f.free = how; s.f.wren = true; };
+const free = (s, how) => { s.f.free = how; s.f.wren = true; s.f.out = true; };
+// The first time you've seen each other. Until now it's been a grating.
+const LAMP = `[[out]]
+
+Round the corner, under the first lamp, Wren stops and has a look at you. You'd both been voices up to now.
+
+"You did get old," says Wren. "I was only saying it."
+
+Then Wren looks at the coat, and doesn't say anything about the coat.
+
+[[]]`;
 
 // ---------- what you can do ----------
 
@@ -285,6 +295,12 @@ She stops at the door. "You'll want to," she says. Then it's just you and the ba
 "No."
 
 She thinks about it. "Eleven, then," she says, and for the first time since you came in she drinks some of the half.`];
+    });
+    if (f.purse && f.nell === 2 && !f.pursed && !f.walked && !f.sent) add("Give Nell her purse back", "purse nell give return", [0, 0], () => {
+      f.pursed = true;
+      return [0, `You put it on the bar. She looks at the N for a bit. She did the stitching herself, she says, and you can see she's still not happy with the second leg of it.
+
+She counts it. It's all there. "Well, that's the fare," says Nell. She puts it inside her coat, and does the coat up, and stays exactly where she is.`];
     });
     if (f.deed === "have" && f.nell === 2 && !f.walked && !f.sent) add("Give Nell the deed to her house", "deed house give nell", [5, 5], () => {
       f.deed = "given";
@@ -480,15 +496,15 @@ ${OFFER(s)}`];
           return [5, `Marrow hangs the handle on a hook behind his desk. The hook was already there. He slides the paper across to you with one finger. "Pleasure," he says, and for him it seems to be.`];
         });
     } else if (!f.box) add(f.handle === "have" && f.trick ? "Let yourself into Marrow's office with Odd's handle" : "Break into Marrow's office" + (is(s, "burglar", "rogue") ? ` (you know how: ${is(s, "burglar") ? "burglar" : "rogue"})` : ""), "break office marrow box burgle handle", f.handle === "have" && f.trick ? [30, 30] : [35, 75], () => {
-      f.box = true; s.scene = "box";
+      f.box = true; s.scene = "box"; const leave = f.free && !f.bond ? "\n\n" + LEFT : "";
       if (f.handle === "have" && f.trick) return [30, `The door is only a door. The iron box has four little feet, like Odd said, and it takes both arms to turn it round.
 
-Two drawers, one spindle. From the front, you pull one and the other locks for good. From the back there's a square hole, about as big as your thumb, with forty years of dust in it. ${f.bond || f.deed ? "One of the drawers is already empty." : "The left drawer says WREN. The right one has a house deed in it, with a blue thread round it."}`];
+Two drawers, one spindle. From the front, you pull one and the other locks for good. From the back there's a square hole, about as big as your thumb, with forty years of dust in it. ${f.bond || f.deed ? "One of the drawers is already empty." : "The left drawer says WREN. The right one has a house deed in it, with a blue thread round it."}${leave}`];
       let m = best(s, 75, { rogue: 40, burglar: 40, gnome: 50, dwarf: 50, wizard: 50, "dark elf": 55 });
       if (is(s, "rogue") && is(s, "burglar")) m = 35;
       return [m, `The door is only a door. The iron box is where the time goes. ${m <= 40 ? "You and the box understand each other." : m <= 55 ? "It takes you longer than you'd admit." : "You try being clever, and then you try the poker, and it's the poker."}
 
-There are two drawers on one spindle. You can see how it works, and you can see that somebody enjoyed designing it: pull one, and the other locks for good. ${f.bond || f.deed ? "One of them is already empty." : "The left one says WREN. The right one is a house deed, with a blue thread round it."}${f.handle === "sold" ? "\n\nOdd's crank handle is on the hook behind the desk." : ""}`];
+There are two drawers on one spindle. You can see how it works, and you can see that somebody enjoyed designing it: pull one, and the other locks for good. ${f.bond || f.deed ? "One of them is already empty." : "The left one says WREN. The right one is a house deed, with a blue thread round it."}${f.handle === "sold" ? "\n\nOdd's crank handle is on the hook behind the desk." : ""}${leave}`];
     });
   }
 
@@ -668,7 +684,7 @@ The dock lamps are just ahead. "Your go," says Nell.
     ];
   }
   if (s.scene === "yourgo") {
-    const on = (t) => () => { s.scene = null; if (s.t >= MIDNIGHT) return [0, t]; if (f.purse) f.nellAboard = true; return [0, `${t}\n\n[[]]\n\nAt the dock Nell goes and stands by the ticket window, not going up to it.${f.purse ? " You give her the purse with the N on it. She doesn't ask. She counts out the fare and holds on to it." : ""}`]; };
+    const on = (t) => () => { s.scene = null; if (s.t >= MIDNIGHT) return [0, t]; if (f.purse) f.nellAboard = true; return [0, `${t}\n\n[[]]\n\nAt the dock Nell goes and stands by the ticket window, not going up to it.${f.pursed ? " She gets the purse out, counts the fare, and holds on to it." : f.purse ? " You give her the purse with the N on it. She doesn't ask. She counts out the fare and holds on to it." : ""}`]; };
     return [
       c("Tell her about the name on the bond", "tell name bond truth signed", [0, 0], () => { f.told = true; f.know = true; return on(`[[wall]]
 
@@ -704,6 +720,7 @@ ${together ? `"Give it here, then," says Wren. "I'm freezing." And puts it on, a
 And that's that. It's such a small thing to have left over. You do up your top button.`); }),
   ];
   if (s.scene === "box") {
+    // LEFT says why Wren's drawer is no use any more
     const pull = (k, t) => () => { s.scene = null; f[k] = "have"; return [5, t]; };
     const out = [];
     if (f.trick && (f.handle === "have" ? !f.bond && !f.deed : f.handle === "sold" && (!f.bond || !f.deed))) out.push(c(f.handle === "sold" ? "Take Odd's handle off Marrow's hook, put it in the back, and turn" : "Put the handle in the back of the box and turn", "handle back turn both hook", [5, 5], () => {
@@ -836,7 +853,7 @@ It's a shorter name than you remember. ${f.truth ? `"You've said it," says Wren$
 
 You put your hand on the chain. "Wrong one," you tell the man with the list. "It was me that signed it." He counts. Seven is seven. Wren says your name just once, the way you'd say it to somebody standing too near an edge, and then the cuff is on you, and it's warm.`,
     ...GONE,
-    missed: s.at === "dock" ? "You come out onto the dock in time to watch the last ferry pull away. Now you can see who's on it. " + (f.free || stood ? "Six people on a chain made for seven." : "Seven people on one chain, and the fifth is Wren.") : `The horn goes, a long way off, while you're still at ${PLACES[s.at]}. That was the last ferry.`,
+    missed: s.at === "dock" ? "You come out onto the dock in time to watch the last ferry pull away. Now you can see who's on it. " + (f.free || stood ? "Six people on a chain made for seven." : "Seven people on one chain, and the fifth is Wren.") + (f.nellAboard ? " Nell's at the rail. She's looking along the dock for you, from one end to the other, and she hasn't got to you yet." : "") : `The horn goes, a long way off, while you're still at ${PLACES[s.at]}. That was the last ferry.`,
   }[how]);
   if (how === "sign" && f.nell === 2 && !f.deed) f.torn = true;
   if (how === "sign") f.free = "bond";
@@ -869,7 +886,7 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
   else if (f.nell) {
     p.push(f.walked ? `Nell walks back up the wall by herself. ${f.brave === true ? "She'd said it perfectly. She just hadn't said it to him." : f.brave ? "Five words, she'd got it down to. She'd said them to Wren, and a warder, and two dinner pails." : "She's got four good reasons now, and nobody to give them to."}` : "The barman puts the last stool up at a quarter past, with nobody on it. She's in again on Friday. Just a half.");
     if (f.nellword && !f.walked) p.push("You'd said eleven. She'd had her coat on.");
-    if (f.purse) p.push(f.walked ? "" : "You still have a purse with an N on it. You hand it in at the bar, and the barman puts it next to the clock.");
+    if (f.pursed) p.push(f.walked ? "" : "She had the fare in her coat the whole time. It was never really the fare."); else if (f.purse) p.push(f.walked ? "" : "You still have a purse with an N on it. You hand it in at the bar, and the barman puts it next to the clock.");
     if (f.deed === "have") p.push("The deed's still in your coat, with the blue thread round it.");
   } else p.push("You never found out why the woman at the bar kept looking at the clock.");
 
@@ -910,7 +927,7 @@ Somebody gives Wren a cup of tea. After a bit, somebody gives you one.`, coat, `
 
 You'd always thought that was wrong.`);
 
-  s.over = end; s.scene = null;
+  s.over = end; s.scene = null; f.end = how;
   return [0, p.filter(Boolean).join("\n\n")];
 }
 
@@ -924,7 +941,7 @@ const cost = ([a, b], s, ch) =>
 
 function bag(s) {
   const f = s.f, b = [`${s.tickets} ferry ticket${s.tickets === 1 ? "" : "s"}`];
-  if (f.purse && !f.nellAboard) b.push(f.nell === 2 ? "Nell's purse" : "a purse with an N on it");
+  if (f.purse && !f.pursed && !f.nellAboard) b.push(f.nell === 2 ? "Nell's purse" : "a purse with an N on it");
   if (f.bond === "have") b.push("Wren's bond");
   if (f.deed === "have") b.push(f.nell === 2 ? "the deed to Nell's house" : "the deed to somebody's house");
   if (f.handle === "have") b.push("Odd's crank handle");
@@ -970,6 +987,17 @@ const SPOTS = [
   [/drain/, "drain"], [/roof/, "roof"], [/warder|release/, "warder"], [/Wren/, "wren"],
   [/old man|Tell Odd|Ask Odd/, "odd"], [/off its hook|on its hook/, "handle"], [/door to door/, "doors"], [/crank|spindle/, "gate"], [/wreck/, "wreck"],
 ];
+// Who came out of it how, in a line each, for the last screen.
+export function fates(s) {
+  if (!s.over) return undefined; const f = s.f, out = [];
+  if (s.over === "taken") out.push(["You", "Three years at the salt works."]);
+  out.push(["Wren", s.over === "taken" ? "Out. Writes every month." : s.over === "low" ? "Out, and walking home with you." : s.over === "four" ? "Out, and wants some toast." : f.wrenAboard ? (f.end === "board" ? "Over the water, with you." : "Over the water, on your ticket.")
+    : f.free === "bond" ? "Out for good." : f.free || (f.sent && !f.spoiled && f.end === "missed") ? "Out for three days." : "At the salt works."]);
+  out.push(["Nell", f.nellAboard ? "Over the water. He knows about the house." : f.deed === "given" || f.torn ? "Home, in her own kitchen." : f.nell === 2 ? "Still at the bar. Just a half." : "You never found out what was wrong."]);
+  out.push(["Low Lane", f.lane === "dry" ? "Dry." : f.lane ? "Under water, with nobody in it." : "Under water."]);
+  if (f.know) out.push(["The name on the bond", f.truth && f.lied ? "You said it. You didn't say about the coat." : f.coatsaid ? "You said it, and the coat as well." : f.words === "I signed your name." || s.over === "taken" ? "You said it." : f.words ? `You wrote "${f.words}"` : "You never said it."]);
+  return out.map(([who, text]) => ({ who, text }));
+}
 export function stage(s) {
   const room = s.scene === "nellwalk" || s.scene === "yourgo" ? "wall" : s.scene === "box" ? "office" : s.at;
   const options = choices(s).map((ch, i) => {
@@ -978,11 +1006,11 @@ export function stage(s) {
     return { n: i + 1, label: ch.label, cost: cost(ch.range, s, ch).trim(), spot, ...(place ? { place, minutes: ch.range[0] } : {}) };
   });
   const shown = beats(s.text);
-  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, how: s.how || null, minute: s.t, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
+  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, how: s.how || null, ...(s.over ? { fates: fates(s) } : {}), minute: s.t, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
 }
 
-const SMALL = new Set("the a an to and of in on at it her his with for you your is i my go get that them so into up us we".split(" "));
-const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
+const SMALL = new Set("the a an to and of in on at it her his with for you your is i my go get that them so into she he they why keep just please up us we".split(" "));
+const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1 && !SMALL.has(w) || /\d/.test(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
 
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
@@ -1022,39 +1050,91 @@ It's a while before either of you says anything else.
   const low = raw.toLowerCase().replace(/[’`]/g, "'"), exact = list.find((ch) => ch.label.toLowerCase() === low);
   if (exact) return exact;
   // "Don't go there" is not a way of going there.
-  const told = /^(ask|tell|say|why)\b/.test(low), no = !told && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
+  const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !/\bwithout\b/.test(low) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
   if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
-  // Looking is free, and some things matter more than whatever the list was about to say.
-  const mine = s.scene ? null : TRY.find((x) => { s.said = low; const yes = x.first && x.re.test(low) && (!x.when || x.when(s)); delete s.said; return yes; });
-  if (mine) return attempt(s, mine, raw, low);
+  // Looking is free, and who you're talking to matters more than what the list was about to say.
   if (/^(i |just )?(look|examine|inspect|watch|study|stare|peer|glance|x|see)\b/.test(low)) {
     if (s.scene) return "You look. It doesn't make the decision for you. Say which one you mean.";
     return own(raw, 0, () => look(s, low) || "You have a good look. There's nothing more in it than you'd already seen.");
   }
+  const to = whom(s, low);
+  if (!s.scene) {
+    const first = meeting(s, low, to, list); if (first) return first;
+    const given = giving(s, raw, low, to, list); if (given) return given;
+    const mine = tries(s, low, to, (x) => x.first); if (mine) return attempt(s, mine, raw, low, to);
+    if (/\bwithout (you|wren)\b|\bpromise\b/.test(low)) { const w = list.find((ch) => /^Tell Wren you won't/.test(ch.label)); if (w && to !== "nell") return w; }
+  } else {
+    if (s.scene === "box" && s.f.free && !s.f.bond && /\b(left|wren|bond)\b/.test(low)) return LEFT;
+    if (s.scene === "gang" && /\b(sorry|truth|confess\w*|signed|bond|coat)\b/.test(low) && !/\b(pen|own name)\b/.test(low)) return s.f.free && !s.f.wrenAboard ? `"Not over that bell," says Wren. "Whatever it is, you'd better write it down." Wren's looking at the ticket.` : "There's too much noise, and too many people. Nobody would hear you.";
+  }
   if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : `Say a number from 1 to ${list.length}, or say what you'd like to do. Trying things is allowed.`;
+  if (s.scene === "gang" && low === "leave") return "Leave how? On it, or not on it?";
   if (s.scene === "gang" && /\b(get on|go aboard|board)\b/.test(low)) { const on = list.find((ch) => ch.label === "Get on the ferry"); if (on) return on; }
   let want = tokens(raw); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
   if (!want.length) return `Say a number from 1 to ${list.length}, or what you'd like to do.`;
   // You only go somewhere if you say you're going, or say nothing but where.
   const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
-  const scored = list.filter((ch) => going || !ch.label.startsWith("Go to ")).map((ch) => {
+  const scored = list.filter((ch) => going || !TRAVEL.test(ch.label)).map((ch) => {
     const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]), hits = want.filter((w) => all.has(w)).length;
-    return [hits + (going && ch.label.startsWith("Go to ") ? 0.5 : 0), ch, hits / want.length];
+    return [hits + (going && TRAVEL.test(ch.label) ? 0.5 : 0), ch, hits / want.length];
   }).sort((a, b) => b[0] - a[0]);
   const top = scored[0], sure = top && (top[2] >= 0.6 || (top[0] >= 2 && top[2] >= 0.4));
   if (!sure && !s.scene) {
-    s.said = low; const t = TRY.find((x) => x.re.test(low) && (!x.when || x.when(s))); delete s.said;
-    if (t) return attempt(s, t, raw, low);
+    const t = tries(s, low, to); if (t) return attempt(s, t, raw, low, to);
   }
-  if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. Say a number from 1 to ${list.length}, or a few words of the one you mean.` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
+  if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. ${list.length > 1 ? `Say a number from 1 to ${list.length}, or a few words of the one you mean.` : `What there is: ${list[0].label}.`}` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
   if (scored[1] && scored[1][0] === top[0] && /^(talk|speak|chat)\b/.test(low)) { const a = scored.find((x) => x[0] === top[0] && /^(Ask|Tell|Sit)/.test(x[1].label)); if (a) return a[1]; }
   if (scored[1] && scored[1][0] === top[0]) {
     const tie = scored.filter((x) => x[0] === top[0]).map((x) => list.indexOf(x[1]) + 1).sort((a, b) => a - b);
     return `That could be ${tie.slice(0, -1).join(", ")} or ${tie.at(-1)}. Say which number.`;
   }
+  // Anything that can't be taken back has to be said plainly.
+  const plainly = FINAL.find(([label]) => label.test(top[1].label));
+  if (plainly && !plainly[1].test(low)) return /\b(hug|hold|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${top[1].label}", say it like that, or say ${list.indexOf(top[1]) + 1}.`;
   return top[1];
+}
+const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);
+const FINAL = [[/^Give (Wren|Nell) (your|a) ticket/, /\b(give|hand|offer)\b|\bticket (to|for)\b/], [/^Get on the ferry/, /\b(get|go|climb|step|walk)\b.*\b(on|aboard|ferry|plank)\b|\bboard\b|\bleave\b/], [/^Stay on the dock/, /\b(stay|stop|remain|let|wait)\b/], [/^Take Marrow's pen/, /\b(sign|pen)\b/], [/^Take Wren's place/, /\b(place|swap|instead|chain)\b/], [/^Pull the/, /\b(pull|open|take|left|right)\b/], [/^Burn the bond/, /\bburn|light|fire\b/]];
+// Who is here, and which of them you mean.
+const near = {
+  nell: (s) => (s.at === "bar" && !s.f.walked && !s.f.sent) || (s.at === "dock" && s.f.walked && !s.f.nellAboard && !s.f.nellAway),
+  wren: (s) => (s.f.free && !s.f.wrenAboard) || (s.at === "customs" && !s.f.free && (!s.f.sent || s.f.spoiled || s.t < s.f.sent + 60)),
+  odd: (s) => s.at === "lane", marrow: (s) => s.at === "bar" && s.t >= 150 && s.t < 215, barman: (s) => s.at === "bar", girl: (s) => s.at === "lane", warder: (s) => s.at === "customs",
+};
+const CALLED = { nell: /\b(nell|lady|woman|silver hair|old woman)\b/, wren: /\b(wren|prisoner|whistler|whistling|grating|voice|cell|friend)\b/, odd: /\b(odd|old man|sluice ?keeper)\b/, marrow: /\b(marrow|neat man|lender)\b/, barman: /\b(barman|bartender|landlord|barkeep)\b/, girl: /\b(girl|child|kid|pim)\b/, warder: /\b(warder|guard|corry|jailer)\b/ };
+function whom(s, low) {
+  const all = Object.keys(CALLED).filter((k) => near[k](s)).map((k) => [k, low.search(CALLED[k])]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  return all[0]?.[0] || null;
+}
+// Speaking to somebody you haven't spoken to yet is how you meet them.
+const MEET = { nell: [/^Sit down next/, (s) => !s.f.nell], wren: [/say Wren's name$/, (s) => !s.f.wren && !s.f.free], odd: [/^Ask the old man/, (s) => !s.f.odd], marrow: [/^Sit down across/, (s) => !s.f.marrow] };
+const SPEECH = /\b(say|ask|tell|talk|speak|chat|call|shout|whisper|hello|hi|hey|sorry|sit|join|greet|name|who|what|why|how|are you|signed|i'm|it's me)\b|\?/;
+function meeting(s, low, to, list) {
+  if (!to && s.at === "customs" && near.wren(s) && !s.f.wren && /\b(hello|hey|sorry|signed|it's me|who's there|call)\b/.test(low)) to = "wren";
+  const m = MEET[to]; if (!m || !m[1](s) || !(SPEECH.test(low) || CALLED[to].test(low) && low.split(" ").length < 3) || /\b(buy|give|kiss|hug|kill|hit|rob|steal|follow|dance)\b/.test(low)) return null;
+  return list.find((ch) => m[0].test(ch.label)) || null;
+}
+// Handing things over. What the list offers comes first; the rest gets an answer.
+function giving(s, raw, low, to, list) {
+  const f = s.f; if (!/\b(give|hand|return|offer|pass|show|lend)\b/.test(low)) return null;
+  const it = low.match(/\b(purse|deed|bond|handle|ticket|letter|coat|money|drink)\b/)?.[1]; if (!it || it === "coat" || it === "drink") return null;
+  const who = to || (/\b(her|him|them)\b/.test(low) ? (it === "handle" ? "odd" : it === "bond" ? "wren" : ["nell", "wren"].find((k) => near[k](s))) : null); if (!who || !near[who](s)) return null;
+  const name = { nell: "Nell", wren: "Wren", odd: "Odd", marrow: "Marrow" }[who], offered = list.find((ch) => new RegExp(it, "i").test(ch.label) && new RegExp(name || "^$").test(ch.label) && /^(Give|Pass|Hang|Bring)/.test(ch.label)); if (offered) return offered;
+  const say = (x) => own(raw, 0, () => x);
+  if (it === "ticket" && who === "nell") return say(f.nell === 2 ? `"Not yet," says Nell. "Wait till you're stood there with it in your hand and they're ringing the bell. Then you'll know if you meant it."` : `"I couldn't," she says. "You don't know me."`);
+  if (it === "ticket" && who === "wren") return say(f.free ? `"Hang on to it," says Wren. "You might need it. You did last time."` : `"What would I do with it in here?" says Wren.`);
+  if (it === "letter" && who === "wren") return say(`"I know what it says," says Wren. "I wrote it. It took me four goes to get it down to that."`);
+  if (it === "handle" && f.handle !== "have" || it === "bond" && f.bond !== "have" || it === "deed" && f.deed !== "have" || it === "purse" && (!f.purse || f.pursed)) return "You haven't got that to give.";
+  if (it === "purse" && who === "nell") return say(`You put it down in front of her. "That's an N," she says. "That's mine, that is." She looks at you very hard. "You'd better sit down," she says.`);
+  if (it === "bond" && who === "nell") return say(`Nell reads it with her arm out, because she hasn't got her glasses. She looks at one name, and then the other. "Same pen," she says, and gives it back.`);
+  if (it === "deed" && who === "wren") return say(`"That's Nell's," says Wren. "I know that kitchen. Give it to her, not me."`);
+  if (it === "money") return say("They look at it, and then at you. It isn't that sort of difficulty.");
+  return say("They look at it, and then at you, and you put it away again.");
+}
+function tries(s, low, to, also = () => true) {
+  s.said = low; s.to = to; const t = TRY.find((x) => also(x) && x.re.test(low) && (!x.when || x.when(s)) && (!x.first || x.say(s, null, [], ""))); delete s.said; delete s.to; return t;
 }
 const SEE = {
   bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/ },
@@ -1076,15 +1156,16 @@ function look(s, low) {
   if (id === "ferry" && s.t < 240) return "It isn't in yet. There's a light, a long way out, that might be it or might be a star.";
   const k = "saw" + id, n = f[k] || 0; f[k] = n + 1; return LOOKS[id][Math.min(n, LOOKS[id].length - 1)];
 }
-function attempt(s, t, raw, low) {
-  return own(raw, t.min || 0, () => {
-    s.said = low; let said = t.say(s, null, bag(s), clock(hour(s))); delete s.said;
+function attempt(s, t, raw, low, to) {
+  return own(raw, t.min >= 10 ? t.min : 0, () => { // a few words are free; only things that really take time cost any
+    s.said = low; s.to = to; let said = t.say(s, null, bag(s), clock(hour(s))); delete s.said; delete s.to;
     const k = "try" + (t.set || TRY.indexOf(t)); if (Array.isArray(said)) { const n = s.f[k] || 0; s.f[k] = n + 1; said = said[Math.min(n, said.length - 1)]; }
     if (t.set) s.f[t.set === "tried" ? "tried" : "did_" + t.set] = true;
     return said;
   });
 }
 // Something you thought of yourself.
+const LEFT = `"Leave mine," says Wren, from the door. "They've lost me already. They won't lose me any harder for want of a bit of paper."`;
 const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 function pause(s, raw, low) {
@@ -1117,6 +1198,7 @@ export function step(old, input) {
   const paid = min || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;
   s.t += paid; s.turn++;
   s.text = text ?? arrive(s);
+  if (s.f.out && !old.f.out && !s.over) s.text += "\n\n" + LAMP;
   // You were on the dock already when they came along it.
   if (!s.scene && !s.over && s.at === "dock" && s.t >= 270 && s.t < MIDNIGHT && s.f.sent && !s.f.spoiled && !s.f.free) s.text += "\n\n" + pails(s);
   // Anyone still standing on the dock at midnight is there when the ferry loads.

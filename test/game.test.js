@@ -115,7 +115,7 @@ test("the words you type are listened to", () => {
   assert.equal(say(at({}), "customs house").state.at, "customs"); assert.equal(say(at({}), "go to the dock").state.at, "dock"); assert.equal(say(at({}), "head down to low lane").state.at, "lane");
   assert.equal(say(at({}), "sit with the woman").state.f.nell, 1);
   assert.equal(say(at({}), "wait until half past nine").state.t, 150); assert.equal(say(at({}), "wait an hour").state.t, 60); assert.match(say(at({ t: 200 }), "wait until 8").error, /been and gone/);
-  let s = say(at({ at: "lane", f: { odd: true } }), "pet the cat").state; assert.match(s.text, /Harbourmaster/); assert.equal(s.t, 5); s = say(s, "stroke the cat again").state; assert.match(s.text, /leans/);
+  let s = say(at({ at: "lane", f: { odd: true } }), "pet the cat").state; assert.match(s.text, /Harbourmaster/); assert.equal(s.t, 0); s = say(s, "stroke the cat again").state; assert.match(s.text, /leans/);
   s = say(at({ at: "customs", f: { wren: true } }), "say sorry").state; assert.match(s.text, /What for/);
   assert.ok(say(at({}), "flibbertigibbet").error); assert.equal(say(at({}), "look").state.t, 0);
   assert.match(say(at({ scene: "nellwalk", at: "bar", f: { nell: 2 } }), "I walk backwards so she can practise").did, /backwards/);
@@ -139,4 +139,24 @@ test("no, looking and waiting do what they say", () => {
   assert.ok(step(at({}), "wait until 3").error); assert.ok(step(at({}), "wait until dawn").error);
   assert.equal(step(at({ at: "dock", t: 285 }), "wait until 11:59").state.scene, "gang");
   let s = at({}), n = 0; while (!s.over && n < 1500) { const r = step(s, "look at the fire"); assert.ok(!r.error); s = r.state; n++; } assert.ok(s.over, "a night of looking ends");
+});
+
+test("the person in front of you knows you mean them", () => {
+  const at = (o) => ({ ...start(H), ...o }), did = (o, x) => { const q = step(at(o), x); return q.error ? "! " + q.error : `${q.did} | ${q.state.text}`; };
+  const cell = { at: "customs", t: 60, f: {} }, bar = { t: 25, f: {} }, late = { at: "dock", t: 285, f: { walked: true, nell: 2, free: "drain", wren: true, know: true } }, gang = { ...late, t: 300, scene: "gang" };
+  for (const x of ["say Wren's name", "wren?", "talk to the person whistling", "I'm sorry, I signed your name", "hello?", "go to the grating"]) assert.match(did(cell, x), /You got old/, x);
+  assert.match(did(bar, "ask the lady why she keeps staring at the clock"), /^Sit down next/);
+  assert.match(did({ at: "customs", f: { wren: true } }, "I won't leave without you"), /^Tell Wren you won't/);
+  assert.match(did(late, "tell nell I'm sorry I'm late"), /says Nell/); assert.match(did(late, "tell wren I'm sorry"), /says Wren/);
+  assert.match(did({ t: 100, f: { nell: 2, purse: true } }, "give nell her purse back"), /that's the fare/);
+  assert.match(did({ t: 40, f: { nell: 2 } }, "give nell my ticket"), /Not yet/); assert.match(did(late, "give nell my ticket"), /Not yet/);
+  assert.match(did(gang, "tell wren the truth"), /^! .*write it down/); assert.match(did(gang, "wren"), /^! /); assert.match(did(gang, "give wren my ticket"), /^Give Wren your ticket/); assert.match(did(gang, "sail away on the ferry"), /^! That one can't/);
+  assert.match(did({ at: "ropewalk", t: 200, scene: "box", f: { free: "drain" } }, "pull the left drawer and burn the bond"), /Leave mine/);
+  assert.match(did({ at: "bar", f: {} }, "sit with the woman"), /^Sit down/);
+});
+
+test("the last screen says how everybody got on", () => {
+  let s = plan(H, ...KNOWING), f = stage(s).fates.map((x) => x.text).join(" "); assert.match(f, /walking home.*Dry\. You said it, and the coat/);
+  s = step({ ...start(H), at: "dock", t: 300, scene: "gang" }, "stay").state; assert.match(stage(s).fates.map((x) => x.text).join(" "), /At the salt works/);
+  s = step({ ...start(H), at: "customs", f: { wren: true, bond: "have", know: true } }, "burn the bond").state; assert.match(s.text, /\[\[out\]\]/);
 });
