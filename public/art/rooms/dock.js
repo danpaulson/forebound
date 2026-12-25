@@ -178,7 +178,7 @@ export default {
     queue: { x: 232, y: 132, box: [236, 82, 62, 44] }, ferry: { x: 334, y: 134, box: [304, 60, 52, 66] }, away: { x: 342, y: 151, box: [304, 94, 24, 60] }, exit: { x: 374, y: 146, box: [364, 78, 36, 100] },
   },
   people: {
-    clerk: { x: 39, y: 122 }, foreman: { x: 224, y: 126, flip: true }, nell: { x: 112, y: 132 },
+    clerk: { x: 39, y: 122 }, foreman: { x: 224, y: 126, flip: true }, nell: { x: 112, y: 132 }, away: { x: 316, y: 151, pose: "wait" },
     queue1: { x: 298, y: 125 }, queue2: { x: 281, y: 124 }, queue3: { x: 264, y: 126 }, queue4: { x: 247, y: 124 },
     bonded1: { x: 300, y: 148 }, bonded2: { x: 278, y: 149 }, bonded3: { x: 256, y: 148 }, wren: { x: 234, y: 149 },
   },

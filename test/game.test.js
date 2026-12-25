@@ -158,7 +158,9 @@ test("the person in front of you knows you mean them", () => {
   for (const x of ["don't board without Wren", "why are they on the chain?", "should I get on the ferry?", "look at the pen", "the chain", "ferry", "I'd never get on"]) assert.match(did(chained, x), /^! /, x);
   for (const x of ["give wren a hug", "get on if wren does", "would nell like a ticket?", "ticket"]) assert.match(did(gang, x), /^! /, x);
   for (const x of ["ask him why", "go back", "man", "why won't he stay?"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);
-  for (const x of ["ask him to stay", "stay", "tell him to stay"]) assert.match(did(man, x), /it's just the words/, x);
+  for (const x of ["I stay here", "stay here", "I'll stay", "stay on the dock"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);
+  assert.equal(step(at({ at: "bar" }), "wait ten minutes for the boat").state.t, 10); assert.equal(step(at({ at: "dock", t: 270 }), "wait ten minutes for the ferry").state.t, 280);
+  for (const x of ["ask him to stay", "stay", "tell him to stay", "you should stay"]) assert.match(did(man, x), /it's just the words/, x);
   for (const x of ["get on the ferry", "I'll get on", "board", "go aboard"]) assert.match(did(chained, x), /^Get on/, x);
   const boxed = { at: "ropewalk", t: 200, scene: "box", f: { wren: true, nell: 2 } }, purse = { t: 100, f: { nell: 2, purse: true } }, bond = { at: "customs", t: 200, f: { wren: true, bond: "have" } }, onlywren = { ...gang, f: { free: "drain", wren: true, nell: 2 } };
   for (const x of ["Get on the ferry only after Wren boards", "Get on the ferry? No.", "Take my place in the queue", "the ferry goes on without me", "sign language", "let me think", "I might stay"]) assert.match(did(chained, x), /^! /, x);

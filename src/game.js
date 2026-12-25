@@ -914,7 +914,7 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
   else if (f.nell) {
     p.push(f.walked ? `Nell walks back up the wall by herself. ${f.brave === true ? "She'd said it perfectly. She just hadn't said it to him." : f.brave ? "Five words, she'd got it down to. She'd said them to Wren, and a warder, and two dinner pails." : "She's got four good reasons now, and nobody to give them to."}` : "The barman puts the last stool up at a quarter past, with nobody on it. She's in again on Friday. Just a half.");
     if (f.nellword && !f.walked) p.push("You'd said eleven. She'd had her coat on.");
-    if (f.pursed) p.push(f.walked ? "" : "She had the fare in her coat the whole time. It was never really the fare."); else if (f.purse) p.push(f.walked ? "" : "You still have a purse with an N on it. You hand it in at the bar, and the barman puts it next to the clock.");
+    if (f.pursed) p.push(f.walked ? "" : "She had the fare in her coat the whole time. It was never really the fare."); else if (f.purse) p.push(f.walked ? "" : how === "board" || end === "taken" ? "You still have a purse with an N on it." : "You still have a purse with an N on it. You hand it in at the bar, and the barman puts it next to the clock.");
     if (f.deed === "have") p.push("The deed's still in your coat, with the blue thread round it.");
   } else p.push("You never found out why the woman at the bar kept looking at the clock.");
 
@@ -932,14 +932,14 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
     else if (f.handle === "have") p.push("The handle was in your coat the whole time.");
     else if (f.oddword) p.push("\"People say that,\" he'd told you.");
   } else if (f.lanewalk) p.push("At twenty past twelve the sea comes into Low Lane. You'd stood in that street. You'd seen the washing out, and an old man swearing at a gate, and you hadn't asked.");
-  else p.push(f.board || f.barman ? "At twenty past twelve there's the high water, the one you'd been told about. You'd been told which street, as well. In the morning you go and look at it from the top of the steps." : "In the night you hear water, a lot of it, somewhere below you. You never went down to Low Lane, so you don't know what you're listening to.");
+  else p.push(f.board || f.barman ? "At twenty past twelve there's the high water, the one you'd been told about. You'd been told which street, as well." + (how === "board" || end === "taken" ? "" : " In the morning you go and look at it from the top of the steps.") : "In the night you hear water, a lot of it, somewhere below you. You never went down to Low Lane, so you don't know what you're listening to.");
 
   // Marrow, if you had both papers out of his box
   if (f.bond && f.deed && end !== "taken") p.push(`[[empty]]
 
 On the Ropewalk, Marrow opens the box, because he likes to look at them before bed. He looks in one drawer, and then in the other. Then he turns the box round, and looks at the back for a long time.`);
 
-  if (f.away === 2 && how === "board") p.push("[[]]", "You never see the man with the small case again. You do look.");
+  if (f.away === 2 && (how === "board" || end === "taken")) p.push("[[]]", "You never see the man with the small case again. You do look.");
   else if (f.away === 2) p.push("[[]]", "You see the man with the small case again on the Saturday. He's carrying somebody's shopping. He lifts his hat, and she asks him who that was.");
   else if (f.away === 1) p.push("There was a man on the dock who only wanted asking.");
 
@@ -1098,9 +1098,10 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
-  if (!s.scene && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
+  const timed = /\b(until|till|til|\d+|minutes?|mins?|hours?|hrs?)\b/.test(low);
+  if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
-  if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
+  if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
   // Looking is free, and who you're talking to matters more than what the list was about to say.
   if (/^(i |just )?(look|examine|inspect|watch|study|stare|peer|glance|x|see)\b/.test(low)) {
@@ -1151,7 +1152,7 @@ const FINAL = [
   [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
   [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /^(?!.*\bmy\b).*\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
   [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
-  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /\bstay\b/, "ask tell beg say him man stay he should you here"],
+  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(please |just )*stay( please)?$|\b(ask|tell|beg|say|you)\b.*\bstay\b/, "ask tell beg say him man stay he should you"],
   [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],
   [/^Give Marrow the handle/, /\b(give|hand|sell|swap|trade)\b.*\bhandle\b/, "give hand sell swap trade marrow him odd crank handle for of wren bond nell deed house take"],
 ].map(([label, verb, words]) => [label, verb, new Set(`${FILL} ${words}`.split(" "))]);
@@ -1219,7 +1220,7 @@ function look(s, low) {
 function attempt(s, t, raw, low, to) {
   return own(raw, t.costs || (t.min >= 10 ? t.min : 0), () => { // a few words are free; only things that really take time cost any
     s.said = low; s.to = to; let said = t.say(s, null, bag(s), clock(hour(s))); delete s.said; delete s.to;
-    const k = "try" + (t.set || TRY.indexOf(t)); if (Array.isArray(said)) { const n = s.f[k] || 0; s.f[k] = n + 1; said = said[Math.min(n, said.length - 1)]; }
+    const k = "said_" + (t.set || t.re.source.replace(/\W+/g, "").slice(0, 24) + t.say.toString().length); if (Array.isArray(said)) { const n = s.f[k] || 0; s.f[k] = n + 1; said = said[Math.min(n, said.length - 1)]; }
     if (t.set) s.f[/^(tried|owned)$/.test(t.set) ? t.set : "did_" + t.set] = true;
     return said;
   });
