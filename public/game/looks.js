@@ -9,7 +9,7 @@ export const LOOKS = {
   window: ["The blind's half down. Behind it a clerk is eating a sandwich in secret.", "You've got your ticket already. It's the only thing you were ever early for."],
   ferry: ["The last ferry. It leaves at midnight, and it always has.", "Lamps in every window. From here it looks like a street that decided to go somewhere."],
   queue: ["People with bundles, standing near each other as if by accident."],
-  wren: ["A grating the width of a face. It's dark on the other side.", "Somebody in there is whistling the wrong note, on purpose."],
+  wren: ["A grating the width of a face. It's dark on the other side.", "The bars are worn shiny at about the height of a hand."],
   warder: ["One lit door, one warder, one supper going cold.", "He's got a whistle on a string. He touches it now and then, to see that it's there."],
   roof: ["Ivy, slates, a chimney stack. Somebody lighter than most could manage it."],
   drain: ["There's always a drain."],
@@ -21,7 +21,7 @@ export const LOOKS = {
   wreck: ["Half a boat, and it's jammed in there like a cork. Something moved."],
   handle: ["A crank handle on a hook. It's the only polished thing in the hut."],
   doors: ["Thirty-one doors. You can hear somebody singing behind the nearest one, to a baby or to themselves."],
-  girl: ["She's putting a hat on a cat. The cat has decided to outlive this.", "\"He's called Admiral,\" she says. That's all she's prepared to say."],
+  girl: ["She's putting a hat on a cat. The cat has decided to outlive this.", "\"He's called Harbourmaster,\" she says. That's all she's prepared to say."],
   empty: ["Nothing here you haven't already seen to."],
 };
 export const NAMES = { nell: "Nell", barman: "The barman", clock: "The clock", fire: "The fire", board: "Notice board", foreman: "The foreman", window: "Ticket window", ferry: "The ferry", queue: "The queue", wren: "The grating",

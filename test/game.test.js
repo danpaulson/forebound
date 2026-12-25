@@ -29,7 +29,7 @@ test("words work like numbers, and a tie asks", () => {
   let s = start(who("ogre", "warrior", "scribe"));
   assert.match(pick(s, "sit with the woman").label, /Sit down/);
   assert.match(pick(s, "go to the dock").label, /ferry dock/);
-  assert.equal(typeof pick(s, "xyzzy"), "string");
+  assert.equal(typeof pick(s, "qwrtz"), "string");
   assert.equal(typeof pick(s, "99"), "string");
   assert.equal(typeof pick(s, ""), "string");
   for (const c of choices(s)) assert.equal(pick(s, c.label).label, c.label);
@@ -107,4 +107,25 @@ test("what Codex found", () => {
   s = plan(at({ t: 200, at: "ropewalk", f: { trick: true, handle: "sold", bond: "have" } }), /Break into/, /off Marrow's hook/); assert.deepEqual([s.f.deed, s.f.handle], ["have", "have"]);
   s = plan(at({ t: 290, at: "dock", tickets: 2, f: { free: "drain", walked: true, nell: 2, know: true } }), /Wait here/, /Give Wren/, /Give Nell/); assert.equal(s.scene, "words");
   s = plan(at({ t: 290, at: "dock", f: { free: "nell", walked: true, nell: 2 } }), /Wait here/, /Give Wren/); assert.ok(step(s, "I signed your name").state.f.truth); assert.ok(!step(s, "Write me back soon").error);
+});
+
+test("the words you type are listened to", () => {
+  const at = (o) => ({ ...start(H), ...o }), say = (s, x) => step(s, x);
+  for (const x of ["don't go to the customs house, stay here", "ask the barman who runs the customs house", "what is at the customs house?", "walk backwards", "I tell the barman about the dock"]) { const q = say(at({}), x); assert.ok(q.error || q.state.at === "bar", x); }
+  assert.equal(say(at({}), "customs house").state.at, "customs"); assert.equal(say(at({}), "go to the dock").state.at, "dock"); assert.equal(say(at({}), "head down to low lane").state.at, "lane");
+  assert.equal(say(at({}), "sit with the woman").state.f.nell, 1);
+  assert.equal(say(at({}), "wait until half past nine").state.t, 150); assert.equal(say(at({}), "wait an hour").state.t, 60); assert.match(say(at({ t: 200 }), "wait until 8").error, /been and gone/);
+  let s = say(at({ at: "lane", f: { odd: true } }), "pet the cat").state; assert.match(s.text, /Harbourmaster/); assert.equal(s.t, 5); s = say(s, "stroke the cat again").state; assert.match(s.text, /leans/);
+  s = say(at({ at: "customs", f: { wren: true } }), "say sorry").state; assert.match(s.text, /What for/);
+  assert.ok(say(at({}), "flibbertigibbet").error); assert.equal(say(at({}), "look").state.t, 0);
+  assert.match(say(at({ scene: "nellwalk", at: "bar", f: { nell: 2 } }), "I walk backwards so she can practise").did, /backwards/);
+});
+
+test("everything you might try has an answer in every place, and nothing leaks", async () => {
+  const { TRY } = await import("../src/try.js"); let n = 0;
+  for (const x of TRY) for (const place of ["bar", "dock", "customs", "ropewalk", "lane"]) for (const f of [{}, { nell: 2, wren: true, odd: true }, { free: "bond", wren: true, know: true, handle: "sold", odd: true }]) {
+    const s = { ...start(H), at: place, t: 160, f, said: "ask" }; if (x.when && !x.when(s)) continue;
+    for (const line of [x.say(s, null, ["1 ferry ticket"], "9:40")].flat()) { n++; assert.ok(typeof line === "string" && line && !/undefined|null|NaN/.test(line), String(x.re) + place); }
+  }
+  assert.ok(n > 200);
 });

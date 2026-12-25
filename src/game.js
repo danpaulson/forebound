@@ -3,6 +3,9 @@
 // A state is plain JSON. view(s) says what the player sees, step(s, input) returns the next state.
 // Every cost is shown as a range before it is paid; test/ checks that nothing ever falls outside it.
 
+import { TRY } from "./try.js";
+import { LOOKS } from "../public/game/looks.js";
+
 export const RACES = ["human", "dwarf", "gnome", "wood elf", "dark elf", "ogre"];
 export const CLASSES = ["warrior", "ranger", "shaman", "rogue", "wizard", "paladin"];
 export const PASTS = ["soldier", "gravedigger", "scribe", "burglar", "herder", "fiddler"];
@@ -442,13 +445,13 @@ That was the paper that counted. There's nobody now who can make you say a thing
         free(s, "oath");
         return [40, `He's never been offered one before. He doesn't know what to do with his hat, and he makes you say it three times while he writes it down. "On your oath, then," he says, and gets the keys. You both know what the oath says: Wren is back here by dawn. Wren looks at you all the way down the street. "You're going to keep that one," Wren says, "aren't you." It isn't a question, and it's going to be a problem.`];
       });
-      add("Go in at the front and fight the warder", "fight warder front", [0, 0], () => { s.scene = "warder"; return [0, FIGHTS.warder.look]; });
+      add("Go in at the front and fight the warder", "fight warder front attack hit knock out punch", [0, 0], () => { s.scene = "warder"; return [0, FIGHTS.warder.look]; });
     }
   }
 
   if (s.at === "ropewalk") {
     if (!f.beaten && !f.purse) {
-      add(f.nell === 2 ? "Have it out with the two collectors over Nell's purse" : "Have it out with the two men in the alley", "fight collectors men purse", [0, 0], () => { s.scene = "collectors"; return [0, FIGHTS.collectors.look]; });
+      add(f.nell === 2 ? "Have it out with the two collectors over Nell's purse" : "Have it out with the two men in the alley", "fight collectors men purse attack hit punch", [0, 0], () => { s.scene = "collectors"; return [0, FIGHTS.collectors.look]; });
       if (f.nell === 2 && is(s, "rogue", "burglar")) add("Lift Nell's purse on the way past (you know how: " + (is(s, "burglar") ? "burglar" : "rogue") + ")", "lift steal purse pickpocket", [25, 40], () => {
         f.purse = true;
         return [30, "You ask the tall one for directions. He gives them, with gestures, and each gesture opens his coat. It takes three streets' worth. You thank him and go the wrong way."];
@@ -529,7 +532,7 @@ Forty years of rust, two people, one handle. It goes down an inch at a time, and
         return beforeTide(s, 10, "woken", `Wren watches Odd blow air for a bit. "Move over," says Wren.\n\n${CALL(s, "It's Wren in the middle of the street, with two fingers in and both eyes shut.")}`, SOAKED);
       });
       else if (f.song) add("Whistle Wren's song, wrong note and all", "whistle wren song call note wake", [15, 15], () => beforeTide(s, 15, "woken", CALL(s, "You stand in the middle of the street and whistle a drinking song at thirty-one shut doors. You feel stupid as far as the fourth line. Then there's the note."), SOAKED));
-      add("Go door to door and get everyone uphill", "door wake people warn uphill", [30, 75], () => {
+      add("Go door to door and get everyone uphill", "door wake people warn uphill knock everybody everyone street", [30, 75], () => {
         f.hill = true;
         const m = best(s, 75, { fiddler: 40, human: 50 }) - (f.free ? 10 : 0);
         return beforeTide(s, m, "woken", `${is(s, "fiddler") ? "You borrow a fiddle and play something nobody could sleep through, badly, on purpose, all the way down the street." : "Thirty-one doors. At the first ten they argue. After that they can see the first ten."} They carry what they can. It turns out that what people can carry is mostly chairs. The houses will flood, and nobody will be in them.${f.dug ? " Odd stays by the gate." : f.odd && !f.handle ? " Odd goes last. He takes the handle with him, so that nobody can say he left it." : ""}`, SOAKED);
@@ -901,7 +904,7 @@ ${how === "board" ? "It's just getting light on the far bank, and there's nowher
 "I'm not going to say it isn't, either. I'm tired, and I want some toast."`, coat);
   if (end === "low") p.push(`[[low]]
 
-In the morning the tide's so far out that you can see things people lost. Low Lane is having its breakfast along the top of the sea wall, on the chairs${f.up || f.hill ? ", because the chairs were out anyway" : ", because Odd told one person, and one's enough"}. The girl introduces you to the cat. The cat's called Harbourmaster.
+In the morning the tide's so far out that you can see things people lost. Low Lane is having its breakfast along the top of the sea wall, on the chairs${f.up || f.hill ? ", because the chairs were out anyway" : ", because Odd told one person, and one's enough"}. ${f.did_cat ? "Harbourmaster comes the whole length of the wall to lean on your leg." : "The girl introduces you to the cat. The cat's called Harbourmaster."}
 
 Somebody gives Wren a cup of tea. After a bit, somebody gives you one.`, coat, `Then you walk back along the wall, the two of you. Nobody's said it's all right, and you haven't asked. Wren is whistling. It gets to the note, and it goes where it goes.
 
@@ -979,7 +982,7 @@ export function stage(s) {
 }
 
 const SMALL = new Set("the a an to and of in on at it her his with for you your is i my go get that them so into up us we".split(" "));
-const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w && !SMALL.has(w));
+const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
 
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
@@ -1016,18 +1019,77 @@ It's a while before either of you says anything else.
   }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
-  const want = tokens(raw);
-  if (!want.length) return `Say a number from 1 to ${list.length}, or a few words of the one you mean.`;
-  const scored = list.map((ch) => {
-    const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]);
-    return [want.filter((w) => all.has(w)).length + (/^\s*go\b/i.test(raw) && ch.label.startsWith("Go ") ? 0.5 : 0) + (raw.toLowerCase() === ch.label.toLowerCase() ? 50 : 0), ch];
+  const low = raw.toLowerCase().replace(/[’`]/g, "'"), exact = list.find((ch) => ch.label.toLowerCase() === low);
+  if (exact) return exact;
+  // "Don't go there" is not a way of going there.
+  if (s.scene ? /^(please )?(don't|do not)\b/.test(low) : /^(please )?(don't|do not|never|not|no)\b|\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  if (!s.scene && /\bwait\b/.test(low) && !/\bferry\b/.test(low)) return pause(s, raw, low);
+  if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
+  // Looking is free, and some things matter more than whatever the list was about to say.
+  const mine = s.scene ? null : TRY.find((x) => { s.said = low; const yes = x.first && x.re.test(low) && (!x.when || x.when(s)); delete s.said; return yes; });
+  if (mine) return attempt(s, mine, raw, low);
+  if (!s.scene && /^(look at|look in|examine|inspect|watch|study|x|see) /.test(low)) { const l = look(s, low); if (l) return own(raw, 0, () => l); }
+  if (!s.scene && /^(help|\?|commands?|quit|exit|leave|go out|go outside|outside|out)$/.test(low)) return /leave|out/.test(low) ? "Out to where? Say the place." : `Say a number from 1 to ${list.length}, or say what you'd like to do. Trying things is allowed.`;
+  if (s.scene === "gang" && /\b(get on|go aboard|board)\b/.test(low)) { const on = list.find((ch) => ch.label === "Get on the ferry"); if (on) return on; }
+  let want = tokens(raw); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
+  if (!want.length) return `Say a number from 1 to ${list.length}, or what you'd like to do.`;
+  // You only go somewhere if you say you're going, or say nothing but where.
+  const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
+  const scored = list.filter((ch) => going || !ch.label.startsWith("Go to ")).map((ch) => {
+    const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]), hits = want.filter((w) => all.has(w)).length;
+    return [hits + (going && ch.label.startsWith("Go to ") ? 0.5 : 0), ch, hits / want.length];
   }).sort((a, b) => b[0] - a[0]);
-  if (scored[0][0] < 1) return `Nothing here matches that. Say a number from 1 to ${list.length}, or a few words of the one you mean.`;
-  if (scored[1] && scored[1][0] === scored[0][0]) {
-    const tie = scored.filter((x) => x[0] === scored[0][0]).map((x) => list.indexOf(x[1]) + 1).sort((a, b) => a - b);
+  const top = scored[0], sure = top && (top[2] >= 0.6 || (top[0] >= 2 && top[2] >= 0.4));
+  if (!sure && !s.scene) {
+    s.said = low; const t = TRY.find((x) => x.re.test(low) && (!x.when || x.when(s))); delete s.said;
+    if (t) return attempt(s, t, raw, low);
+  }
+  if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. Say a number from 1 to ${list.length}, or a few words of the one you mean.` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
+  if (scored[1] && scored[1][0] === top[0] && /^(talk|speak|chat)\b/.test(low)) { const a = scored.find((x) => x[0] === top[0] && /^(Ask|Tell|Sit)/.test(x[1].label)); if (a) return a[1]; }
+  if (scored[1] && scored[1][0] === top[0]) {
+    const tie = scored.filter((x) => x[0] === top[0]).map((x) => list.indexOf(x[1]) + 1).sort((a, b) => a - b);
     return `That could be ${tie.slice(0, -1).join(", ")} or ${tie.at(-1)}. Say which number.`;
   }
-  return scored[0][1];
+  return top[1];
+}
+const SEE = {
+  bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/ },
+  dock: { board: /board|notice|list/, foreman: /foreman|salt|sack/, window: /window|clerk|ticket/, ferry: /ferry|boat|ship/, queue: /queue|people/ },
+  customs: { wren: /wren|grating|cell|bars/, warder: /warder|guard|corry/, roof: /roof|ivy|chimney/, drain: /drain/ },
+  ropewalk: { marrow: /marrow|window|plate|stair|office/, collectors: /men|man|collector/ },
+  lane: { odd: /odd|old man/, gate: /gate|sluice/, wreck: /wreck|boat|eel/, handle: /handle|hut|hook/, doors: /door|house|street/, girl: /girl|child|cat|pim/ },
+};
+function look(s, low) {
+  const f = s.f, id = Object.keys(SEE[s.at]).find((k) => SEE[s.at][k].test(low));
+  if (/\bwren\b/.test(low) && f.free && !f.wrenAboard) return f.did_sorry ? "Wren sees you looking." : "Wren is thinner, and has a new way of standing, with one shoulder to the wall. The rest is the same. It's a bit like finding your own handwriting in a library book.";
+  if (!id) return null;
+  if (id === "nell" && (f.sent || f.walked)) return "There's just the stool.";
+  if (id === "wren" && (f.free || (f.sent && !f.spoiled && s.t >= f.sent + 60))) return "It's dark on the other side of the grating, and there's nobody in the dark.";
+  if (id === "collectors" && (f.purse || f.beaten)) return "They've found somewhere else to lean.";
+  if (id === "wreck" && f.dug) return "It's in pieces, up the street, being firewood.";
+  if (id === "handle" && f.handle && f.handle !== "back") return "There's a hook, and there's nothing on it.";
+  if (id === "gate" && f.lane === "dry") return "It's down. There's a dark line on the wall above it where the sea has got to, and it's still climbing.";
+  if (id === "ferry" && s.t < 240) return "It isn't in yet. There's a light, a long way out, that might be it or might be a star.";
+  const k = "saw" + id, n = f[k] || 0; f[k] = n + 1; return LOOKS[id][Math.min(n, LOOKS[id].length - 1)];
+}
+function attempt(s, t, raw, low) {
+  return own(raw, t.min || 0, () => {
+    s.said = low; let said = t.say(s, null, bag(s), clock(hour(s))); delete s.said;
+    const k = "try" + (t.set || TRY.indexOf(t)); if (Array.isArray(said)) { const n = s.f[k] || 0; s.f[k] = n + 1; said = said[Math.min(n, said.length - 1)]; }
+    if (t.set) s.f[t.set === "tried" ? "tried" : "did_" + t.set] = true;
+    return said;
+  });
+}
+// Something you thought of yourself.
+const own = (raw, min, fn) => c(raw.replace(/[^\p{L}\p{N}' .,!?-]/gu, "").slice(0, 80), "", [min, min], () => [min, fn()]);
+function pause(s, raw, low) {
+  const at = low.match(/(?:until|till|til) (?:(half past|quarter past|quarter to) )?(\d{1,2}|seven|eight|nine|ten|eleven|midnight)(?::(\d\d))?/), words = { seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, midnight: 12 };
+  let min = 15;
+  if (at) min = ((words[at[2]] || Number(at[2])) - 7) * 60 + (at[3] ? Number(at[3]) : { "half past": 30, "quarter past": 15, "quarter to": -15 }[at[1]] || 0) - s.t;
+  else if (/half an hour/.test(low)) min = 30; else if (/\bhour/.test(low)) min = 60; else if (/(\d{1,3})\s*min/.test(low)) min = Number(low.match(/(\d{1,3})\s*min/)[1]);
+  if (!(min > 0)) return "That's been and gone.";
+  if (min > MIDNIGHT - s.t) min = Math.max(5, MIDNIGHT - s.t);
+  return own(raw, min, () => { const late = s.t + min >= 240; return { bar: "You sit and watch the clock. So does everybody else. It isn't a big room.", dock: "You wait. The water goes up and down against the boards, slightly more up than down.", customs: "You stand across the street with your collar up. The warder turns a page, and later on he turns it back.", ropewalk: "You wait in the dark with the smell of tar. Somebody coughs, and it isn't you.", lane: late ? "You wait. The channel's up over the third brick. You didn't see it do it." : "You sit on somebody's step. Nobody minds. The channel comes up by one brick." }[s.at]; });
 }
 
 // One move. Never changes the state it was given. Returns { state, did } or { error }.
@@ -1040,6 +1102,8 @@ export function step(old, input) {
   s.text = text ?? arrive(s);
   // You were on the dock already when they came along it.
   if (!s.scene && !s.over && s.at === "dock" && s.t >= 270 && s.t < MIDNIGHT && s.f.sent && !s.f.spoiled && !s.f.free) s.text += "\n\n" + pails(s);
+  // Anyone still standing on the dock at midnight is there when the ferry loads.
+  if (!s.over && !s.scene && s.t >= MIDNIGHT && s.at === "dock" && old.at === "dock" && !old.scene) { s.scene = "gang"; s.text += "\n\n" + gangText(s); }
   if (!s.over && s.t >= MIDNIGHT && !["gang", "nellwalk", "yourgo", "words", "sixty"].includes(s.scene)) {
     // Late to the dock with Nell: the boat has gone without either of you.
     if (s.f.walked && !old.f.walked && !s.f.sent) s.f.nellAboard = false; // left at the dock in good time, with her fare, she boards without you

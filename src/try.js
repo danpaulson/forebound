@@ -1,0 +1,87 @@
+// Things nobody offered you. Each is tried in order; the first that fits answers. No model, no dice: somebody wrote all of these.
+// { re, at?, when?, min?, say(s, m), set? }  min: what it costs (0 if left out). say may return a list: one for each time you do it, the last one stays.
+const has = {
+  nell: (s) => (s.at === "bar" && !s.f.walked && !s.f.sent) || (s.at === "dock" && s.f.walked && !s.f.nellAboard && !s.f.nellAway),
+  wren: (s) => s.f.free && !s.f.wrenAboard,
+  cell: (s) => s.at === "customs" && s.f.wren && !s.f.free && (!s.f.sent || s.f.spoiled),
+  marrow: (s) => s.at === "bar" && s.t >= 150 && s.t < 215,
+};
+const bar = (s) => s.at === "bar", dock = (s) => s.at === "dock", lane = (s) => s.at === "lane", rope = (s) => s.at === "ropewalk", customs = (s) => s.at === "customs";
+const nell = (s) => (s.f.nell ? "Nell" : "the woman with the silver hair"), Nell = (s) => (s.f.nell ? "Nell" : "The woman with the silver hair");
+
+export const TRY = [
+  { first: true, re: /\b(signed|truth|confess\w*|forged|bought (a|the|this) coat)\b/, when: has.cell, min: 5, set: "tried", say: () => [`[[grating]]\n\n"Wren," you say. "The name on the bond."\n\nNothing, for a bit. Then, quite close to the bars, "Not down a hole."\n\n"What?"\n\n"If you're going to say it, you can say it to my face. I'm not having it shouted down a hole in the street." You can hear Wren sitting down again. "So you'd better get me out," says Wren.`, `"To my face," says Wren.`] },
+  { first: true, re: /\b(signed|truth|confess\w*|forged|bought (a|the|this) coat)\b/, when: (s) => has.wren(s) && !s.f.truth, min: 5, say: () => [`"Not while we're running about," says Wren. "I'd only hear half of it, and you'd only say half of it." Wren walks on a bit. "Later," says Wren. "When there's nothing else to do."`, `"Later," says Wren.`] },
+  // ---- your own things
+  { re: /\b(read|look at|check|open|unfold)\b.*\bletter\b|^letter$/, say: () => `[[letter]]\n\n"Customs house. Before midnight." You've read it often enough that it's coming apart at the fold.` },
+  { re: /\b(sell|pawn|swap|trade)\b.*\bcoat\b/, when: bar, min: 5, say: (s) => [`The barman turns the collar over and looks at the stitching. "Sixty, that would have been," he says. "New." He gives it back. "Not now, though."`, `"I've told you what it's worth," says the barman.`] },
+  { re: /\b(give|offer|lend|put)\b.*\bcoat\b/, when: has.wren, min: 5, say: (s) => (s.f.coat ? "It's on Wren already." : [`You hold it out. "What's that for?" says Wren.\n\n"You look cold."\n\n"I'm fine," says Wren, who isn't, and looks at the coat, and then at you, for slightly too long.`, `"I said I'm fine," says Wren.`]) },
+  { re: /\b(give|offer|lend|put)\b.*\bcoat\b/, when: has.cell, min: 5, say: () => `You try to get it through the bars. It's too good a coat. It won't squash. "Never mind," says Wren.` },
+  { re: /\bcoat\b/, say: (s) => (s.f.coat ? "Wren's got it." : s.f.know ? "It's a good coat. Horn buttons, and a proper lining. You've had it three and a half years, and it's never once been warm enough." : "It's a good coat. Horn buttons, and a proper lining. People notice it before they notice you.") },
+  { re: /\b(inventory|pockets?|what (do|have) i (have|got)|what am i carrying)\b/, say: (s, m, bag) => `You go through your pockets. ${bag.join(", ")}. A letter. Some fluff.` },
+  { re: /\b(what(’|')?s the )?(time|clock)\b/, say: (s, m, bag, now) => (s.at === "bar" ? `The clock over the bottles says ${now}. The barman says it's right.` : `You can see the clock tower from here. You can see it from everywhere. ${now}.`) },
+  { re: /\b(burn|tear|rip|throw|bin)\b.*\bletter\b/, say: () => "You get it as far as out of your pocket." },
+
+  // ---- sorry
+  { re: /\b(sorry|apolog\w+|forgive)\b/, when: has.cell, min: 5, say: () => [`"What for?" says Wren, straight away.\n\nYou say for being late.\n\n"Right," says Wren.`, `"You've done that one," says Wren.`], set: "sorry" },
+  { re: /\b(sorry|apolog\w+|forgive)\b/, when: has.wren, min: 5, say: () => [`"What for?" says Wren, and actually stops walking.\n\nYou say for all of it.\n\n"All of it," says Wren. "That's handy." And sets off again.`, `"Is there a longer version?" says Wren.`], set: "sorry" },
+  { re: /\b(sorry|apolog\w+|forgive)\b/, when: has.nell, min: 5, say: (s) => `"You've not done anything to me," says ${nell(s)}. She looks at you a bit longer. "Who have you done it to?"` },
+  { re: /\b(sorry|apolog\w+|forgive)\b/, when: (s) => lane(s) && s.f.handle === "sold", min: 5, say: () => `"What for?" says Odd.\n\nYou can't think where to start. "The weather," you say.\n\n"That's not you," says Odd.` },
+  { re: /\b(sorry|apolog\w+|forgive)\b/, say: () => "There's nobody here you owe it to." },
+
+  // ---- moving oddly
+  { re: /\bbackwards?\b/, when: dock, min: 5, say: () => ["You walk the whole length of the dock backwards. You get to see everything just after you've gone past it. A boy with a bucket copies you as far as the ticket window.", "You do it again. The boy's gone home. It isn't the same."], set: "backwards" },
+  { re: /\bbackwards?\b/, when: (s) => has.wren(s), min: 5, say: () => `You turn round and walk backwards in front of Wren.\n\n"What are you doing?"\n\n"Looking at you."\n\n"Well, stop it," says Wren, and doesn't look away first.`, set: "backwards" },
+  { re: /\bbackwards?\b/, when: bar, min: 5, say: () => `You go as far as the door backwards, and come back. "Mind the step," says the barman, about four seconds too late.` },
+  { re: /\bbackwards?\b/, min: 5, say: () => "You go a little way backwards. It's surprising how much you'd walked straight past." },
+  { re: /\b(dance|jig)\b/, min: 5, say: (s) => (has.wren(s) ? `You do a few steps. Wren watches with both arms folded. "Four years," says Wren, "and you're still going on the wrong foot."` : s.at === "lane" ? "You do a few steps on the wet stones. The girl puts the cat down so that it can see." : "You do a few steps. Nobody joins in. It's better than you'd think.") },
+  { re: /\b(swim|dive|jump|leap)\b/, when: (s) => dock(s) || lane(s), say: () => "You go and look at the water. It's black, and it's moving, and there's nothing in it that you need. You step back." },
+  { re: /\b(climb)\b/, min: 5, say: () => "You get about a yard up. From there you can see the same things from slightly higher." },
+  { re: /\b(sleep|nap|lie down|rest|bed)\b/, min: 30, say: (s) => (bar(s) ? "You put your head down on your arms. When you look up it's half an hour later, and somebody has moved the candle away from your sleeve." : "You find somewhere to sit and shut your eyes. It's half an hour before you open them, and nothing has waited for you.") },
+
+  // ---- noises
+  { re: /\b(whistle|hum|sing)\b/, when: has.cell, min: 5, say: () => [`You whistle it back, the way it's supposed to go.\n\nThere's a silence behind the bars. "No," says Wren.`, `"Still no," says Wren.`] },
+  { re: /\b(whistle|hum|sing)\b/, when: lane, min: 5, say: () => ["You whistle something. A window goes up. You can feel somebody listening to it as far as the end of the verse. The window goes down again.", "You try something else. No windows this time."] },
+  { re: /\b(whistle|hum|sing|play)\b/, when: bar, min: 5, say: () => `You get as far as the second verse. The barman puts a glass down harder than he needs to. "We had a fiddler in here once," he says.` },
+  { re: /\b(whistle|hum|sing)\b/, min: 5, say: () => "You do a verse of it. It's an odd thing to do on your own at night, and it helps for about as long as it lasts." },
+  { re: /\b(shout|yell|scream|call out)\b/, when: lane, min: 5, say: (s) => (s.f.up ? "They can all hear you perfectly well." : `You shout that the water's coming. "Shut up!" somebody shouts back. It isn't that they can't hear you. It's that people shout down here every night of the week.`) },
+  { re: /\b(shout|yell|scream|call out)\b/, min: 5, say: () => "You shout. It goes out over the roofs, and nothing comes back." },
+  { re: /\b(listen|hear)\b/, say: (s) => ({ bar: "The clock. A cloth going round the inside of a glass. Under that, if you wait for it, water.", dock: "Rope, and boards, and a foreman. Further out there's an engine, or there will be.", customs: s.f.free || s.f.sent ? "Rain in a gutter. No whistling." : "Somebody behind a grating, whistling. It's a song you know, right up to one note.", ropewalk: "Your own feet, twice.", lane: "The sea, higher up than you are. You'd stop hearing it if you lived here. That'd be the trouble." }[s.at]) },
+  { re: /\b(smell|sniff)\b/, say: (s) => ({ bar: "Beer, polish, wet coats. One of the coats is yours.", dock: "Salt and tar, and somebody's pie.", customs: "Fish for supper. Behind that, damp.", ropewalk: "Tar. It'll be in your hair till Tuesday.", lane: "Mud, and washing powder, which is a brave combination." }[s.at]) },
+
+  // ---- the cat and the girl
+  { re: /\b(pet|stroke|pat|tickle|feed|cat|harbourmaster)\b/, when: (s) => lane(s), min: 5, say: () => [`The cat lets you. The hat's too big for it. "He's called Harbourmaster," says the girl. "He's in charge."`, "Harbourmaster has decided about you. He leans on your leg with his whole weight."], set: "cat" },
+  { re: /\b(girl|child|kid|pim)\b/, when: lane, min: 5, say: (s) => (s.f.stole && s.f.handle ? `"Hello," you say. She looks at your coat, about where the handle would be. "Hello," she says.` : s.f.handle === "sold" ? "You say hello. She picks up the cat, and goes in." : [`"What's your name?" you say.\n\n"Pim. What's yours?"\n\nYou tell her.\n\n"That's not a name," says Pim, kindly enough.`, `"I can hold my breath for forty," says Pim, and does. You wait for the whole of it. It seems only fair.`]), set: "girl" },
+
+  // ---- people, in their own words
+  { re: /\b(hug|hold|embrace)\b/, when: (s) => has.wren(s) && !/nell|her\b/.test(s.said || ""), min: 5, say: () => `"Get off," says Wren, and then doesn't let go either.` },
+  { re: /\b(hug|hold|embrace|comfort)\b/, when: has.nell, min: 5, say: (s) => `You put a hand on her arm. ${Nell(s)} pats it, as if you were the one who needed it.` },
+  { re: /\b(hug|kiss|embrace)\b/, say: () => `"No," you're told, but quite nicely.` },
+  { re: /\b(buy|get|stand)\b.*\b(her|nell|woman|drink|half)\b/, when: (s) => bar(s) && has.nell(s), min: 5, say: (s) => [`You get her another half. ${Nell(s)} thanks you, and puts it next to the first one. Now there are two of them going flat.`, `"I can't manage the ones I've got," says ${nell(s)}.`], set: "bought" },
+  { re: /\b(drink|beer|ale|half|pint|whisky|order)\b/, when: bar, min: 5, say: () => ["You have a half. It tastes of the pipe. The barman watches the level go down with some satisfaction.", `You have another. "That's the most anybody's drunk in here since Tuesday," says the barman.`] },
+  { re: /\b(eat|food|supper|pie|fish)\b/, when: (s) => bar(s) || dock(s), min: 10, say: () => "You have a pie. It's a pie in the sense that it has sides. You feel better for it, all the same." },
+  { re: /\b(son|boy|shipyard|foreman)\b/, when: (s) => has.nell(s) && s.f.nell, min: 5, say: () => [`"Tam," says Nell. "He writes every week. He tells me what he's had for his dinner." She gets one of the letters out, and doesn't unfold it, and puts it back.`, `"He's got my nose," says Nell. "I've apologised."`] },
+  { re: /\b(talk|ask|speak|chat|say)\b.*\bwren\b|\bwren\b.*\?/, when: has.wren, min: 5, say: () => [`"What did you do?" you say. "After I went."\n\n"I had breakfast," says Wren. "Then I noticed."`, `"Do you remember the goose?" says Wren.\n\nYou do. You both walk on for a bit, not saying anything about the goose.`, `"Ask me something easier," says Wren.`] },
+  { re: /\b(talk|ask|speak|chat|say)\b.*\bwren\b|\bwren\b.*\?/, when: has.cell, min: 5, say: () => [`"What's it like in there?" you say.\n\n"It's a cell," says Wren. "It's like a cell. There's a man called Corry who can't make tea."`, `"You could stand there asking me things," says Wren, "or."`] },
+  { re: /\b(talk|ask|speak|chat|say)\b.*\b(nell|woman|her)\b/, when: (s) => has.nell(s) && s.f.nell, min: 5, say: () => [`You ask her what she'll do when she's told him. "Get the boat back, I should think," says Nell. She hadn't got that far.`, `"You ask a lot," says Nell, "for somebody who hasn't said anything."`] },
+  { re: /\b(odd|old man)\b/, when: (s) => lane(s) && s.f.odd, min: 5, say: (s) => [`"Forty years," says Odd. "You know how many nights it's come over? None. So nobody knows I'm here." He doesn't sound sorry about it. He sounds like a man reading out a score.`, `"I'd stop and talk," says Odd. He looks at the water. "I am stopping and talking," he says, and gets on.`] },
+  { re: /\bmarrow\b/, when: bar, min: 5, say: (s) => (has.marrow(s) ? "Marrow is taking the bones out of a fish. He lays them along the edge of the plate in order of size." : `"Marrow's father was worse," says the barman. "He used to laugh."`) },
+  { re: /\b(wren|customs)\b/, when: (s) => bar(s) && /\b(ask|barman|who|what|about|know|tell)\b/.test(s.said), min: 5, say: () => `"Third on the left, Low Lane," says the barman. "Paid up every week, and always whistling. Came in here the night somebody left, sat there, had nothing." He nods at the stool you're on.` },
+  { re: /\b(tide|water|flood|sluice|lane)\b/, when: (s) => bar(s) && /\b(ask|barman|who|what|about|know|tell)\b/.test(s.said), min: 5, say: () => `"You can hear it if you stop," says the barman. You both stop. "There," he says.` },
+  { re: /\b(ask|talk|speak|chat|tell)\b.*\bbarman\b|\bbarman\b.*\?/, when: bar, min: 5, say: () => [`He gives it some thought. "Couldn't say," he says. He could, you think. He just isn't going to.`, `"Couldn't say," says the barman.`] },
+  { re: /\b(bribe|pay|money)\b/, when: customs, min: 5, say: () => "You put some money down in front of the warder. He looks at it, and then at you, and then he moves his supper away from it, as if it might be catching." },
+  { re: /\b(warder|corry)\b/, when: customs, min: 5, say: (s) => (s.f.free === "force" ? "He isn't in the mood." : `You say good evening. "Good evening," says the warder. He's got a bit of parsley on his chin. Neither of you mentions it.`) },
+  { re: /\b(foreman|queue|clerk|ticket window|buy.*ticket)\b/, when: dock, min: 5, say: () => `The clerk pulls the blind up two inches. "Sold what I've got," he says. "It's Friday." The blind goes down.` },
+  { re: /\b(follow|go after|after)\b.*\b(nell|her)\b/, when: (s) => s.f.sent && !s.f.free && !s.f.spoiled && !customs(s), say: () => "She asked you for one thing." },
+  { re: /\b(dig|shovel)\b/, when: (s) => lane(s) && !s.f.eel && s.f.odd, say: () => "Whatever's living in that wreck would have something to say about it first." },
+  { re: /\b(break|bend|saw|pull)\b.*\bbars?\b|\b(sneak|creep|climb) in\b/, when: customs, min: 5, say: () => `You try one of the bars. It's been there two hundred years, and it isn't in a hurry. "They're quite good bars," says somebody inside.` },
+  { re: /\bwhere('s| is)\b/, say: () => "Not here, or you'd have said so." },
+  { re: /\b(kill|murder|stab|shoot|strangle)\b/, say: () => "It isn't that sort of night, and you aren't that sort of person. You did something much quieter." },
+  { re: /\b(hit|punch|attack|kick|threaten)\b/, say: (s) => (has.marrow(s) ? "Marrow looks up from his fish, at your fist, with real interest. You put it away." : "You look round for somebody to hit. Nobody here's done anything. That's more or less the difficulty.") },
+  { re: /\b(steal|rob|pickpocket|take)\b/, say: () => "There's nothing here that would be better off with you." },
+  { re: /\b(pray|wish)\b/, min: 5, say: () => "You try it. You can't think who to address it to, so you just say what you did. It takes four words. Then you look round to see if anybody heard." },
+  { re: /\b(cry|weep)\b/, min: 5, say: () => "Not yet, it turns out." },
+  { re: /\b(hello|hi|good evening|greet)\b/, say: () => "People nod. It's a town that nods." },
+  { re: /\b(fuck|shit|bastard|damn|bollocks)\w*\b/, say: () => "You say it out loud. It helps a bit." },
+  { re: /\b(xyzzy|plugh)\b/, say: () => "Nothing happens. It was worth a try." },
+];
