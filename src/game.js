@@ -1058,7 +1058,7 @@ export function pick(s, input) {
   const got = settle(s, input); if (typeof got === "string" || s.scene === "words" || !got.range) return got;
   // Where a word had to be guessed at, nothing long and nothing final happens until you've said yes to it.
   const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || !!s.scene || /^(Give|Sell|Burn|Pass|Take|Hang|Tell (?!Nell you'll walk)|Knock|Break|Pull|Let|Leave)\b/.test(got.label), offered = list.some((ch) => ch.label === got.label);
-  if (offered && !/^(Ask|Sit down|Say|Go to|Read|Wait|Tell Nell you'll walk)\b/.test(got.label) ? fixed(input) === fixed(input, false) : fixed(input) === fixed(input, false) || !(final || got.range[1] >= (offered ? 15 : 5) || (got.range[1] > 0 && s.t + got.range[1] >= 290)) || String(input).trim().toLowerCase() === got.label.toLowerCase() && offered) return got;
+  if (offered && (/handle/.test(got.label) || !/^(Ask|Sit down|Say|Go to|Read|Wait|Tell Nell you'll walk)\b/.test(got.label)) ? fixed(input) === fixed(input, false) : fixed(input) === fixed(input, false) || !(final || got.range[1] >= (offered ? 15 : 5) || (got.range[1] > 0 && s.t + got.range[1] >= 290)) || String(input).trim().toLowerCase() === got.label.toLowerCase() && offered) return got;
   const plain = settle(s, input, false); if (typeof plain !== "string" && offered && plain.label === got.label) return got;
   return `If you mean "${offered ? got.label : fixed(input).replace(/"/g, "")}", say yes.`;
 }
@@ -1116,9 +1116,9 @@ It's a while before either of you says anything else.
   if (/\b(get stuffed|go to hell|drop dead|get lost|sod off|bugger off|piss off|fuck\w*|shove it|up yours|bastard|damn you)\b/.test(low)) { const m = rude(s, low); if (m) return m; }
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
-  if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
+  if (s.scene ? no : (no && !asking) || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
   // Going somewhere with her is not going there.
-  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(go|walk|head|run|leave|come|get going)\b.*\b(with|together with) (nell|her)\b|\b(take|bring|walk|escort) (nell|her)\b.*\b(to|down|along|out|there)\b/.test(low) && !/^(tell|ask|say)\b/.test(low)) {
+  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(go|walk|head|run|leave|come|get going)\b.*\b(with|together with) (nell|her)\b|\b(take|bring|walk|escort) (nell|her)\b.*\b(to|down|along|out|there)\b/.test(low) && !/\b(sit|stand|rest|drink|talk|chat|wait|fire|window|table|bar|counter|over)\b/.test(low) && !/^(tell|ask|say)\b/.test(low)) {
     const walk = list.find((ch) => /^Walk Nell/.test(ch.label)); if (walk && !asking && !/\b(customs|lane|alley|ropewalk)\b/.test(low)) return walk;
     return walk ? "She's only going as far as the ferry. If you mean \"Walk Nell down to the ferry\", say yes." : "She isn't going anywhere yet. She's got her eye on the clock, and half a drink she's not drinking. You could go by yourself.";
   }
@@ -1191,7 +1191,7 @@ It's a while before either of you says anything else.
   if (!s.scene && /^(Have it out|Go in at the front|Climb down and fight)/.test(top[1].label) && !/\b(fight|attack|hit|punch|have it out|go in|kill|beat|front|have a go|take (them|him) on|knock|jump|charge)\b/.test(low)) return `If you mean "${top[1].label}", say yes.`;
   return top[1];
 }
-const ADMIT = /\b(i|i've|i'd|we)\b (\w+ ){0,3}(signed|forged|lied|did it)\b|\bconfess|\bown up\b|\b(the|her the|whole) truth\b|\bmy fault\b/, OWNUP = /\b(signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down".split(" "));
+const ADMIT = /\b(i|i've|i'd|i'm|we)\b ((really|also|just|have|did|had|only|actually|am|was|the|one|who|that|person|sort|of|kind) )*(signed|forged|lied|did it)\b|\bconfess|\bown up\b|\b(the|her the|whole) truth\b|\bmy fault\b/, OWNUP = /\b(signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down".split(" "));
 function rude(s, low) {
   if (s.scene === "gang" && s.f.marrow !== undefined && /\bmarrow\b/.test(low)) return `"I've been told that by better," says Marrow. "They signed." He's still holding out the pen.`;
   if (s.at === "bar" && near.marrow(s) && /\bmarrow\b/.test(low)) return `"People do say that," says Marrow. He takes out a bone. "They say it louder, as a rule, just before."`;
@@ -1228,14 +1228,14 @@ function touching(s, raw, low, to, list, asking) {
   return own(raw, 0, () => absent(s, no));
 }
 const LONG = [
-  [/^(Unload|Play|Write letters)/, /\b(unload|haul|lift|carry|shift|work|play|perform|fiddle|write|earn|make|job|busk)\b/], [/^Break into/, /\b(break|force|kick|smash|burgle|rob|pick|get in|climb|sneak)\b/], [/^Go door/, /\b(knock|door to door|warn|wake|get|evacuate|move|tell|rouse|bang)\b/],
+  [/^(Unload|Play|Write letters)/, /\b(unload|haul|lift|carry|shift|work|play|perform|fiddle|write|earn|make|job|busk)\b/], [/^Break into/, /\b(break|force|kick|smash|burgle|rob|pick|get in|climb|sneak)\b/], [/^Go door/, /\b(knock|door to door|warn|wake|evacuate|rouse|bang)\b|\b(get|move|tell|send|bring|take|lead|help)\b.*\b(leave|go|out|up|uphill|hill|run|flood\w*|away|water|safe\w*)\b/],
   [/^Wait here/, /\bwait\b/], [/^Get Wren/, /\b(get|free|rescue|break|bring|sneak|climb|crawl|use|go|take|save|escape|pull)\b/], [/^Tell them/, /\b(tell|order|make|demand|get|command|ask)\b/], [/^Give the warder your oath/, /\b(give|swear|promise|vouch|vow|oath)\b/],
   [/^Coax/, /\b(coax|calm|call|lure|talk|sing|soothe|get|draw|tempt)\b/], [/^Dig/, /\b(dig|clear|shovel|move|shift|pull|free|unblock)\b/], [/^Lift/, /\b(lift|steal|take|pick|pinch|nick|grab|swipe|get)\b/], [/^Write out/, /\b(write|forge|fake|draw up|make)\b/],
   [/^Let yourself/, /\b(let|use|open|go in|get in|enter|crank|unlock|sneak|break)\b/], [/^Point them/, /\b(point|send|tell|show|get|make|set)\b/], [/^Turn the spindle/, /\b(turn|crank|use|force|twist|close|shut)\b/],
 ];
 // What you'd be sorry to have done by accident, and what you have to have said for it to count as meaning it.
-const dear = (s, ch) => !FIGHTING[s.scene] && s.scene !== "nellwalk" && (/^(box|yourgo)$/.test(s.scene) || /^(Knock on the kitchen|Tell Nell about Wren|Let Nell|Give|Sell|Hang|Burn)/.test(ch.label) || (!TRAVEL.test(ch.label) && ch.range[1] >= 25) || (ch.range[1] > 0 && s.t + ch.range[1] >= 290));
-const DOING = { walk: /\b(walk|take|go|lead|escort|come|bring)\b/, tell: /\b(tell|say|warn|admit|confess|own up|truth|mention|let (her|nell) know)\b|\b(i|i've|we)\b.*\b(signed|forged|lied|did it)\b|\bmy fault\b/, pull: /\b(pull|open|take|choose|pick|left|right|get|try)\b/, put: /\b(put|use|turn|insert|stick|fit|crank|try)\b/, take: /\b(take|grab|use|get)\b/, knock: /\b(knock|bang)\b/, give: /\b(give|hand|here|pass|show|swear|promise|vouch|vow|oath)\b/, let: /\b(let|send|open|go in|get in|enter|use|unlock)\b/, sell: /\b(sell|trade|swap|give)\b/, sit: /\b(sit|talk|join|speak|go|meet|chat)\b/, go: /\b(go|walk|head|run|back|visit|return|see|travel)\b/ };
+const dear = (s, ch) => !FIGHTING[s.scene] && s.scene !== "nellwalk" && (/^(box|yourgo)$/.test(s.scene) || /^(Knock on the kitchen|Tell Nell about Wren|Let Nell|Give|Sell|Hang|Burn|Ask Odd for the loan)/.test(ch.label) || (!TRAVEL.test(ch.label) && ch.range[1] >= 25) || (ch.range[1] > 0 && s.t + ch.range[1] >= 290));
+const DOING = { ask: /\b(ask|borrow|loan|lend|use|take|get|(can|could|may) i have)\b/, walk: /\b(walk|take|go|lead|escort|come|bring)\b/, tell: /\b(tell|say|warn|admit|confess|own up|truth|mention|let (her|nell) know)\b|\b(i|i've|we)\b.*\b(signed|forged|lied|did it)\b|\bmy fault\b/, pull: /\b(pull|open|take|choose|pick|left|right|get|try)\b/, put: /\b(put|use|turn|insert|stick|fit|crank|try)\b/, take: /\b(take|grab|use|get)\b/, knock: /\b(knock|bang)\b/, give: /\b(give|hand|here|pass|show|swear|promise|vouch|vow|oath)\b/, let: /\b(let|send|open|go in|get in|enter|use|unlock)\b/, sell: /\b(sell|trade|swap|give)\b/, sit: /\b(sit|talk|join|speak|go|meet|chat)\b/, go: /\b(go|walk|head|run|back|visit|return|see|travel)\b/ };
 function means(ch, low) {
   if (/\b(not|never|don't|won't|shouldn't|mustn't|can't)\b/.test(low)) return false;
   if (/^Tell her about the name/.test(ch.label)) return ADMIT.test(low) || /\btell\b.*\b(name|bond|loan)\b/.test(low);
