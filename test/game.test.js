@@ -187,3 +187,17 @@ test("the last screen says how everybody got on", () => {
   s = step({ ...start(H), at: "dock", t: 300, scene: "gang" }, "stay").state; assert.match(stage(s).fates.map((x) => x.text).join(" "), /At the salt works/);
   s = step({ ...start(H), at: "customs", f: { wren: true, bond: "have", know: true } }, "burn the bond").state; assert.match(s.text, /\[\[out\]\]/);
 });
+
+test("you can own up to whoever is there (Larry, 8:30)", () => {
+  const did = (o, x) => step({ ...start(H), ...o }, x), up = { at: "ropewalk", t: 90, f: { marrow: true, pen: true, know: true, wants: true } };
+  for (const x of ["I did sign it", "I did it", "tell marrow I signed Wren's name", "you're right, I forged it"]) { const q = did(up, x); assert.match(q.state?.text || q.error, /Yes," says Marrow/, x); assert.equal(q.min, 5); assert.equal(q.state.at, "ropewalk"); }
+  let s = did({ at: "lane", t: 120, f: { odd: true, stole: true, handle: "sold" } }, "I sold your handle to Marrow").state; assert.match(s.text, /What did you get/); assert.equal(s.t, 125); assert.ok(s.f.owned);
+  s = step(s, "sorry odd").state; assert.match(s.text, /You said/);
+  s = step(step({ ...s, at: "dock", t: 290 }, "wait for the ferry").state, "stay").state; assert.match(s.text, /He knows where it is/); assert.doesNotMatch(s.text, /only one who saw/);
+  assert.match(did({ at: "lane", t: 100, f: { odd: true, stole: true, handle: "have" } }, "I took the handle").state.text, /You know where it goes/);
+  assert.match(did({ t: 60, f: { nell: 2 } }, "I signed someone's name").state.text, /goes flat/);
+  assert.match(did({ t: 60 }, "ask the barman what he used to do").state.text, /Pilot/);
+  assert.match(did({ t: 170, f: { marrow: true } }, "talk to Marrow at his table").state.text, /at supper/);
+  assert.match(did({ at: "dock", t: 60 }, "I signed Wren's name").state.text, /to nobody/);
+  assert.match(did(up, "Threaten Marrow with my knife and take the bond").state.text, /notary/);
+});

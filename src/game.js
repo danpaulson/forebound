@@ -133,7 +133,7 @@ There's a light on in the kitchen at the side, and the window's steamed right up
       f.lanewalk = true;
       if (f.lane === "dry") return "Low Lane is quiet. The channel under the gate is running out the way it should, and Odd is sitting on an upturned bucket listening to it.";
       if (f.lane === "woken") return f.up ? (f.dug ? "Every lamp on Low Lane is lit. They're all down at the gate, with Odd in the middle of them, and they're all looking at the empty hook in the hut." : "Every lamp on Low Lane is lit, and the whole street is standing about in its coats, waiting to be told what to carry.") : "Low Lane is lit from end to end and full of people carrying chairs uphill.";
-      if (f.odd && !f.up) return f.dug ? `The gate's hanging clear over the channel. Odd is next to it with his sleeves rolled up${f.handle ? ", looking at the hook in his hut" : ""}.` : `The water in the channel's a bit higher up the wall than it was. Odd sees you and lifts one hand, and goes back to blowing air.${f.handle === "sold" ? " The girl with the cat doesn't wave." : ""}`;
+      if (f.odd && !f.up) return f.dug ? `The gate's hanging clear over the channel. Odd is next to it with his sleeves rolled up${f.handle ? ", looking at the hook in his hut" : ""}.` : `The water in the channel's a bit higher up the wall than it was. ${f.owned ? "Odd sees you. He goes back to blowing air." : "Odd sees you and lifts one hand, and goes back to blowing air."}${f.handle === "sold" ? " The girl with the cat doesn't wave." : ""}`;
       return "Low Lane is one street of small houses built against the sea wall, below the water on the other side of it. There's washing out. At the bottom, by a hut, an old man is swearing at a sluice gate, and stopping every so often to put two fingers in his mouth and blow. All that comes out is air" + (late ? ", and the water in the channel is over his boots." : ".");
   }
 }
@@ -925,8 +925,8 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
   else if (f.lane === "woken" && f.up && f.dug && f.handle === "have") p.push("At twenty past twelve the sea comes in under a gate with nothing wrong with it. They'd cleared it. They stood round it, all thirty-one houses, and Odd kept telling them that you were on your way. They watch from the hill, on their chairs. The handle was in your coat the whole time.");
   else if (f.lane === "woken") p.push("At twenty past twelve the sea walks into thirty-one empty houses. They watch from the hill, sitting on their chairs. In the morning Marrow is there with his options, and every last person he speaks to has had a whole night to get angry.");
   else if (f.odd) {
-    p.push(`At twenty past twelve the tide comes in under the gate. ${f.late ? "You were still in it up to the elbows when it came." : f.handle === "sold" ? "Odd is in the hut, looking for the handle. He looks for it for much longer than he should." : f.dug ? "It was clear. All it wanted was cranking down, and Odd couldn't do it alone." : "Odd gets most of them out. He's seventy-four, and he goes back for the last ones."} Marrow owns the street by the weekend.`);
-    if (f.handle === "sold") p.push("The girl with the cat was the only one who saw you take it. She's told people. They think she's making it up.");
+    p.push(`At twenty past twelve the tide comes in under the gate. ${f.late ? "You were still in it up to the elbows when it came." : f.handle === "sold" ? (f.owned ? "Odd doesn't look for the handle. He knows where it is. He stands at the gate with both hands on the bare spindle until somebody comes and gets him." : "Odd is in the hut, looking for the handle. He looks for it for much longer than he should.") : f.dug ? "It was clear. All it wanted was cranking down, and Odd couldn't do it alone." : "Odd gets most of them out. He's seventy-four, and he goes back for the last ones."} Marrow owns the street by the weekend.`);
+    if (f.handle === "sold" && !f.owned) p.push("The girl with the cat was the only one who saw you take it. She's told people. They think she's making it up.");
     else if (f.lent && f.handle === "have") p.push(`"It's wanted back," he'd said. "I'll be stood here." He was. The handle was in your coat the whole time.`);
     else if (f.handle === "have") p.push("The handle was in your coat the whole time.");
     else if (f.oddword) p.push("\"People say that,\" he'd told you.");
@@ -1208,10 +1208,10 @@ function look(s, low) {
   const k = "saw" + id, n = f[k] || 0; f[k] = n + 1; return LOOKS[id][Math.min(n, LOOKS[id].length - 1)];
 }
 function attempt(s, t, raw, low, to) {
-  return own(raw, t.min >= 10 ? t.min : 0, () => { // a few words are free; only things that really take time cost any
+  return own(raw, t.costs || (t.min >= 10 ? t.min : 0), () => { // a few words are free; only things that really take time cost any
     s.said = low; s.to = to; let said = t.say(s, null, bag(s), clock(hour(s))); delete s.said; delete s.to;
     const k = "try" + (t.set || TRY.indexOf(t)); if (Array.isArray(said)) { const n = s.f[k] || 0; s.f[k] = n + 1; said = said[Math.min(n, said.length - 1)]; }
-    if (t.set) s.f[t.set === "tried" ? "tried" : "did_" + t.set] = true;
+    if (t.set) s.f[/^(tried|owned)$/.test(t.set) ? t.set : "did_" + t.set] = true;
     return said;
   });
 }
