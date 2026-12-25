@@ -1099,6 +1099,7 @@ It's a while before either of you says anything else.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
   const boarding = /\b(until|till|til) ((the|that|our|my) )?(last )?(ferry|boat)\b|\b(until|till|til) (it|they) (loads?|boards?|comes?)\b/.test(low), timed = !boarding && (/\b(until|till|til)\b/.test(low) || TIMEY.test(low));
+  if (!s.scene && /\bwait\b/.test(low) && ((boarding && TIMEY.test(low)) || (/\b(ferry|boat)\b/.test(low) && /\b(bit|while|moment|little|second|sec)\b/.test(low)))) return "How long? Say it in minutes, or say you'll wait for the ferry.";
   if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
   if (!s.scene && !asking && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low)) return list.find((ch) => /^Wait here/.test(ch.label));
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
@@ -1233,6 +1234,7 @@ const NUMBERS = { a: 1, an: 1, one: 1, two: 2, couple: 2, three: 3, four: 4, fiv
 const TIMEY = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|ninety|hundred|half|quarter|past|before|after|hours?|hrs?|h|minutes?|mins?|m|seconds?)\b/;
 function pause(s, raw, low) {
   low = low.replace(/\b(hrs?|h)\b|(?<=\d)(hours?|hrs?|h)\b/g, " hour").replace(/\b(mins?|m)\b|(?<=\d)(minutes?|mins?|m)\b/g, " minute").replace(/-/g, " ").replace(/ +/g, " ");
+  if (/\d*[.,/]\d+ ?(hour|minute)|[½¼¾]/.test(low)) return "How long? Say it in whole minutes.";
   const n = `(\\d{1,3}|${Object.keys(NUMBERS).join("|")})`, num = (x) => NUMBERS[x] || Number(x);
   // Half understood is not understood: anything about time left over, and it asks, sooner than take the wrong amount of somebody's night.
   const over = (x) => TIMEY.test(x);
