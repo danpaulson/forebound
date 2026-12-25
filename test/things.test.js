@@ -59,3 +59,11 @@ test("what Codex found in things", () => {
   for (const x of ["talk to the man with the case", "talk to the man"]) assert.match(step(at({ at: "dock", t: 240 }), x).did || "", /^Say something to the man/, x);
   assert.match(say(at({ at: "lane", f: { lane: "dry", dug: true } }), "throw a twig in the water"), /right way/);
 });
+
+test("what Codex found in things, again", () => {
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["im not confessing", "not my fault", "i can't tell her the truth"]) assert.ok(!step(at(go), x).state?.f.told, x);
+  const k = { at: "customs", t: 215, f: { nell: 2, wren: true, sent: 210 } }; for (const x of ["the door", "the dooor", "look at the kitchen door", "is the door locked?"]) { const r = step(at(k), x); assert.ok(!r.state?.f.spoiled, x); } assert.ok(!step(at(k), "knock on the door").state?.f.spoiled);
+  assert.equal(step(at({ t: 270 }), "can i rest by the fire?").state.t, 270); assert.equal(step(at({ at: "dock", t: 295 }), "can i eat the salt?").state.t, 295);
+  for (const x of ["knock on doors and wake everyone", "go door to door and wake everyone"]) assert.match(step(at({ at: "lane", f: { odd: true } }), x).did || "", /^Go door to door/, x);
+  const sixty = at({ at: "dock", t: 300, scene: "sixty", f: { free: "drain", know: true } }); assert.ok(!step(sixty, "keep my caot").state?.over);
+});

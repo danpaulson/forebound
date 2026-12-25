@@ -1057,7 +1057,7 @@ const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s
 export function pick(s, input) {
   const got = settle(s, input); if (typeof got === "string" || s.scene === "words" || !got.range) return got;
   // Where a word had to be guessed at, nothing long and nothing final happens until you've said yes to it.
-  const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || s.scene === "gang", offered = list.some((ch) => ch.label === got.label);
+  const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || !!s.scene || /^(Give|Sell|Burn|Pass|Take|Hang|Tell (?!Nell you'll walk)|Knock|Break|Pull|Let|Leave)\b/.test(got.label), offered = list.some((ch) => ch.label === got.label);
   if (fixed(input) === fixed(input, false) || !(final || got.range[1] >= (offered ? 15 : 5)) || String(input).trim().toLowerCase() === got.label.toLowerCase() && offered) return got;
   const plain = settle(s, input, false); if (typeof plain !== "string" && offered && plain.label === got.label) return got;
   return `If you mean "${offered ? got.label : fixed(input).replace(/"/g, "")}", say yes.`;
@@ -1107,7 +1107,7 @@ It's a while before either of you says anything else.
   const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
   const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];
   if (s.scene === "box" && s.f.free && !s.f.bond && /\b(left|wren'?s?|bond|your)\b/.test(low) && !/\b(right|nell|deed|hers|both)\b/.test(low)) return LEFT;
-  if (s.scene === "yourgo" && OWNUP.test(low) && !asking && !/\b(don't|do not|won't|not (going|telling|now)|never|no way|what if|if|can't|cannot|refuse|rather)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""))) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
+  if (s.scene === "yourgo" && OWNUP.test(low) && !asking && !/\b(don't|do not|won't|not (going|telling|now)|never|no way|what if|if|can't|cannot|refuse|rather|not|nothing)\b/.test(low.replace(/\b(wren|they|he|she) (doesn't|don't|never|can't).*$/, ""))) { const own = list.find((ch) => /^Tell her about the name/.test(ch.label)); if (own) return own; }
   // Here, take it: said to somebody, with a ticket in your hand.
   if (s.scene === "gang" && /\b(take|have) (it|this|mine)\b|\bhere('s| is)?\b.*\b(you|your|ticket)\b/.test(low)) { const give = list.filter((ch) => /^Give (Wren|Nell) (your|a) ticket/.test(ch.label)), who = give.filter((ch) => low.includes(ch.label.split(" ")[1].toLowerCase())); const one = who.length === 1 ? who[0] : give.length === 1 ? give[0] : null; if (one) return `If you mean "${one.label}", say yes.`; }
   if (/\b(get stuffed|go to hell|drop dead|get lost|sod off|bugger off|piss off|fuck\w*|shove it|up yours|bastard|damn you)\b/.test(low)) { const m = rude(s, low); if (m) return m; }
@@ -1192,12 +1192,16 @@ const thing = (s, low, to) => (/^(words|sixty)$/.test(s.scene) || (to && !/'s\b/
 const touch = (s, raw, x, verb) => (s.turn >= 1000 ? "You've touched everything in Underlow by now. Some of it twice." : own(raw, 0, () => handle(s, x, verb)));
 const GENTLE = /^(look|out_of|read|touch|smell|listen|clean|talk|sit|draw|knock|out|light|feed|fix|drink|eat|throw|near|shut)$/;
 function touching(s, raw, low, to, list, asking) {
-  if (asking) return null; const verb = verbOf(low), x = thing(s, low, to);
+  if (/\b(everyone|everybody|all of them|them all|every door|door to door|all the doors|whole street|people|neighbours)\b/.test(low)) return null; // that's a job, not a thing
+  const verb = verbOf(low), x = thing(s, low, to);
+  if (asking) return !x || FIGHTING[s.scene] || s.scene === "gang" ? null : touch(s, raw, x, /^(can|could|may) (i|we)\b/.test(low) ? verb : verb === "under" ? "under" : "look");
+  if (x && !s.scene && low.replace(/^(the|a|an|my|that|this) /, "").replace(/[.! ]+$/, "") === (low.match(x.re) || [""])[0].replace(/^(the) /, "").trim() || x && low === x.name.toLowerCase()) return s.scene ? null : touch(s, raw, x, "look");
+  if (x?.id === "door" && s.at === "customs" && verb && !/^(look|listen|read|smell|sit)$/.test(verb)) { const knock = list.find((ch) => /kitchen door/i.test(ch.label)); if (knock) return /\b(kitchen|side)\b/.test(low) || !/\bfront\b/.test(low) ? `She asked you not to. If you mean "${knock.label.replace(/ \(.*/, "")}", say yes.` : touch(s, raw, x, verb); }
   if (FIGHTING[s.scene] || (s.scene === "gang" && /\b(ferry|boat|tickets?|plank|board|boards|aboard|pen|wren|nell|marrow|stay|go)\b/.test(low))) return null;
   const words = (ch) => new Set([...tokens(ch.label), ...tokens(ch.keys)]), want = tokens(low), all = (ch) => ch.range[1] < 30 && want.length > 1 && want.every((w) => words(ch).has(w));
   if (x) {
     if (!verb || x.pass?.includes(verb)) return null; if (x[verb] && GENTLE.test(verb)) return touch(s, raw, x, verb); if (list.some(all)) return null;
-    const noun = tokens(low.match(x.re)[0]), offered = list.filter((ch) => !TRAVEL.test(ch.label) && noun.some((w) => words(ch).has(w)));
+    const noun = tokens(low.match(x.re)[0]), offered = list.filter((ch) => !TRAVEL.test(ch.label) && !/^(Write letters|Read the notice)/.test(ch.label) && noun.some((w) => words(ch).has(w)));
     if (offered.length === 1 && !s.scene && !GENTLE.test(verb)) return `If you mean "${offered[0].label.replace(/ \(.*/, "")}", say yes.`;
     return offered.length && !GENTLE.test(verb) ? null : touch(s, raw, x, verb);
   }
