@@ -1118,7 +1118,7 @@ It's a while before either of you says anything else.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : (no && !asking) || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low) ? own(raw, 5, () => "You stay where you are for a bit.") : own(raw, 0, () => { s.touched = ""; return "You don't, then."; });
   // Going somewhere with her is not going there. Every word has to be about going: anything else is something you're doing with her in here.
-  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(nell|her)\b/.test(low) && /\b(go|walk|head|run|come|take|bring|escort)\b/.test(low) && low.split(/[^\p{L}']+/u).filter(Boolean).every((w) => ESCORT.has(w)) && !/\bto (nell|her)\b/.test(low)) {
+  if (s.at === "bar" && !s.scene && near.nell(s) && /\b(nell|her)\b/.test(low) && /\b(go|walk|head|run|come|take|bring|escort)\b/.test(low) && low.split(/[^\p{L}']+/u).filter(Boolean).every((w) => ESCORT.has(w)) && !/\bto (nell|her)\b/.test(low) && ACCOMPANY.test(low)) {
     const walk = list.find((ch) => /^Walk Nell/.test(ch.label)); if (walk && !asking) return walk;
     return walk ? "If you mean \"Walk Nell down to the ferry\", say yes." : "She isn't going anywhere yet. She's got her eye on the clock, and half a drink she's not drinking. You could go by yourself.";
   }
@@ -1163,7 +1163,7 @@ It's a while before either of you says anything else.
   let want = tokens(low.replace(/\blet's\b|\blet me\b/g, " ")); if (to === "wren" && s.f.free && /\b(go|walk|head|run|back)\b/.test(low) && want.length > 1) want = want.filter((w) => w !== "wren"); const bare = want.filter((w) => !/^(ask|tell|talk|say|speak)$/.test(w)); if (bare.length) want = bare;
   if (!want.length) return "Pick something from the list, or say what you'd like to do.";
   // You only go somewhere if you say you're going, or say nothing but where.
-  const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
+  const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || !/\b(got|have|had|your|my|like|love|hate|nice|see|saw|is|was)\b/.test(low) && want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
   // Talking to somebody never breaks a door down.
   const talk = /^(i |i'll |let me )?(ask|tell|talk|speak|say|chat|greet)\b/.test(low), deed = /^(Break|Let yourself|Go in at|Have it out|Get Wren|Write out|Go door|Point|Climb|Lift|Pass|Unload|Play|Dig|Coax|Burn|Turn|Whistle|Take)/;
   const scored = list.filter((ch) => (going || !TRAVEL.test(ch.label)) && !(talk && deed.test(ch.label) && !(/\b(everyone|everybody|them all|all of them|people|neighbours|street)\b/.test(low) && !/\b(how|why|what|if|whether)\b/.test(low)))).map((ch) => {
@@ -1193,7 +1193,7 @@ It's a while before either of you says anything else.
   if (!s.scene && /^(Have it out|Go in at the front|Climb down and fight)/.test(top[1].label) && !/\b(fight|attack|hit|punch|have it out|go in|kill|beat|front|have a go|take (them|him) on|knock|jump|charge)\b/.test(low)) return `If you mean "${top[1].label}", say yes.`;
   return top[1];
 }
-const ADMIT = /\b(i|i've|i'd|i'm|we)\b ((really|also|just|have|did|had|only|actually|am|was|the|one|who|that|person|sort|of|kind) )*(signed|forged|lied|did it)\b|\bconfess|\bown up\b|\b(the|her the|whole) truth\b|\bmy fault\b/, OWNUP = /\b(signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down".split(" "));
+const ADMIT = /\b(i|i've|i'd|i'm|we)\b ((really|also|just|have|did|had|only|actually|am|was|the|one|who|that|person|sort|of|kind) )*(signed|forged|lied|did it)\b|\bconfess|\bown up\b|\b(the|her the|whole) truth\b|\bmy fault\b/, OWNUP = /\b(own up|come clean|signed|forged|confess\w*|truth|lied|my fault|i did it)\b/, WEAK = new Set("out up off back down".split(" "));
 function rude(s, low) {
   if (s.scene === "gang" && s.f.marrow !== undefined && /\bmarrow\b/.test(low)) return `"I've been told that by better," says Marrow. "They signed." He's still holding out the pen.`;
   if (s.at === "bar" && near.marrow(s) && /\bmarrow\b/.test(low)) return `"People do say that," says Marrow. He takes out a bone. "They say it louder, as a rule, just before."`;
@@ -1230,13 +1230,14 @@ function touching(s, raw, low, to, list, asking) {
   const noun = tokens(no); if (!noun.length || list.some((ch) => noun.some((w) => words(ch).has(w))) || TRY.some((t) => t.re.test(low) && !/climb|sleep/.test(t.re.source) && (!t.when || t.when({ ...s, said: low, to })))) return null;
   return own(raw, 0, () => absent(s, no));
 }
-const ESCORT = new Set("go going walk head run come take bring escort let s i ll d we i'll i'd let's we'll and then now ok okay please just to the down along with together nell her me ferry dock boat quay harbour wall out there on over cmon it's time".split(" "));
+const ACCOMPANY = /\b(with|ferry|dock|boat|quay|harbour|wall)\b|\b(walk|take|bring|escort) (nell|her)( (there|out|down|along|now|please)){0,3}$|\blet's go\b|\btime to go\b/;
+const ESCORT = new Set("go going walk head run come take bring escort let s i ll d we i'll i'd let's we'll and then now ok okay please just to the down along with together nell her me ferry dock boat quay harbour wall out there on cmon it's time".split(" "));
 const SWING = /\b(hit|strike|whack|smack|punch|kick|grab|catch|seize|snatch|swing|wave|crowd|rush|charge|close|step|circle|fight|attack|tackle|knee|low|left|first|doorway|climb|stab|jump|knock|behind|follows?|wide|lantern|back into|short|tall)\b/;
 const LONG = [
   [/^(Unload|Play|Write letters)/, /\b(unload|haul|lift|carry|shift|work|play|perform|fiddle|write|earn|make|job|busk)\b/], [/^Break into/, /\b(break|force|kick|smash|burgle|rob|pick|get in|climb|sneak)\b/], [/^Go door/, /\b(knock|door to door|warn|wake|evacuate|rouse|bang)\b|\b(get|move|tell|send|bring|take|lead|help)\b.*\b(leave|go|out|up|uphill|hill|run|flood\w*|away|water|safe\w*)\b/],
   [/^Wait here/, /\bwait\b/], [/^Get Wren/, /\b(get|free|rescue|break|bring|sneak|climb|crawl|use|go|take|save|escape|pull)\b/], [/^Tell them/, /\b(tell|order|make|demand|get|command|ask)\b/], [/^Give the warder your oath/, /\b(give|swear|promise|vouch|vow|oath)\b/],
   [/^Coax/, /\b(coax|calm|call|lure|talk|sing|soothe|get|draw|tempt)\b/], [/^Dig/, /\b(dig|clear|shovel|move|shift|pull|free|unblock)\b/], [/^Lift/, /\b(lift|steal|take|pick|pinch|nick|grab|swipe|get)\b/], [/^Write out/, /\b(write|forge|fake|draw up|make)\b/],
-  [/^Let yourself/, /\b(let|use|open|go in|get in|enter|crank|unlock|sneak|break)\b/], [/^Point them/, /\b(point|send|tell|show|get|make|set)\b/], [/^Turn the spindle/, /\b(turn|crank|use|force|twist|close|shut)\b/],
+  [/^Let yourself/, /\b(let|use|open|go in|get in|enter|crank|unlock|sneak|break)\b/], [/^Point them/, /\bpoint\b|\b(send|tell|show|get|make|set|have|ask)\b.*\b(wreck|boat|dig|clear|shovel)\b/], [/^Turn the spindle/, /\b(turn|crank|use|force|twist|close|shut)\b/],
 ];
 // What you'd be sorry to have done by accident, and what you have to have said for it to count as meaning it.
 const dear = (s, ch) => !!FIGHTING[s.scene] || s.scene !== "nellwalk" && (/^(box|yourgo)$/.test(s.scene) || /^(Knock on the kitchen|Walk Nell|Tell Nell about Wren|Tell (Wren|Odd|Nell) you|Let |Give|Sell|Hang|Burn|Ask Odd for the loan)/.test(ch.label) || (!TRAVEL.test(ch.label) && !/^(Ask|Sit down|Say something|Wait)/.test(ch.label) && ch.range[1] >= 15) || (!/^Wait/.test(ch.label) && ch.range[1] > 0 && s.t + ch.range[1] >= 290));
@@ -1244,14 +1245,14 @@ const DOING = { ask: /\b(ask|borrow|loan|lend|use|take|get|(can|could|may) i hav
 // It has to have the doing word in it, and nothing that isn't about doing it. One word from anywhere else, and it asks.
 const ABOUT = new Set(tokens("then so please ll will going to want like let me just now this that yes well and time quickly fast mate everyone everybody all them him her they we us off out up down it by for me my your own right away over there here work job do").concat("i", "it", "do"));
 function means(ch, low) {
-  if (/^Tell her about the name/.test(ch.label)) return !/\b(not|never|\w+n't|if|why|how|you|she|he)\b/.test(low.replace(/\b(wren|they) (doesn't|don't|never|can't).*$/, "")) && (/\b(i|i've|i'd|i'm|it was me who|the one who)\b ((really|also|just|have|did|had|actually|am|was|the|one|who|that) )*(signed|forged|lied|did it)\b/.test(low) || /^((ok|okay|just|i'll|i|please|then|now|time|to|let's) )*(confess|own up|come clean|admit it|tell (her|nell) (everything|(about )?(the )?(whole )?(truth|name|bond|loan)|i ))/.test(low));
-  if (/^Walk Nell/.test(ch.label) && /\b(to|and) (nell|her)\b/.test(low)) return false;
+  if (/^Tell her about the name/.test(ch.label)) return !/\b(not|never|\w+n't|if|why|how|you|she|he)\b/.test(low.replace(/\b(wren|they) (doesn't|don't|never|can't).*$/, "")) && (/\b(i|i've|i'd|i'm|it was me who|the one who)\b ((really|also|just|have|did|had|actually|am|was|the|one|who|that) )*(signed|forged|lied|did it)\b/.test(low) || /^((ok|okay|just|i'll|i|please|then|now|time|to|let's) )*((confess|own up|come clean|admit it)( to (her|nell|it|everything|forging.*|signing.*))?[.!]*$|tell (her|nell) (everything|(about )?(the )?(whole )?(truth|name|bond|loan)|i ))/.test(low));
+  if (/^Walk Nell/.test(ch.label) && (/\b(to|and|over) (nell|her)\b|\blet (her|nell)\b/.test(low) || !ACCOMPANY.test(low))) return false;
   const own = new Set([...tokens(ch.label), ...tokens(ch.keys)]), first = ch.label.split(" ")[0].toLowerCase(), fight = Object.values(FIGHTS).some((x) => [x.good, x.mid, x.bad].some((y) => y?.[0] === ch.label));
   const vow = /^Tell (Wren|Odd|Nell) you/.test(ch.label); if (vow && /\b(if|what|why|how|can't|cannot|might|maybe|should|not sure)\b/.test(low)) return false;
   if (TRAVEL.test(ch.label)) return tokens(low).length > 0 && tokens(low).every((w) => own.has(w) || ABOUT.has(w) || /^(walk|head|run|back|return|visit)$/.test(w)) && !/\b(if|what|why|how|should)\b/.test(low);
   const need = fight ? SWING : vow ? /\b(tell|promise|swear|say|won't|not|i'll|will|walk|leave)\b/ : /^Go door/.test(ch.label) ? /\b(knock|door to door|warn|wake|evacuate|rouse|bang|get|move|tell|send|bring|take|lead)\b/ : LONG.find(([l]) => l.test(ch.label))?.[1] || DOING[first] || new RegExp(`\\b${first}\\b`);
   if (/^Go door/.test(ch.label) && !/\b(warn|wake|evacuate|rouse|doors?|leave|out|uphill|hill|up)\b/.test(low)) return false;
-  const more = /^Walk Nell/.test(ch.label) ? ESCORT : /^Go door/.test(ch.label) ? new Set("uphill hill leave street house people neighbour lane".split(" ")) : vow ? new Set("11 eleven clock nell wren odd without".split(" ")) : null;
+  const more = /^Walk Nell/.test(ch.label) ? ESCORT : /^Go door/.test(ch.label) ? new Set("uphill hill leave street house people neighbour lane".split(" ")) : /^Point them/.test(ch.label) ? new Set("dig clear shovel boat wreck eel tell help".split(" ")) : vow ? new Set("11 eleven clock nell wren odd without".split(" ")) : null;
   return need.test(low) && tokens(low).every((w) => own.has(w) || ABOUT.has(w) || more?.has(w) || need.test(w));
 }
 const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);

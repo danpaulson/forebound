@@ -34,6 +34,8 @@ function layout() {
   const most = Math.min(h * 0.52, w * 1.12), least = 350, k = Math.max(1, Math.round((most * dpr) / 180 - 0.35)); // the rest is for the words
   place(); edge();
   $("stage").style.height = wide ? "" : (180 * (h - (180 * k) / dpr < least && k > 1 ? k - 1 : k)) / dpr + "px";
+  // Upright there is no button to bring the choices back, so they come back by themselves.
+  if (was && !wide && panel.classList.contains("quiet") && !busy && !turnTo && game?.state && !game.ending) show(...idle());
 }
 addEventListener("resize", layout); for (const k of ["resize", "scroll"]) globalThis.visualViewport?.addEventListener(k, layout); addEventListener("focusout", () => setTimeout(layout, 60));
 
@@ -249,7 +251,7 @@ world.onthunder = () => setTimeout(() => sound.sfx("thunder"), 1300 + Math.rando
 const BODY = { queue: "queue1", collectors: "tall" }, FOLK = /^(nell|barman|foreman|warder|odd|girl|collectors|short|away|queue)$/, present = (id) => world.actors.has(BODY[id] || id);
 function hit(x, y) {
   const s = game.stage, calm = !s.scene || s.scene === "box", sure = (id) => id === "exit" || present(id) || s.options.some((o) => o.spot === (id === "short" ? "collectors" : id));
-  const spot = calm && world.spotAt(x, y, sure); if (spot) return { spot }; const names = new Map((s.things || []).map((t) => [t.id, t.name])), t = world.thingAt(x, y, (id) => names.has(id)); if (t) return { ...t, name: names.get(t.id) };
+  const spot = calm && world.spotAt(x, y, sure); if (spot) return { spot }; const names = new Map((s.things || []).filter((t) => !(world.boat && s.room === "dock" && /^(water|moon|far|posts)$/.test(t.id))).map((t) => [t.id, t.name])) /* she's in the way */, t = world.thingAt(x, y, (id) => names.has(id)); if (t) return { ...t, name: names.get(t.id) };
   const rest = calm && world.spotAt(x, y, (id) => !FOLK.test(id) || present(id)); return rest ? { spot: rest } : null;
 }
 // The thing the words are about: you go and stand in front of it, and the camera has it in the picture until the next move.

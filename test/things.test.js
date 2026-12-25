@@ -139,3 +139,11 @@ test("every word has to fit, or it asks", () => {
   // And the things people say when they do mean it still go straight through.
   for (const [o, x, re, w] of [[lane, "warn everyone", /^Go door/], [lane, "wake everybody up", /^Go door/], [lane, "get everyone uphill", /^Go door/], [{ at: "dock" }, "unload salt", /^Unload/, { past: "soldier" }], [{ at: "dock" }, "write letters", /^Write/], [{ at: "customs", f: { wren: true } }, "get wren out through the drain", /^Get Wren/, { race: "gnome" }], [bar, "walk nell to the ferry", /^Walk Nell/], [bar, "go with nell", /^Walk Nell/], [{ at: "ropewalk", t: 200 }, "break into the office", /^Break into/], [{ t: 60, f: { nell: 2, wren: true } }, "tell nell about wren", /^Tell Nell about/]]) { const got = r(o, x, w); assert.match(got.did || "ASKED " + got.error, re, x); }
 });
+
+test("what the last review found", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ at: "lane", t: 270, f: { odd: true, lane: "woken" } }, "tell everyone to get out") < 10);
+  for (const x of ["let her go", "come over nell", "come here nell"]) assert.ok(cost({ t: 285, f: { nell: 2 } }, x) < 10, x);
+  assert.equal(step(at({ t: 290, f: { nell: 2, deed: "have" } }), "i got your house").state?.at ?? "bar", "bar");
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; assert.ok(!step(at(go), "confess to stealing the handle").state?.f.told); for (const x of ["confess", "ok confess to her", "tell her the truth", "own up"]) assert.ok(step(at(go), x).state?.f.told, x);
+});
