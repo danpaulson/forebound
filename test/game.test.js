@@ -234,3 +234,11 @@ test("who is staying, and for how long", () => {
   for (const x of ["wait until the ferry loads", "wait until the ferry", "wait for the ferry", "wait till the last boat", "wait here for the ferry", "I'll wait for the ferry to come", "please wait until the boat arrives", "wait until it loads", "Wait here for the ferry to load"]) assert.equal(step(dock, x).state?.scene, "gang", x);
   for (const x of ["wait 1h30", "wait 1hr 30", "wait 20", "wait one hour thirty", "wait half a night and 5", "wait .5h", "wait 0.5 hours", "wait 1.5 hrs", "wait 1/2 hour", "wait ½ hour", "wait 5 minutes or until the boat arrives", "wait a bit for the ferry", "wait a few moments for the ferry", "wait briefly for the ferry", "wait and see if the ferry comes", "wait near the boat", "wait for the man by the ferry", "wait a while for the boat", "wait until eleven nineteen for the ferry", "wait until eleven oh five", "wait sixteen minutes", "wait thirty seconds", "wait until ten to twelve", "wait until five past eleven", "wait until 11 or 12", "wait until eleven forty", "wait until ten minutes to twelve"]) assert.match(step(dock, x).error || "", /How long|Until when/, x);
 });
+
+test("a long job is only started by saying so", () => {
+  const scribe = { ...start({ ...H, past: "scribe" }), at: "dock" };
+  for (const x of ["check my ticket", "count my tickets", "the ticket", "read the letters", "think about the fare"]) { const r = step(scribe, x); assert.ok(!r.state || r.state.t - scribe.t < 30, x); }
+  for (const x of ["write letters", "earn a fare", "write letters for the queue"]) assert.equal(step(scribe, x).state?.tickets, 2, x);
+  const late = { ...scribe, t: 240 }; assert.equal(step(late, "stay for five minutes").state.t, 245); assert.equal(step(late, "sit here for ten minutes").state.t, 250);
+  { const r = step(late, "check the ferry schedule"); assert.ok(!r.state || r.state.t < 270); }
+});

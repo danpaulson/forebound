@@ -1106,6 +1106,7 @@ It's a while before either of you says anything else.
     if (/^((please|just|then|ok|okay|i|i'll|i will|let's|we|we'll) )*wait( (here|there|around|on the dock|at the dock))*( for| until| till| til) ((the|that|our|my) )?(last )?(ferry|boat|it|they)( (to )?(loads?|boards?|comes?|arrives?|leaves?|goes?|go|gets here|is here|is loading))?( please)?$/.test(low)) return load;
     return "How long? Say it in minutes, or say you'll wait for the ferry.";
   }
+  if (!s.scene && !boat && /^(i |i'll |just |please )*(stay|sit|rest|stand|linger|hang around)( here| there| around| down)? (for )?(about |another )?((an?|one) (minute|hour|moment)|.{0,12}\b(minutes?|mins?|hours?|hrs?)\b)/.test(low)) return pause(s, raw, low);
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
   if (!s.scene && /^(l|look|look around|look about|where am i)\??$/.test(low)) return own(raw, 0, () => { const c = structuredClone(s); c.f.sent = 0; return scenery(c); });
@@ -1148,8 +1149,16 @@ It's a while before either of you says anything else.
   }
   // A question is never an action, unless asking is the action.
   if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
+  // Half an hour or more is only spent by saying what you'd do, not by mentioning something that's in it.
+  const long = !s.scene && LONG.find((x) => x[0].test(top[1].label)); if (long && !long[1].test(low)) return `That's a long job: "${top[1].label.replace(/ \(.*/, "")}". If you mean it, say ${list.indexOf(top[1]) + 1}.`;
   return top[1];
 }
+const LONG = [
+  [/^(Unload|Play|Write letters)/, /\b(unload|haul|lift|carry|shift|work|play|perform|fiddle|write|earn|make|job|busk)\b/], [/^Break into/, /\b(break|force|kick|smash|burgle|rob|pick|get in|climb|sneak)\b/], [/^Go door/, /\b(knock|door to door|warn|wake|get|evacuate|move|tell|rouse|bang)\b/],
+  [/^Wait here/, /\bwait\b/], [/^Get Wren/, /\b(get|free|rescue|break|bring|sneak|climb|crawl|use|go|take|save|escape|pull)\b/], [/^Tell them/, /\b(tell|order|make|demand|get|command|ask)\b/], [/^Give the warder your oath/, /\b(give|swear|promise|vouch|vow|oath)\b/],
+  [/^Coax/, /\b(coax|calm|call|lure|talk|sing|soothe|get|draw|tempt)\b/], [/^Dig/, /\b(dig|clear|shovel|move|shift|pull|free|unblock)\b/], [/^Lift/, /\b(lift|steal|take|pick|pinch|nick|grab|swipe|get)\b/], [/^Write out/, /\b(write|forge|fake|draw up|make)\b/],
+  [/^Let yourself/, /\b(let|use|open|go in|get in|enter|crank|unlock|sneak|break)\b/], [/^Point them/, /\b(point|send|tell|show|get|make|set)\b/], [/^Turn the spindle/, /\b(turn|crank|use|force|twist|close|shut)\b/],
+];
 const TRAVEL = new RegExp(`^Go to (${Object.values(PLACES).join("|")})$`);
 // What can't be taken back: its label, the verb it needs, and every word you may say it with. One word from anywhere else, and it asks.
 const FILL = "ok okay then so please i ll will m going to want d like let me s just now my the a an it that this yes well and";
