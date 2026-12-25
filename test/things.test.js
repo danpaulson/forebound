@@ -1,0 +1,50 @@
+// Everything you can see can be touched, and touching things never costs you anything.
+import { test } from "node:test"; import assert from "node:assert/strict";
+import { start, step, stage, choices, plain, RACES, CLASSES, PASTS } from "../src/game.js"; import { THINGS, VERBS } from "../src/things.js"; import { spell } from "../src/spell.js"; import { WORDS, REAL } from "../src/spelling.js";
+const at = (o = {}, w = {}) => ({ ...start({ name: "K", race: "human", cls: "warrior", past: "scribe", ...w }), ...o }), say = (s, x) => { const r = step(s, x); return r.error ? "! " + r.error : plain(r.state.text); };
+const STATES = [["bar", {}], ["bar", { t: 160 }], ["bar", { t: 250 }], ["dock", {}], ["dock", { t: 250 }], ["customs", {}], ["customs", { f: { free: "force" } }], ["customs", { f: { free: "bond" } }], ["ropewalk", {}], ["ropewalk", { t: 200, f: { beaten: true, purse: true } }], ["lane", {}], ["lane", { t: 250 }], ["lane", { f: { lane: "woken" } }], ["lane", { f: { lane: "dry" } }]];
+const PHRASES = ["look at X", "examine X", "read X", "touch X", "take X", "kick X", "push X", "open X", "close X", "climb X", "smell X", "listen to X", "sit on X", "stand by X", "clean X", "blow out X", "light X", "look under X", "look behind X", "draw on X", "eat X", "drink X", "knock on X", "throw X", "talk to X", "hug X", "lick X", "straighten X", "X"];
+
+test("everything in every place answers, for nothing, and starts nothing", () => {
+  const bad = [];
+  for (const [place, o] of STATES) for (const who of [{}, { race: "gnome", cls: "rogue", past: "burglar" }, { race: "wood elf", cls: "wizard", past: "gravedigger" }]) for (const x of THINGS[place]) for (const p of PHRASES) {
+    const s = at({ at: place, ...o }, who), line = p.replace("X", x.name), r = step(s, line);
+    if (r.error ? /can't see how|could be several/.test(r.error) : r.state.t - s.t > 5 || r.state.scene !== s.scene || r.state.at !== s.at || r.state.tickets !== s.tickets || r.state.over) bad.push(`${place} ${JSON.stringify(o)} "${line}" => ${r.error || `${r.did} +${r.state.t - s.t} ${r.state.scene}`}`);
+    else if (!r.error && /undefined|NaN|\[object|=>/.test(r.state.text)) bad.push(`${place} "${line}" => ${r.state.text}`);
+  }
+  assert.deepEqual(bad.slice(0, 40), []);
+});
+test("the scenes in between have things in them too", () => {
+  for (const [scene, place, o] of [["box", "office", { at: "ropewalk", t: 200 }], ["nellwalk", "wall", { at: "bar", t: 240, f: { nell: 2 } }], ["yourgo", "wall", { at: "dock", t: 250, f: { nell: 2, walked: true } }], ["gang", "dock", { at: "dock", t: 295 }]])
+    for (const x of THINGS[place]) for (const p of ["look at X", "touch X", "take X", "kick X", "sit on X"]) { const s = at({ scene, ...o }), r = step(s, p.replace("X", x.name)); assert.ok(r.error || (r.state.t === s.t && r.state.scene === scene && !r.state.over), `${scene} ${p} ${x.name} ${r.did}`); }
+  assert.match(say(at({ scene: "box", at: "ropewalk", t: 200 }), "turn off the lamp"), /moonlight/);
+  assert.match(say(at({ scene: "collectors", at: "ropewalk" }), "look at the ropes"), /^(!|You)/);
+});
+test("what Dan typed", () => {
+  for (const [x, re] of [["stand by the fire", /steam/], ["warm my hands at the fire", /steam|hands/], ["look out the window", /bailing/], ["examine the painting", /Constance/], ["blow out the candle", /That was company/], ["blow out the candel", /That was company/], ["exmaine the paintng", /Constance/]]) assert.match(say(at(), x), re, x);
+  let s = step(at(), "blow out the candle").state; assert.equal(s.f.candleout, true); assert.equal(stage(s).touched, "candle"); assert.match(say(s, "look at the candle"), /It's out/); s = step(s, "light the candle").state; assert.equal(s.f.candleout, false); assert.equal(s.t, 0);
+  for (const place of ["dock", "customs", "ropewalk", "lane"]) { const r = step(at({ at: place }), "blow out the candle"); assert.match(r.state.text, /candle/i); assert.equal(r.state.scene, null); }
+  assert.ok(stage(at()).things.some((x) => x.id === "painting"));
+});
+test("every thing has a look and an answer for anything else", () => {
+  for (const list of Object.values(THINGS)) { assert.equal(new Set(list.map((x) => x.id)).size, list.length); for (const x of list) { assert.ok(x.look && x.other, x.id); assert.match(x.name, x.re, x.id); for (const k of Object.keys(x)) assert.ok(["id", "name", "re", "when", "gone", "pass", "wren", "other", "hang"].includes(k) || VERBS.some(([v]) => v === k), `${x.id}.${k}`); } }
+});
+test("thumbs", () => {
+  for (const [a, b] of [["give my tiket to nell", "give my ticket to nell"], ["dont go", "don't go"], ["wave the lantrn", "wave the lantern"], ["i love you", "i love you"], ["she stole a horse", "she stole a horse"]]) assert.equal(spell(a, WORDS, REAL), b);
+});
+
+test("sloppy sentences do what they say", () => {
+  const did = (o, x) => step(at(o), x).did || "", ask = (o, x) => step(at(o), x).ask || "", gang = { at: "dock", t: 300, scene: "gang" };
+  assert.match(did({ t: 100, f: { nell: 2 } }, "ill come get u at 11 nell promis"), /^Tell Nell you'll walk/);
+  assert.match(ask({ t: 100, f: { nell: 2, deed: "have" } }, "nell i got ur house back look"), /^Give Nell the deed/);
+  assert.match(did({ at: "lane", f: { free: "drain", wren: true, odd: true } }, "lets go to the pub wren"), /^Go to the Half Measure/);
+  assert.match(did({ t: 230, f: { nell: 2 } }, "cmon nell its time lets walk to the boat"), /^Walk Nell/);
+  assert.match(did({ at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }, "i signed wrens name on the loan. wren doesnt no"), /^Tell her about the name/);
+  assert.match(ask({ ...gang, tickets: 2, f: { free: "drain", wren: true } }, "here wren take it. i owe u"), /^Give Wren/);
+  assert.match(ask({ ...gang, f: { know: true, marrow: true, pen: true, wren: true } }, "gimme the pen il sign my name"), /^Take Marrow's pen/);
+  assert.match(did({ ...gang, f: { nell: 2, walked: true } }, "give my tiket to nell"), /^Give Nell your ticket/);
+  assert.match(did({ at: "dock", t: 250, f: { away: 1 } }, "dont go mate. stay"), /^Ask him to stay/);
+  assert.match(did({ at: "lane", f: { odd: true, up: true, lane: "woken" } }, "tell everyone to dig out the wreck"), /^Point them/);
+  assert.match(step(at(), "throw nell in the fire").state.text, /You don't/);
+  for (const x of ["nell", "wren", "odd"]) assert.ok(!/can't see how/.test(say(at(), `look at ${x}`)), x);
+});

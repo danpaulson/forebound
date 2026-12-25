@@ -28,6 +28,8 @@ PLAY    The answer gives you your own address, ${o}/g/<key>
         curl -d "2" ${o}/g/<key>
         curl -d "sit with the woman" ${o}/g/<key>
         A number from the list, or a few words of the line you mean.
+        Or anything else you'd do: "blow out the candle", "look behind the painting".
+        Most of what's in the room answers, and it's free.
         GET the same address to read where you are again.
 
 SAFE    To retry without moving twice, add ?turn=N, the turn you are answering.
@@ -72,8 +74,11 @@ export class Game extends DurableObject {
     const state = got.get("state");
     if (!state || got.get("secret") !== secret) return null;
     if (input === null || (turn !== null && turn !== state.turn)) return { ...seen(state), id };
+    // "Yes" is an answer to the last thing it asked, if nothing has happened since.
+    const ask = await this.ctx.storage.get("ask");
+    if (ask?.turn === state.turn && /^\s*(yes|yeah|yep|yup|y|aye|ok|okay|sure|do it|i do|i mean it|that one)( please)?[.! ]*$/i.test(input)) input = ask.label;
     const res = rules(state).step(state, input);
-    if (res.error) return { ...seen(state), id, error: res.error };
+    if (res.error) { if (res.ask) await this.ctx.storage.put("ask", { turn: state.turn, label: res.ask }); else if (ask) await this.ctx.storage.delete("ask"); return { ...seen(state), id, error: res.error }; }
     const log = got.get("log"), v = { ...seen(res.state), did: res.did };
     log.push({ did: res.did, clock: v.clock, text: now.plain(res.state.text), ending: v.ending });
     await this.ctx.storage.put({ state: res.state, log });
