@@ -1098,7 +1098,7 @@ It's a while before either of you says anything else.
   // "Don't go there" is not a way of going there.
   const told = /^(ask|tell|say|why)\b/.test(low), no = !told && !(!s.scene && /\b(leav\w*|go|going) (here |this place )?without\b/.test(low)) && /\b(don't|do not|never|not|won't|cannot|can't|rather not|refuse)\b|^(please )?no\b/.test(low);
   if (s.scene ? no : no || /\b(stay|stop|remain) (here|put|where)\b|\bdo nothing\b/.test(low)) return s.scene ? "All right. Nothing's happened yet. Say which one you do want." : own(raw, 5, () => "You stay where you are for a bit.");
-  const timed = /\b(until|till|til|\d+|minutes?|mins?|hours?|hrs?)\b/.test(low);
+  const timed = /\d|\b(until|till|til|minutes?|mins?|hours?|hrs?)\b/.test(low) && !/\b(until|till|til)\b.*\b(ferry|boat)\b/.test(low);
   if (!s.scene && !timed && /\bwait\b.*\b(ferry|boat)\b/.test(low) && !list.some((ch) => /^Wait here/.test(ch.label))) return `${s.at === "dock" ? "It doesn't load till five to midnight. That's a long time to stand on a dock." : "It loads at five to midnight, and it does it at the dock."} If you mean it, say how long you'll wait.`;
   if (!s.scene && asking && /\bwait\b/.test(low)) return "That's up to you. If you want to wait, say so, and say how long.";
   if (!s.scene && /\bwait\b/.test(low) && (timed || !/\b(ferry|boat)\b/.test(low))) return pause(s, raw, low);
@@ -1152,7 +1152,7 @@ const FINAL = [
   [/^Get on the ferry/, /\b(on|onto|aboard|board)\b/, "get go climb step walk hop jump on onto aboard board up ferry boat ship plank"], [/^Stay on the dock/, /\b(stay|remain|let (it|the (ferry|boat)) go)\b/, "stay remain here behind on dock let ferry boat go with wren"],
   [/^Take Marrow's pen/, /\b(sign|pen)\b/, "take sign use grab marrow pen paper own name for wren your"], [/^Take Wren's place/, /^(?!.*\bmy\b).*\b(place|places|swap|instead)\b/, "take swap place places wren chain on in with go instead of"],
   [/^Pull the left/, /\b(pull|open)\b.*\b(left|bond)\b|\btake\b.*\bbond\b/, "pull open take left drawer wren bond one"], [/^Pull the right/, /\b(pull|open)\b.*\b(right|deed)\b|\btake\b.*\bdeed\b/, "pull open take right drawer nell deed house one"],
-  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(please |just )*stay( please)?$|\b(ask|tell|beg|say|you)\b.*\bstay\b/, "ask tell beg say him man stay he should you"],
+  [/^Burn the bond/, /\bburn\b.*\b(it|bond|paper)\b/, "burn wren bond paper in front of warder at him"], [/^Ask him to stay/, /^(?!.*\bi('ll| will|'m| am)?( going to)? stay)(((please |just )*stay( please)?$)|.*\b(ask|tell|beg|say|you)\b.*\bstay\b)/, "ask tell beg say him man stay he should you here"],
   [/^Give Nell her purse/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her purse back"], [/^Give Nell the deed/, /\b(give|hand|return|pass)\b/, "give hand return pass nell her deed house back"],
   [/^Give Marrow the handle/, /\b(give|hand|sell|swap|trade)\b.*\bhandle\b/, "give hand sell swap trade marrow him odd crank handle for of wren bond nell deed house take"],
 ].map(([label, verb, words]) => [label, verb, new Set(`${FILL} ${words}`.split(" "))]);
