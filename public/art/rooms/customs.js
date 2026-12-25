@@ -10,6 +10,7 @@ const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HX = 44, HR = 232, EAVE = 44, FOOT = 130; // the house: left, right, top and foot of the wall
 const DOOR = { x: 186, w: 26, top: 76 }, LAMP = { x: 270, y: 60 };
 const COLS = [70, 104, 138], WREN = 104;
+export const kitchen = (l) => !!l.f.sent && !l.f.free && !l.f.spoiled && l.minute < l.f.sent + 60; // Nell is in there
 
 function lighting(look) {
   const cold = lamps(0.24, [{ x: 300, y: 20, r: 330, a: 0.3 }]);
@@ -83,7 +84,7 @@ export default {
     p.rect(ch - 2, 4, 26, 3, C.stone3).rect(ch - 2, 4, 26, 1, C.stone4).rect(ch - 2, 7, 26, 1, C.ink); for (const x of [ch + 2, ch + 13]) p.rect(x, 0, 6, 4, C.wood2).rect(x + 4, 0, 2, 4, C.wood3).rect(x, 0, 1, 4, C.wood0); p.line(ch - 2, 25, ch + 22, 25, C.ink);
     // --- windows and gratings
     for (const x of COLS) { windowAt(p, x, 55, 21, free, false); windowAt(p, x, 91, 15, free, true); grating(p, x, free); }
-    windowAt(p, 216, 55, 21, free, false); windowAt(p, 217, 91, 15, free, true); grating(p, 216, true);
+    windowAt(p, 216, 55, 21, free, false); windowAt(p, 217, 91, 15, free || kitchen(look), true); grating(p, 216, true);
     this.door(p); this.ivy(p, cold);
     this.street(p, cold, warm, free);
     // --- street lamp
@@ -160,6 +161,7 @@ export default {
   },
   lights: (look) => [
     { x: LAMP.x, y: 63, r: 44, c: "#ffcb62", a: 0.5, flicker: true }, { x: DOOR.x, y: 96, r: 42, c: "#f09a33", a: 0.45 }, { x: DOOR.x, y: 150, r: 26, c: "#f09a33", a: 0.2 },
+    ...(kitchen(look) ? [{ x: 217, y: 98, r: 34, c: "#ffcb62", a: 0.5, flicker: true }] : []),
     ...(look.f.free ? [...COLS].map((x) => ({ x, y: 80, r: 34, c: "#ffcb62", a: 0.3 })) : []),
   ],
   water: { x0: 232, x1: 320, y0: 97, y1: 104 },

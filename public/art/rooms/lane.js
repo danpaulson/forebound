@@ -2,7 +2,7 @@
 import { Pix, C, M, lit, fill, tone, warmth, hash, noise, clamp, bay, planksV, planksH, blocks, slates, setts, sky, water, halo, lantern, lampPost, win, rope, coil, ring } from "../harbour.js";
 
 const W = 400, H = 180, WALL = 33, BASE = 112, KERB = 152;
-const flooded = (l) => l.ending === "flood", dry = (l) => l.f?.lane === "dry", woken = (l) => l.f?.lane === "woken";
+const flooded = (l) => l.ending === "flood", dry = (l) => l.f?.lane === "dry", woken = (l) => l.f?.lane === "woken" || !!l.f?.up;
 export const surface = (l) => (flooded(l) ? 88 : dry(l) ? 172 : l.minute >= 240 ? Math.round(149 - (Math.min(300, l.minute) - 240) / 20) : Math.round(169 - l.minute / 20)); // where the water stands
 const POST = 246; // the street lamp
 const HOUSES = [ // x, width, eaves, ridge, lean at the top, wall, door x, window x, lit

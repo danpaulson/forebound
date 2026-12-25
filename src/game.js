@@ -88,7 +88,7 @@ const WREN = {
   bar: `"Four years," says Wren in the doorway, "and he still hasn't changed the coaster."`,
   dock: `Wren reads the whole of the notice board and then says, very evenly, "They spelled it right. That's something."`,
   ropewalk: `"The old lender sent me a copy," says Wren, looking up at Marrow's window. "The week it was signed. They have to, if you're the name on it." Wren waits a moment, as if there were a gap in the conversation about your size. "Anyway," says Wren.`,
-  lane: `"I lived down here," says Wren. "Third on the left. After you went." It isn't said as a reproach. It's worse, it's said as directions.`,
+  lane: `"I was born down here," says Wren. "Third on the left." You've known Wren eleven years. "You never asked," says Wren.`,
 };
 function arrive(s) {
   const text = scenery(s), f = s.f;
@@ -193,7 +193,7 @@ const CALL = (s, how) => { s.f.up = true; return `[[doors]]
 ${how} And every door on Low Lane opens at once.
 
 Nobody's stopped for their boots. "We heard you," says a woman with a clock under one arm. "We were getting the chairs upstairs." An old man in a nightshirt wants to know who's been teaching people that. Odd has come out of his hut. He's holding on to the doorpost, and he hasn't got anything to say.`; };
-const OFFER = `"I've had that bond out next to the note that came with it," he says. "The note's yours. It's a lovely hand. They both are." He lets you have a moment with that. "Wren never signed anything. You did it, and you know you did it, and I'd sooner have the right name on my paper. So here's what I'll do. I'll be on the dock at midnight with a pen. You sign for what you signed, and you go on the chain, and Wren walks. I'll tear up the old woman's sale while I'm at it, because I like things tidy. It's open until the plank goes up."`;
+const OFFER = `"There are two names on that bond," he says. "Wren's, and yours under it, as the witness. It's a lovely hand. They both are." He lets you have a moment with that. "Wren never signed anything. You did it, and you know you did it, and I'd sooner have the right name on my paper. So here's what I'll do. I'll be on the dock at midnight with a pen. You sign for what you signed, and you go on the chain, and Wren walks. I'll tear up the old woman's sale while I'm at it, because I like things tidy. It's open until the plank goes up."`;
 // Half past eleven, if you let her go and stayed away.
 function pails(s) {
   const f = s.f; f.free = "nell"; f.wren = true; f.walked = true; f.brave = "second"; f.saiddock = true; if (f.purse) f.nellAboard = true;
@@ -226,7 +226,13 @@ function here(s) {
   if (s.at === "bar") {
     if (!f.nell) add("Sit down next to the woman watching the clock", "woman sit nell silver", [10, 10], () => {
       f.nell = 1;
-      return [10, `"Just a half tonight," she says, before you've asked. "Is that clock right?"
+      return [10, `${f.free ? `She looks past you. "Hello, Wren," she says.
+
+"Hello, Nell."
+
+You look at the one and then the other. "She does the dinners," says Wren.
+
+` : ""}"Just a half tonight," she says, before you've asked. "Is that clock right?"
 
 "It's right," the barman says, without turning round.
 
@@ -250,11 +256,11 @@ You got it on Tuesday. It's Friday.
 
 "Well," says Nell. "You came."
 
-She did nineteen years in the customs house kitchen, up to the spring. She took the dinners down to the cells. "Who's on the door?" You tell her: a big man, eating his supper. "That's Corry. He used to stand on a box to reach my hatch." She's already off the stool. "I can get your Wren out of there. Not with you, though. Sit down."
+She did nineteen years in the customs house kitchen, up to the spring. She took the dinners down to the cells. "Who's on the door?" You tell her: a big man, eating his supper. "That's Corry. He used to stand on a box to reach my hatch." ${s.t < 205 ? `She's already off the stool. "I can get your Wren out of there. Not with you, though. Sit down."
 
 You say you could wait outside.
 
-"If you're there," says Nell, "he'll have to be at work."`];
+"If you're there," says Nell, "he'll have to be at work."` : `She's half off the stool, and then she sees the clock. "No," she says. "He'll have the list man in with him by now, for the boat. An hour ago I'd have had your Wren out of there and him saying thank you." She sits back down. "You might have said," says Nell.`}`];
     });
     if (f.nellknows && !f.sent && !f.free && !f.walked && s.t < 215) add("Let Nell go and get Wren, by herself", "let nell go wren alone herself send", [0, 0], () => {
       f.sent = Math.max(1, s.t);
@@ -264,7 +270,7 @@ You say you could wait outside.
 
 She stops at the door. "You'll want to," she says. Then it's just you and the barman and the clock.`];
     });
-    if (f.nell === 2 && !f.nellword && !f.walked && !f.sent && s.t < 225) add("Tell Nell you'll walk her down at eleven", "promise nell walk eleven", [0, 0], () => {
+    if (f.nell === 2 && !f.nellword && !f.nellknows && !f.walked && !f.sent && s.t < 225) add("Tell Nell you'll walk her down at eleven", "promise nell walk eleven", [0, 0], () => {
       f.nellword = true;
       return [0, `"You don't know me," Nell says.
 
@@ -280,7 +286,9 @@ She thinks about it. "Eleven, then," she says, and for the first time since you 
       s.scene = "nellwalk";
       return [15, `[[wall]]
 
-Nell gets down off the stool as if it were higher than it is. ${f.free ? "Wren takes one look at her face and goes on ahead, to let her have the wall. " : ""}Halfway along the harbour wall she stops.
+${f.nellword && s.t > 250 ? `"You said eleven," says Nell. She's had her coat on for some time.
+
+` : ""}Nell gets down off the stool as if it were higher than it is. ${f.free ? "Wren takes one look at her face and goes on ahead, to let her have the wall. " : ""}Halfway along the harbour wall she stops.
 
 "Son, I sold the house," she says, to the water. She walks a few more steps. "Let me try that again."`];
     });
@@ -321,7 +329,7 @@ He goes back to his fish. He doesn't leave a tip.`];
 
 Under that, smaller and older: HIGH WATER 12:20. LOW LANE RESIDENTS SEE SLUICEKEEPER.`];
     });
-    if (!f.worked && s.t < 270) {
+    if (!f.worked && s.t <= 235) {
       const how = is(s, "fiddler") ? "Play for the queue until you've made a fare" : is(s, "scribe") ? "Write letters for the queue until you've made a fare" : "Unload salt until you've made a fare";
       add(`${how} (a second ticket)`, "work salt unload play write letters fare ticket money", [55, 90], () => {
         f.worked = true; s.tickets++;
@@ -346,9 +354,9 @@ The whistling stops. "You got old," Wren says from the dark.
 
 "It was four words. I thought you'd be through it by Wednesday."
 
-It's the debt, the one from four years ago. Marrow bought it, added to it, and called it in, and Wren's is the name at the bottom. "I'm on tonight's ferry. Not the nice part. Two years at the salt works, or ten, they weren't clear. If the bond gets burned they have to let me go, and Marrow keeps it in a box on the Ropewalk." A pause. "I didn't write so you'd feel bad." Another pause. "I did, a bit."
+It's the debt, the one from four years ago. Marrow bought it, added to it, and last week he called it in, and Wren's is the name at the bottom. "I'm on tonight's ferry. Not the nice part. Two years at the salt works, or ten, they weren't clear. If the bond gets burned they have to let me go, and Marrow keeps it in a box on the Ropewalk." A pause. "I didn't write so you'd feel bad." Another pause. "I did, a bit."
 
-You know about the name at the bottom. The lender wanted one, somebody who'd still be in town, and Wren was asleep, so you wrote Wren's. You were going to send the sixty back by spring. You did have it once, all sixty. You bought a coat.
+You know about the name at the bottom. The lender wanted one, somebody who'd still be in town, and Wren was asleep, so you wrote Wren's, and then your own underneath, as the witness. You were going to send the sixty back by spring. You did have it once, all sixty. You bought a coat.
 
 "Are you still there?" says Wren.`];
     });
@@ -359,6 +367,18 @@ You know about the name at the bottom. The lender wanted one, somebody who'd sti
 He's very nice about it. He walks her to the steps by the elbow and says she'll always be welcome, only not tonight. He locks the door, and then he tries it.
 
 "One thing," says Nell. She isn't angry. She'd got as far as the keys. "I'm going to go home," she says, "wherever that is," and she goes.`];
+    });
+    if (f.wren && f.know && !f.tried && (f.told || f.pen || f.bond === "have") && (!f.sent || f.spoiled)) add("Tell Wren about the name on the bond", "tell wren name bond truth signed confess", [5, 5], () => {
+      f.tried = true;
+      return [5, `[[grating]]
+
+"Wren," you say. "The name on the bond."
+
+Nothing, for a bit. Then, quite close to the bars, "Not down a hole."
+
+"What?"
+
+"If you're going to say it, you can say it to my face. I'm not having it shouted down a hole in the street." You can hear Wren sitting down again. "So you'd better get me out," says Wren.`];
     });
     if (f.wren && !f.wrenword) add("Tell Wren you won't leave without them", "promise wren leave", [0, 0], () => {
       f.wrenword = true;
@@ -393,7 +413,7 @@ Neither of you says whose W it is.`];
         f.bond = "burned"; free(s, "bond");
         return [5, `[[bond]]
 
-Two names at the bottom, the lender's and Wren's, and then a flame under them. The warder watches it burn right down to your fingers. "Well," he says, "that's that, then," and gets the keys. He seems relieved. Wren walks out of the front door like someone leaving a restaurant, gets round the corner, and has to sit down for a minute.
+Two names at the bottom, Wren's and then yours, as the witness, and then a flame under them. The warder watches it burn right down to your fingers. "Well," he says, "that's that, then," and gets the keys. He seems relieved. Wren walks out of the front door like someone leaving a restaurant, gets round the corner, and has to sit down for a minute.
 
 That was the paper that counted. There's nobody now who can make you say a thing.`];
       });
@@ -447,7 +467,7 @@ ${OFFER}`];
           f.handle = "sold"; f[k] = "have";
           return [5, `Marrow hangs the handle on a hook behind his desk. The hook was already there. He slides the paper across to you with one finger. "Pleasure," he says, and for him it seems to be.`];
         });
-    } else if (!f.box) add(f.handle === "have" && f.trick ? "Let yourself into Marrow's office with Odd's handle" : "Break into Marrow's office", "break office marrow box burgle handle", f.handle === "have" && f.trick ? [30, 30] : [35, 75], () => {
+    } else if (!f.box) add(f.handle === "have" && f.trick ? "Let yourself into Marrow's office with Odd's handle" : "Break into Marrow's office" + (is(s, "burglar", "rogue") ? ` (you know how: ${is(s, "burglar") ? "burglar" : "rogue"})` : ""), "break office marrow box burgle handle", f.handle === "have" && f.trick ? [30, 30] : [35, 75], () => {
       f.box = true; s.scene = "box";
       if (f.handle === "have" && f.trick) return [30, `The door is only a door. The iron box has four little feet, like Odd said, and it takes both arms to turn it round.
 
@@ -489,7 +509,7 @@ A girl of about six is sitting on the nearest step, putting a hat on a cat.`];
         if (f.handle === "have") f.handle = "back";
         return beforeTide(s, is(s, "ogre") ? 10 : 20, "dry", `[[gate]]
 
-Forty years of rust, two people, one handle. It goes down an inch at a time, and then all at once, and the noise of the sea stops as if someone had shut a door on it. Somebody had. The girl on the step looks up, and then goes back to the cat.`, "You get it halfway. Then the sea leans on the other side, and the handle starts to turn by itself, the wrong way.");
+Forty years of rust, two people, one handle. It goes down an inch at a time, and then all at once, and the noise of the sea stops. The girl on the step looks up, and then goes back to the cat.`, "You get it halfway. Then the sea leans on the other side, and the handle starts to turn by itself, the wrong way.");
       });
       else if (is(s, "ogre")) add("Turn the spindle with your bare hands (you know how: ogre)", "turn spindle hands crank", [50, 50], () => {
         s.hurt++;
@@ -502,7 +522,7 @@ Forty years of rust, two people, one handle. It goes down an inch at a time, and
       else if (f.song) add("Whistle Wren's song, wrong note and all", "whistle wren song call note wake", [15, 15], () => beforeTide(s, 15, "woken", CALL(s, "You stand in the middle of the street and whistle a drinking song at thirty-one shut doors. You feel stupid as far as the fourth line. Then there's the note."), SOAKED));
       add("Go door to door and get everyone uphill", "door wake people warn uphill", [30, 75], () => {
         const m = best(s, 75, { fiddler: 40, human: 50 }) - (f.free ? 10 : 0);
-        return beforeTide(s, m, "woken", `${is(s, "fiddler") ? "You borrow a fiddle and play something nobody could sleep through, badly, on purpose, all the way down the street." : "Thirty-one doors. At the first ten they argue. After that they can see the first ten."} They carry what they can. It turns out that what people can carry is mostly chairs. The houses will flood, and nobody will be in them.`, SOAKED);
+        return beforeTide(s, m, "woken", `${is(s, "fiddler") ? "You borrow a fiddle and play something nobody could sleep through, badly, on purpose, all the way down the street." : "Thirty-one doors. At the first ten they argue. After that they can see the first ten."} They carry what they can. It turns out that what people can carry is mostly chairs. The houses will flood, and nobody will be in them. Odd goes last. He takes the handle with him, so that nobody can say he left it.`, SOAKED);
       });
     }
     if (f.odd && !f.trick && (f.lane !== "woken" || f.up)) add("Ask Odd what he did before the sluice", "ask odd before trade did used", [15, 15], () => {
@@ -520,7 +540,7 @@ He takes the crank handle down and shows you the end of it, which is square. "On
         const go = f.handle !== "have" && f.handle !== "sold";
         return beforeTide(s, 30, go ? "dry" : "woken", `[[digging]]
 
-They've got shovels, and pans, and the chairs. The eel takes one look at thirty people banging saucepans and leaves by itself. Somebody starts a line, and the wreck goes up the street from hand to hand: ribs, planking, a nameplate with no name left on it. It would have taken you half the night. ${f.oddword ? `"You said you'd see it done," Odd says to you. "I thought you meant you."` : `"I'd have asked them," says Odd. "I didn't like to wake people."`}
+They've got shovels, and pans, and the chairs. There's an eel in there as thick as your waist. It takes one look at thirty people banging saucepans, and leaves. Somebody starts a line, and the wreck goes up the street from hand to hand: ribs, planking, a nameplate with no name left on it. It would have taken you half the night. ${f.oddword ? `"You said you'd see it done," Odd says to you. "I thought you meant you."` : `"I'd have asked them," says Odd. "I didn't like to wake people."`}
 
 ${go ? SHUT : `Then the gate's hanging free, and everybody turns round and looks at the hook in Odd's hut. There's nothing on it. "That's all right," Odd tells them. "It's coming back." He doesn't look at you while he says it.`}`, SOAKED);
       });
@@ -674,7 +694,7 @@ It goes in as if it had been made for it. You give it a turn, and both drawers c
 
 One sheet of paper, and one deed with a blue thread round it. There's a drawing of a kitchen on the back of the deed, in pencil, with measurements. You put them inside your coat. ${hook ? "You take the handle too. He'll notice the hook before he notices the box." : "You turn the box round again so that it's facing the way he likes it."}`];
     }));
-    if (!f.bond && !f.free) out.push(c("Pull the left drawer: Wren's bond", "left bond wren", [5, 5], pull("bond", `It's one sheet of paper. You'd thought it would be more. Wren's name is at the bottom of it, in your best handwriting. ${f.deed ? "" : "Behind you the other drawer goes home with a small, satisfied click."}`)));
+    if (!f.bond && !f.free) out.push(c("Pull the left drawer: Wren's bond", "left bond wren", [5, 5], pull("bond", `It's one sheet of paper. You'd thought it would be more. Wren's name is at the bottom of it, and yours is under that, as the witness. Anyone could see it was the one pen. ${f.deed ? "" : "Behind you the other drawer goes home with a small, satisfied click."}`)));
     if (!f.deed) out.push(c("Pull the right drawer: the deed to Nell's house", "right deed nell house", [5, 5], pull("deed", `There's a drawing of the kitchen on the back, in pencil, with measurements. ${f.bond ? "" : "Behind you the other drawer goes home with a small, satisfied click."}`)));
     out.push(c("Leave them both", "leave both nothing", [0, 0], () => { s.scene = null; return [0, "You leave them both, and pull the door to behind you as if that made it better."]; }));
     return out;
@@ -729,7 +749,7 @@ ${how === "board" ? "Wren is at the rail with two cups of something hot and a co
 }
 const onward = (s, t) => {
   if (s.how) { const [m, end] = finish(s, s.how, true); return [m, `${t}\n\n${end}`]; }
-  s.scene = "gang"; return [0, `${t}\n\nThen Wren goes up the plank, holding the ticket by its edges.`];
+  s.scene = "gang"; return [0, `${t}\n\nThen Wren goes up the plank and doesn't look at the ticket until the top.`];
 };
 const TRUTH = (s) => `[[ticket]]
 
@@ -758,7 +778,7 @@ function finish(s, how, gone) {
   // She did her part, and you weren't there for it.
   const stood = how === "missed" && s.at !== "dock" && s.f.sent && !s.f.spoiled && !s.f.free;
   const f = s.f, did = f.lane || f.free || f.nellAboard || f.deed === "given", p = [];
-  const wren = f.free === "bond" || (f.wrenAboard && how === "board"), nell = f.nellAboard || f.deed === "given", together = f.free && (how === "board" ? f.wrenAboard : wren);
+  const wren = f.free === "bond" || (f.wrenAboard && how === "board"), nell = f.nellAboard || f.deed === "given" || f.torn, together = f.free && (how === "board" ? f.wrenAboard : wren);
   const end = how === "swap" || how === "sign" ? "taken"
     : f.truth && !f.lied && how === "stay" && wren && nell && f.lane === "dry" ? "low"
     : f.truth && together ? "four"
@@ -771,18 +791,20 @@ function finish(s, how, gone) {
 
 Marrow has brought a lantern so that you can see what you're doing. He holds the paper flat on the bollard for you. "Your own, this time," he says.
 
-It's a shorter name than you remember. ${f.free ? `Behind you Wren says, "What's that? What are you doing?" and then says your name, once, the way you'd say it to somebody standing too near an edge.` : `They take the cuff off the fifth one along. Wren comes down the plank rubbing one wrist and gets as far as "What did you" before looking at the paper, and then at your hand with the pen in it.`}
+It's a shorter name than you remember. ${f.truth ? `"You've said it," says Wren${f.wrenAboard ? ", from the rail, over everybody's heads" : ", behind you"}. "You said it already. You don't have to go and do it as well."
+
+"It's not for you, this one," you tell Wren. Then the cuff's on you, and it's warm.` : `${f.free ? `${f.wrenAboard ? "From the rail" : "Behind you"} Wren says, "What's that? What are you doing?" and then says your name, once, the way you'd say it to somebody standing too near an edge.` : `They take the cuff off the fifth one along. Wren gets as far as "What did you" before looking at the paper, and then at your hand with the pen in it.`}
 
 "I signed your name," you tell Wren.
 
-"I know," says Wren. "You idiot. I know." Then the cuff's on you, and it's warm.${f.nell === 2 && !f.deed ? " Marrow tears up the other paper in quarters, squares off the quarters, and gives them to Wren to give to Nell." : ""}`,
+"I know," says Wren. "You idiot. I know." Then the cuff's on you, and it's warm.`}${f.nell === 2 && !f.deed ? ` Marrow tears up the other paper in quarters, squares off the quarters, and ${!f.walked || f.nellAboard ? "puts them in an envelope for Nell, care of the barman" : "gives them to Nell, who counts them"}.` : ""}`,
     swap: `[[chain]]
 
 You put your hand on the chain. "Wrong one," you tell the man with the list. "It was me that signed it." He counts. Seven is seven. Wren says your name just once, the way you'd say it to somebody standing too near an edge, and then the cuff is on you, and it's warm.`,
     ...GONE,
     missed: s.at === "dock" ? "You come out onto the dock in time to watch the last ferry pull away. Now you can see who's on it. " + (f.free ? "Six people on a chain made for seven." : "Seven people on one chain, and the fifth is Wren.") : `The horn goes, a long way off, while you're still at ${PLACES[s.at]}. That was the last ferry.`,
   }[how]);
-  if (how === "sign" && f.nell === 2 && !f.deed) f.deed = "given";
+  if (how === "sign" && f.nell === 2 && !f.deed) f.torn = true;
   if (how === "sign") f.free = "bond";
 
   const pic = (k) => p.push(`[[end-${k}]]`), grand = end === "low" || end === "four";
@@ -794,17 +816,19 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
     p.push(how === "board" ? "It's four years since you did this last. You're both worse at it, and it's better. Neither of you brings up the pencil." : `Wren stands at the rail with one hand up, not waving, just up, until the dark takes it. ${f.free === "oath" ? "At dawn you go to the customs house, because of the oath, and tell the warder that you're what he's got instead." : f.words ? `In the spring there's a letter with no name on it. Your ticket's inside. Under "${f.words}", in the same pencil, there are four more: "Come and find me."` : "In the spring there's a letter with no name on it. Your ticket's inside, and the back's still blank."}`);
     if (f.lied) p.push("You wear the coat to post your answer.");
   } else if (f.free === "bond") { pic("paid"); p.push(how === "board" ? "Wren stays, and is seen in broad daylight the next morning buying bread, slowly, from the front of the queue." : "Wren sleeps until noon, on purpose, in a bed. In the afternoon you sit across a table from each other and talk about the weather. The bond's burned, so nobody can make you say it. Wren keeps leaving gaps, and you keep noticing them. The weather's been wet."); }
-  else if (f.free) { pic("closing"); p.push(`${how === "board" ? "You left Wren on the dock with a collar turned up and nowhere to be." : "There isn't another boat for a week."} They find Wren on the ${f.free === "oath" ? "customs house steps at dawn, keeping your word for you" : "third day, in a net loft"}. There's always another ferry to the salt works.`); }
-  else if (stood) { pic("closing"); p.push("They were on the dock at half past eleven, the two of them, with an apron and a pair of dinner pails, exactly as she'd said. They stood there until the plank went up. Nobody could tell them where you were. They find Wren on the third day, in a net loft."); }
+  else if (f.free) { pic("oneway"); p.push(`${how === "board" ? "You left Wren on the dock with a collar turned up and nowhere to be." : "There isn't another boat for a week."} They find Wren on the ${f.free === "oath" ? "customs house steps at dawn, keeping your word for you" : "third day, in a net loft"}. There's always another ferry to the salt works.`); }
+  else if (stood) { pic("oneway"); p.push("They were on the dock at half past eleven, the two of them, with an apron and a pair of dinner pails, exactly as she'd said. They stood there until the plank went up. Nobody could tell them where you were. They find Wren on the third day, in a net loft."); }
   else {
-    pic("closing"); p.push(f.wren || f.board || f.chain ? "Wren goes to the salt works, fifth on the chain." : "There was a fifth person on the chain. You find out who a week later, from a list.");
+    pic(how === "board" ? "away" : "oneway"); p.push(f.wren || f.board || f.chain ? "Wren goes to the salt works, fifth on the chain." : "There was a fifth person on the chain. You find out who a week later, from a list.");
     if (f.wrenword) p.push("You'd said you wouldn't leave without them. You said it twice.");
     if (f.bond === "have") p.push("The bond is still in your pocket. You find it on Sunday, looking for a handkerchief.");
   }
 
   // Nell
-  pic(f.nellAboard ? (how === "board" ? "company" : "half") : f.deed === "given" ? "door" : "closing");
-  if (f.nellAboard) p.push(`${f.brave === "second" ? "Nell says it on the far bank, on the landing, on the second go. The first one comes out as \"Son, how's the window?\" He's quiet for a bit. Then he says he likes sleeping on the floor." : f.brave ? "Nell says it on the far bank, on the landing, before he's even got her coat. Five words. He's quiet for a bit. Then he says, \"Is that why you've not been writing?\"" : "Nell gives her son four good reasons on the far bank. He works out on his own what they're reasons for, some time around the third, and has to say it for her."}${f.deed === "given" ? " Then she takes out the deed and has to tell the whole thing again backwards." : ""}`);
+  if (f.torn && !f.nellAboard) { pic("door"); p.push("Nell gets four pieces of paper, squared off, in an envelope. She puts them together on the kitchen table with flour and water. It's her own kitchen table. She writes to her son that week, and tells him all of it."); }
+  else pic(f.nellAboard ? (how === "board" ? "company" : "half") : f.deed === "given" ? "door" : "closing");
+  if (f.torn && !f.nellAboard) ;
+  else if (f.nellAboard) p.push(`${f.brave === "second" ? "Nell says it on the far bank, on the landing, on the second go. The first one comes out as \"Son, how's the window?\" He's quiet for a bit. Then he says she's to have the bed. He likes the floor, he says." : f.brave ? "Nell says it on the far bank, on the landing, before he's even got her coat. Five words. He's quiet for a bit. Then he says, \"Is that why you've not been writing?\"" : "Nell gives her son four good reasons on the far bank. He works out on his own what they're reasons for, some time around the third, and has to say it for her."}${f.deed === "given" ? " Then she takes out the deed and has to tell the whole thing again backwards." : f.torn ? " In the spring there's an envelope from the barman with four bits of paper in it, and she has to tell the whole thing again backwards." : ""}`);
   else if (f.deed === "given") p.push(`Nell goes home to her own kitchen. ${f.walked || f.nellword ? "She writes to her son that week, and tells him all of it, including the part where it came out right." : "She never does tell him. There's nothing to tell him now, she says, and turns the glass a quarter turn."}`);
   else if (stood) p.push("Nell puts the pails back in the kitchen by the side door, because they aren't hers. She's in again on Friday. Just a half.");
   else if (f.spoiled) p.push("Nell isn't in on Friday. The barman leaves the stool down for her anyway. You did hold the door for her, on the way out.");
@@ -816,7 +840,7 @@ You put your hand on the chain. "Wrong one," you tell the man with the list. "It
   } else p.push("You never found out why the woman at the bar kept looking at the clock.");
 
   // Low Lane
-  pic(f.lane === "dry" ? "dry" : f.lane === "woken" ? "high" : "closing");
+  if (f.lane) pic(f.lane === "dry" ? "dry" : "high"); else p.push("[[flood]]");
   if (f.lane === "dry" && f.up) p.push(`At twenty past twelve the highest tide in eleven years comes up against the sluice gate, and stops. All of Low Lane is stood there in the dark, listening to it. It goes on for about an hour. Then somebody says, "Well," and they start carrying the chairs back.`);
   else if (f.lane === "dry") p.push(`At twenty past twelve the highest tide in eleven years comes up against the sluice gate, and stops. On Low Lane nobody wakes up. ${f.handle === "sold" ? "Marrow has a crank handle on a hook behind his desk, and nothing whatever to use it on." : "Odd is the only one who hears it, and he doesn't tell anyone, because who'd believe him."}`);
   else if (f.lane === "woken" && f.lent && f.handle === "have") p.push("At twenty past twelve the sea comes in under a gate with nothing wrong with it. They'd cleared it. They stood round it, all thirty-one houses, and Odd kept telling them that you were on your way. They watch from the hill, on their chairs. The handle was in your coat the whole time.");
@@ -863,7 +887,7 @@ const cost = ([a, b], s, ch) =>
 
 function bag(s) {
   const f = s.f, b = [`${s.tickets} ferry ticket${s.tickets === 1 ? "" : "s"}`];
-  if (f.purse && !f.walked) b.push("Nell's purse");
+  if (f.purse && !f.nellAboard) b.push("Nell's purse");
   if (f.bond === "have") b.push("Wren's bond");
   if (f.deed === "have") b.push("the deed to Nell's house");
   if (f.handle === "have") b.push("Odd's crank handle");
@@ -885,13 +909,16 @@ export function beats(text) {
   return out;
 }
 
+// On the dock it stays five to midnight until the plank goes up.
+const hour = (s) => (!s.over && !s.how && ["gang", "words", "sixty"].includes(s.scene) ? MIDNIGHT - 5 : Math.min(s.t, MIDNIGHT));
+
 export function view(s) {
   const list = choices(s).map((ch, i) => `${i + 1}. ${ch.label}${cost(ch.range, s, ch)}`);
   const parts = [plain(s.text)];
   if (FIGHTS[s.scene]) parts.push(`${odds(s, s.scene)} Win, and it's forty minutes to an hour and ten. Lose, and it's an hour and a half.`);
   if (s.scene === "words") parts.push("(Pick a line, or write four words of your own.)");
   return {
-    turn: s.turn, clock: s.over ? null : clock(Math.min(s.t, MIDNIGHT)), minute: Math.min(s.t, MIDNIGHT),
+    turn: s.turn, clock: s.over ? null : clock(hour(s)), minute: hour(s),
     place: s.over ? null : s.scene === "nellwalk" ? "the harbour wall" : PLACES[s.at],
     text: parts.join("\n\n"), carrying: bag(s), choices: list, ending: s.over ? ENDINGS[s.over] : null,
   };

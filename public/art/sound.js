@@ -92,6 +92,10 @@ const SCORES = {
   },
 };
 
+// The song Wren always gets wrong: [note, length in seconds]. The tenth note is the one. Sung right it goes up a step;
+// the way the Lane had it, when it was water, it leaps.
+const SONG = [["A", 0.26], ["d", 0.5], ["e", 0.24], ["f", 0.5], ["e", 0.24], ["d", 0.5], ["c", 0.24], ["A", 0.72], ["d", 0.26], [null, 1.15], ["d", 0.34], ["c", 0.26], ["d", 1.1]];
+
 const hz = (note) => 440 * 2 ** ((note - 69) / 12);
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const FADE = 1.5;
@@ -129,7 +133,7 @@ function mixer(ctx, muted) {
 // For noise, the pitch and slide control the filter cutoff. All voices, including
 // the overlapping washes of sea and rain, have a finite stop on the audio clock.
 function voice(bank, out, time, wave, pitch, length, level, {
-  to = pitch, attack = 0.006, hold = 0.2,
+  to = pitch, attack = 0.006, hold = 0.2, wobble = 0,
 } = {}) {
   const ctx = out.context, end = time + length;
   const env = ctx.createGain();
@@ -152,6 +156,17 @@ function voice(bank, out, time, wave, pitch, length, level, {
   }
   frequency.setValueAtTime(pitch, time);
   if (to !== pitch) frequency.exponentialRampToValueAtTime(to, end);
+  let sway;
+  if (wobble && !filter) { // a held whistle is never quite still
+    const depth = ctx.createGain();
+    sway = ctx.createOscillator();
+    sway.frequency.value = 5.4;
+    depth.gain.setValueAtTime(0, time);
+    depth.gain.linearRampToValueAtTime(pitch * wobble, time + length * 0.6);
+    sway.connect(depth).connect(frequency);
+    sway.start(time);
+    sway.stop(end);
+  }
   env.gain.setValueAtTime(0, time);
   env.gain.linearRampToValueAtTime(level, time + attack);
   env.gain.linearRampToValueAtTime(level * 0.72, time + Math.max(attack, length * hold));
@@ -160,6 +175,7 @@ function voice(bank, out, time, wave, pitch, length, level, {
   source.onended = () => {
     source.disconnect();
     filter?.disconnect();
+    sway?.disconnect();
     env.disconnect();
   };
   // Start overlapping washes at different points in the shared buffer.
@@ -206,9 +222,12 @@ function playEighth(bank, layer, tension) {
   return eighth;
 }
 
-function weather(bank, { name, out, next, step }) {
+function weather(bank, { name, out, next, step }, late) {
+  // The later it is, the harder it comes down. The fire doesn't care.
+  const force = name === "fire" ? 1 : 1 + 0.9 * late;
   const wash = (cutoff, length, level, attack, to) =>
-    voice(bank, out, next, "noise", cutoff, length, level, { attack, to, hold: 0.55 });
+    voice(bank, out, next, "noise", cutoff, length, level * force, { attack, to, hold: 0.55 });
+  if (name !== "fire" && late > 0.2 && step % 9 === 4) wash(240, 4.2, 0.09 * late, 1.7, 620); // a gust
   if (name === "sea") {
     // A long swell with a shorter, brighter wash as it breaks.
     if (step % 2 === 0) wash(160, 4.8, 0.15, 1.8, 570);
@@ -360,7 +379,7 @@ export class Sound {
         }
       }
       while (layer.next < Math.min(now + 0.16, layer.until)) {
-        layer.next += layer.score ? playEighth(this.#bank, layer, this.#pressure) : weather(this.#bank, layer);
+        layer.next += layer.score ? playEighth(this.#bank, layer, this.#pressure) : weather(this.#bank, layer, this.#pressure);
         layer.step++;
       }
     }
@@ -464,6 +483,23 @@ export class Sound {
       case "fire":
         noise(0, 210, 0.76, 0.19, 1700, 0.14);
         [0.13, 0.21, 0.49, 0.7].forEach((t) => noise(t, 3300, 0.059, 0.117, 540));
+        break;
+      case "song":
+      case "songright": { // options: how loud, 1 is through a grating
+        const loud = Number(options) || 1;
+        let t = 0;
+        for (const [key, length] of SONG) {
+          const note = (key ? NOTES[key] : name === "song" ? 82 : 76) + 14;
+          play("sine", t, hz(note) * 0.985, length * 0.96, 0.034 * loud, { to: hz(note), attack: 0.035, hold: 0.7, wobble: length > 0.4 ? 0.007 : 0 });
+          noise(t, 2600, length * 0.7, 0.006, 3400, 0.04);
+          t += length;
+        }
+        break;
+      }
+      case "thunder":
+        noise(0, 95, 4.6, 0.3, 48, 0.5);
+        noise(0.5, 190, 1.5, 0.14, 60, 0.12);
+        noise(1.5, 150, 2.6, 0.12, 50, 0.3);
         break;
       case "paper":
         [0, 0.044, 0.12, 0.157].forEach((t) => noise(t, 4100, 0.087, 0.077, 1100));
