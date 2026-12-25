@@ -1,6 +1,11 @@
 // The Last Ferry over HTTP. One Durable Object per game; the rules are all in game.js.
 import { DurableObject } from "cloudflare:workers";
-import { RACES, CLASSES, PASTS, parseWho, start, step, view, stage } from "./game.js";
+import * as now from "./game.js";
+import * as first from "./first.js";
+const { RACES, CLASSES, PASTS, parseWho, start } = now;
+// A night is played to its end by the rules it was begun under.
+const rules = (state) => (state.v === 1 ? first : now);
+const seen = (state) => ({ ...rules(state).view(state), stage: rules(state).stage(state) });
 
 // A game nobody touches is deleted after 30 days, or after one if it was hardly begun.
 const keep = (turn) => Date.now() + (turn < 3 ? 1 : 30) * 86400e3;
@@ -11,6 +16,7 @@ const code = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) =>
 const HELP = (o) => `THE LAST FERRY
 A text game for people and bots, set in the world of Forebound.
 One night in Underlow. The last ferry leaves at midnight. No dice.
+Three people need something from you. Ask them what they can do.
 
 START   curl -d "Karn, ogre wizard, scribe" ${o}/new
         A name, then your race, class and past, in any order.
@@ -46,7 +52,7 @@ function asText(d, origin) {
   if (d.error) out.push(`! ${d.error}`);
   if (d.clock) out.push(`[ ${d.clock} | ${d.place} | turn ${d.turn} ]`);
   out.push(d.text);
-  if (d.ending) out.push(`*** ${d.ending} ***\nOne of twelve endings.\nThe whole night: ${origin}/w/${d.id}\nAgain: ${origin}/new`);
+  if (d.ending) out.push(`*** ${d.ending} ***\nOne of ${Object.keys(now.ENDINGS).length} endings.\nThe whole night: ${origin}/w/${d.id}\nAgain: ${origin}/new`);
   else out.push(`Carrying: ${d.carrying.join(", ")}`, d.choices.join("\n"));
   if (d.play) out.push(`Your address, keep it to yourself: ${origin}${d.play}\nFor anyone watching:               ${origin}/w/${d.id}`);
   return out.join("\n\n");
@@ -56,20 +62,20 @@ export class Game extends DurableObject {
   async create(id, who) {
     if (await this.ctx.storage.get("state")) return null;
     const secret = code(20), state = start(who);
-    await this.ctx.storage.put({ state, secret, log: [{ clock: "7:00", text: state.text }] });
+    await this.ctx.storage.put({ state, secret, log: [{ clock: "7:00", text: now.plain(state.text) }] });
     await this.ctx.storage.setAlarm(keep(0));
-    return { ...view(state), stage: stage(state), id, play: `/g/${id}.${secret}` };
+    return { ...seen(state), id, play: `/g/${id}.${secret}` };
   }
 
   async play(id, secret, input, turn) {
     const got = await this.ctx.storage.get(["state", "secret", "log"]);
     const state = got.get("state");
     if (!state || got.get("secret") !== secret) return null;
-    if (input === null || (turn !== null && turn !== state.turn)) return { ...view(state), stage: stage(state), id };
-    const res = step(state, input);
-    if (res.error) return { ...view(state), stage: stage(state), id, error: res.error };
-    const log = got.get("log"), v = { ...view(res.state), stage: stage(res.state), did: res.did };
-    log.push({ did: res.did, clock: v.clock, text: res.state.text, ending: v.ending });
+    if (input === null || (turn !== null && turn !== state.turn)) return { ...seen(state), id };
+    const res = rules(state).step(state, input);
+    if (res.error) return { ...seen(state), id, error: res.error };
+    const log = got.get("log"), v = { ...seen(res.state), did: res.did };
+    log.push({ did: res.did, clock: v.clock, text: now.plain(res.state.text), ending: v.ending });
     await this.ctx.storage.put({ state: res.state, log });
     await this.ctx.storage.setAlarm(keep(v.turn));
     return { ...v, id };
@@ -77,7 +83,7 @@ export class Game extends DurableObject {
 
   async story() {
     const got = await this.ctx.storage.get(["state", "log"]), state = got.get("state");
-    return state ? { name: state.name, is: state.is, minute: view(state).minute, turn: state.turn, log: got.get("log") } : null;
+    return state ? { name: state.name, is: state.is, minute: rules(state).view(state).minute, turn: state.turn, log: got.get("log") } : null;
   }
 
   async alarm() { await this.ctx.storage.deleteAll(); }

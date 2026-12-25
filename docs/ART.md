@@ -43,3 +43,15 @@ export const PEOPLE = { nell: sheet, barman, wren, warder, tall, short, marrow, 
 ## Faces: `public/art/faces.js`
 
 `export const FACES = { nell: [Pix, Pix], ... }`: 56x56 close-ups, lit from the left by lamplight, two pictures each (mouth closed, mouth open). `export const HEROFACE = (race, cls) => [Pix, Pix]`.
+
+## Scenes: `public/art/scenes/<id>.js` (full pictures for the big moments)
+
+```js
+export default {
+  id: "letter", w: 320, h: 180, focus: 160,          // focus = the x a phone (which sees about 170 px of the width, full height) should centre on. All that matters lies within 80 px of it
+  layers: (look) => [{ pix: Pix, depth: 0 }, ...],    // back to front, 1 to 4. depth 0 = far (still), 1 = near (moves most as the camera drifts, up to 6 px, so paint 8 px past both sides: those layers are 336 wide, drawn from x = -8). The first is opaque
+  lights: (look) => [{ x, y, r, c, a, flicker }], water: null | { y0, y1, x0, x1 }, rain: false,
+  moves: (look) => [{ frames: [Pix, Pix], x, y, ms: 300, depth: 0 }],   // optional small loops: a flame, a blink, breath in cold air, a curtain
+}
+```
+`look` has `who: { race, cls }`, `f` and `minute`. You are only ever seen from behind or as hands. These are the pictures people will remember: close, bold, lit like a stage, one idea each.

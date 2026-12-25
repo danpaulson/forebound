@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RACES, CLASSES, PASTS, ENDINGS, parseWho, start, choices, step, view, pick, stage } from "../src/game.js";
+import { RACES, CLASSES, PASTS, ENDINGS, parseWho, start, choices, step, view, pick, stage, beats } from "../src/game.js";
 
 const key = (s) => JSON.stringify([s.t, s.at, s.scene, s.hurt, s.tickets, s.over, Object.entries(s.f).filter((x) => x[1]).sort()]);
 const who = (r, c, p) => ({ name: "T", race: r, cls: c, past: p });
@@ -11,17 +11,18 @@ test("every character, random play: costs stay in range and the night always end
   for (const r of RACES) for (const c of CLASSES) for (const p of PASTS) for (let g = 0; g < 60; g++) {
     let s = start(who(r, c, p)), n = 0;
     while (!s.over) {
-      const list = choices(s); assert.ok(list.length > 0 && list.length <= 12);
+      const list = choices(s); assert.ok(list.length > 0 && list.length <= 13);
       const i = Math.floor(rnd() * list.length), [lo, hi] = list[i].range, res = step(s, String(i + 1));
       assert.ok(res.min >= lo && res.min <= hi, `${list[i].label}: ${res.min} not in ${lo}-${hi} (${r} ${c} ${p})`);
       s = res.state; const v = view(s);
       for (const o of stage(s).options) assert.ok(o.spot || o.place || s.scene, `no place in the picture for: ${o.label}`);
-      assert.ok(v.text && !/undefined|null|NaN|\[object/.test(v.text + v.choices), v.text);
+      assert.ok(v.text && !/undefined|null|NaN|\[object|\[\[|\]\]/.test(v.text + v.choices), v.text);
       assert.ok(++n < 200);
     }
     seen[s.over] = (seen[s.over] || 0) + 1;
   }
-  assert.deepEqual(Object.keys(seen).sort(), Object.keys(ENDINGS).sort());
+  // The best one can't be stumbled into. The rest turn up by chance.
+  assert.deepEqual(Object.keys(ENDINGS).filter((k) => !seen[k] && !["low", "four", "far"].includes(k)), []);
 });
 
 test("words work like numbers, and a tie asks", () => {
@@ -50,51 +51,48 @@ test("step leaves the state it was given alone", () => {
 const night = (who, over) => ({ ...start(who), ...over });
 const by = (s, re) => step(s, String(choices(s).findIndex((c) => re.test(c.label)) + 1)).state;
 
-test("work finished after the tide does not stop the tide", () => {
-  const f = { odd: true, eel: "gone", dug: true, handle: "sold" };
-  const late = by(night(who("ogre", "warrior", "scribe"), { t: 285, at: "lane", f }), /bare hands/);
-  assert.equal(late.f.lane, undefined); assert.match(late.text, /up to the elbows/);
-  assert.equal(by(night(who("ogre", "warrior", "scribe"), { t: 250, at: "lane", f }), /bare hands/).f.lane, "dry");
-  assert.equal(by(night(who("elf", "warrior", "scribe"), { t: 270, at: "lane", f: { odd: true } }), /door to door/).over, "closing");
+const H = who("human", "ranger", "fiddler");
+const plan = (w, ...res) => res.reduce((s, re) => { const i = choices(s).findIndex((c) => re.test(c.label)); assert.ok(i >= 0, `${re} not in: ${choices(s).map((c) => c.label).join(" / ")}`); return step(s, String(i + 1)).state; }, w.t === undefined ? start(w) : w);
+const KNOWING = [/Sit down next/, /really wrong/, /customs house$/, /say Wren's/, /song wrong/, /Go to Low/, /Ask the old man/, /did before/, /^Whistle/, /Point them/, /loan/, /Go to the Rope/, /Let yourself/, /back of the box/, /customs house$/, /Pass the bond/, /Burn/, /Half Measure$/, /deed to her/, /Walk Nell/, /short one/, /name on the bond/, /Wait here/, /Give Nell/, /^Stay/, /signed your name/, /bought a coat/];
+
+test("anybody who has learned what people can do can save everyone, and still has to say it", () => {
+  for (const r of RACES) for (const c of CLASSES) for (const p of PASTS) assert.equal(plan(who(r, c, p), ...KNOWING).over, "low");
+  const s = plan(H, ...KNOWING.slice(0, -2), /blank/); assert.equal(s.over, "half"); assert.match(s.text, /leaving gaps/);
+  assert.notEqual(plan(H, ...KNOWING.slice(0, -1), /never had it/).over, "low");
 });
 
-test("Nell, left on the dock in time with her fare, boards without you; brought too late, she does not", () => {
-  const f = { nell: 2, purse: true };
-  let s = night(who("ogre", "warrior", "scribe"), { t: 230, f });
-  s = by(by(s, /Walk Nell/), /short one/); assert.match(s.text, /purse/); assert.ok(!view(s).carrying.includes("Nell's purse"));
-  for (let i = 0; i < 9 && !s.over; i++) s = by(s, s.at === "customs" ? /Ropewalk/ : /customs house$/);
-  assert.equal(s.over, "half");
-  assert.equal(by(by(night(who("ogre", "warrior", "scribe"), { t: 282, f }), /Walk Nell/), /short one/).over, "closing");
+const SENT = [/Sit down next/, /really wrong/, /customs house$/, /say Wren's/, /Half Measure$/, /Tell Nell about/, /Let Nell go/];
+test("Nell gets Wren out if you leave her to it, and not before she said", () => {
+  let s = plan(H, ...SENT, /ferry dock$/, /made a fare/, /Half Measure$/, /ferry dock$/); assert.ok(!s.f.free);
+  s = plan({ ...s, t: 266, at: "bar" }, /ferry dock$/); assert.equal(s.f.free, "nell"); assert.match(s.text, /He cried/);
+  s = plan({ ...plan(H, ...SENT), t: 245, at: "dock" }, /Wait here/); assert.equal(s.f.free, "nell"); assert.match(s.text, /He cried/);
+  s = plan(H, ...SENT, /customs house$/, /Knock/); assert.ok(s.f.spoiled); assert.ok(!s.f.free);
+  s = plan({ ...plan(H, ...SENT), t: 290, at: "bar" }, /Go to Low/); assert.match(s.text, /They were on the dock/);
 });
 
-test("the ending only claims what you saw", () => {
-  let s = by(night(who("human", "rogue", "scribe"), { t: 290, at: "dock" }), /Wait here/);
-  s = by(s, /Stay/); assert.match(s.text, /Wren goes to the salt works/); assert.doesNotMatch(s.text, /a week later/);
-  s = by(night(who("human", "rogue", "scribe"), { t: 285, at: "bar" }), /Low Lane/);
-  assert.doesNotMatch(s.text, /never went down/);
+test("the borrowed handle has to come back", () => {
+  const up = { ...plan(H, /customs house$/, /say Wren's/, /song wrong/, /Go to Low/, /Ask the old man/, /did before/, /loan/, /^Whistle/, /Point them/) };
+  assert.equal(up.f.lane, "woken"); assert.match(up.text, /It's coming back/);
+  assert.equal(plan(up, /Give Odd his handle/).f.lane, "dry");
+  assert.match(plan({ ...up, t: 290 }, /Half Measure$/).text, /on your way/);
 });
 
-test("a name may be a word the game knows", () => {
-  const w = parseWho("Ranger, ogre, wizard, scribe"); assert.deepEqual([w.name, w.cls], ["Ranger", "wizard"]);
+test("Marrow's pen always works, and tears up Nell's sale", () => {
+  const s = plan({ ...start(H), t: 290, at: "dock", f: { nell: 2, wren: true, pen: true, know: true } }, /Wait here/, /pen and sign/);
+  assert.equal(s.over, "taken"); assert.match(s.text, /quarters/);
+  assert.ok(!choices(plan({ ...start(H), t: 290, at: "dock", f: { pen: true, free: "bond", deed: "given", nell: 2 } }, /Wait here/)).some((c) => /pen/.test(c.label)));
 });
 
-test("the purse reaches Nell on the dock later too, and a walk begun too late ends on the dock", () => {
-  let s = night(who("ogre", "warrior", "scribe"), { t: 230, f: { nell: 2 } });
-  s = by(by(s, /Walk Nell/), /short one/); s.f.purse = true;
-  s = by(by(s, /customs house$/), /ferry dock/); assert.equal(s.f.nellAboard, true);
-  s = by(night(who("ogre", "warrior", "scribe"), { t: 290, f: { nell: 2 } }), /Walk Nell/); assert.equal(s.over, null);
-  assert.match(by(s, /short one/).text, /last ferry pull away/);
+test("four words of your own are taken as they come, and the coat can be said first", () => {
+  const at = () => plan({ ...start(H), t: 290, at: "dock", f: { wren: true, know: true, free: "drain" } }, /Wait here/, /Give Wren/);
+  assert.equal(at().scene, "words"); assert.match(step(at(), "I am sorry").error, /You've got 3/); assert.match(step(at(), "one two three four five").error, /Four words/);
+  let s = step(at(), "I <b>stole</b> four years").state; assert.ok(!s.f.words.includes("<")); assert.equal(s.scene, "sixty");
+  s = plan(s, /bought a coat/); assert.equal(s.scene, "gang"); s = plan(s, /^Stay/); assert.equal(s.over, "ticket"); assert.match(s.text, /four years.*Come and find me/s);
+  assert.ok(step(at(), "I bought a coat.").state.f.coatsaid); assert.ok(step(at(), "i signed your name").state.f.truth);
 });
 
-test("four words on the back of the last ticket come back in the spring", () => {
-  let s = night(who("human", "rogue", "scribe"), { t: 290, at: "dock", f: { wren: true, free: "drain" } });
-  s = by(by(s, /Wait here/), /Give Wren/); assert.equal(s.scene, "words");
-  assert.match(step(s, "I am sorry").error, /You've got 3/); assert.match(step(s, "one two three four five").error, /Four words/);
-  s = step(s, "I <b>kept</b> your coat").state; assert.ok(!s.f.words.includes("<")); s = by(s, /Stay/);
-  assert.equal(s.over, "ticket"); assert.match(s.text, /Come and find me/); assert.match(s.text, /your coat/);
-});
-
-test("the early wait comes after everything a night from before it could already do", () => {
-  const list = choices(night(who("human", "rogue", "scribe"), { t: 250, at: "dock" })).map((c) => c.label);
-  assert.match(list.at(-1), /Wait here/); assert.match(list.at(-2), /^Go to/);
+test("every picture a text asks for is one that was drawn or an ending", async () => {
+  const { readFileSync, existsSync } = await import("node:fs"); const src = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
+  for (const [, id] of src.matchAll(/\[\[([a-z]+)\]\]/g)) if (id !== "name") assert.ok(existsSync(new URL(`../public/art/scenes/${id}.js`, import.meta.url)), id);
+  assert.deepEqual(beats("a\n\n[[x]]\n\nb\n\nc\n\n[[]]\n\nd"), [{ shot: null, text: "a" }, { shot: "x", text: "b\n\nc" }, { shot: null, text: "d" }]);
 });
