@@ -106,11 +106,12 @@ export class World {
     this.cover = new Sprite(); this.cover.visible = false; this.melt = new Filter({ glProgram: GlProgram.from({ vertex, fragment: melt, name: "melt" }), resources: { melt: new UniformGroup({ uGone: { value: 0, type: "f32" }, uCell: { value: 1, type: "f32" }, uFade: { value: 0, type: "f32" } }) }, resolution: 1, padding: 0 }); this.cover.filters = [this.melt];
     this.app.stage.addChild(this.root, this.cover); this.tides = [0, 1, 2].map(() => new Filter({ glProgram: GlProgram.from({ vertex, fragment, name: "tide" }), resources: { tide: new UniformGroup({ uTime: { value: 0, type: "f32" }, uPx: { value: 1, type: "f32" }, uRows: { value: 40, type: "f32" } }) }, resolution: 1, padding: 0 })); // the room's water, the near water, a scene's
     this.app.ticker.add((tk) => { try { this.watch(tk.elapsedMS); this.tick(Math.min(0.05, tk.deltaMS / 1000)); } catch (e) { if (!this.hurt) console.error(e); this.hurt = true; } }); // an error here would stop the picture for good
+    this.above?.listen(el);
     // A finger that stays put is a tap; one that moves ten pixels or more pulls the picture along, and is never a tap.
-    el.addEventListener("pointerdown", (e) => { if (this.above?.on && !this.up) return this.above.point(e, "down"); if (this.press) return; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, from: this.up ? this.panX : this.camX, up: this.up }; try { el.setPointerCapture(e.pointerId); } catch {} });
-    el.addEventListener("pointercancel", (e) => { this.above?.point(e, "cancel"); if (this.press?.id === e.pointerId) this.press = null; });
-    el.addEventListener("pointerup", (e) => { this.above?.point(e, "up"); const d = this.press; if (d?.id !== e.pointerId) return; this.press = null; if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) return; const p = this.at(e); if (p) this.ontap?.(p.x, p.y); });
-    el.addEventListener("pointermove", (e) => { this.above?.point(e, "move"); const d = this.press; if (d?.id === e.pointerId) {
+    el.addEventListener("pointerdown", (e) => { if ((this.above?.on && !this.up) || this.press) return; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, from: this.up ? this.panX : this.camX, up: this.up }; try { el.setPointerCapture(e.pointerId); } catch {} });
+    el.addEventListener("pointercancel", (e) => { if (this.press?.id === e.pointerId) this.press = null; });
+    el.addEventListener("pointerup", (e) => { const d = this.press; if (d?.id !== e.pointerId) return; this.press = null; if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) return; const p = this.at(e); if (p) this.ontap?.(p.x, p.y); });
+    el.addEventListener("pointermove", (e) => { const d = this.press; if (d?.id === e.pointerId) {
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) { d.moved = true; this.onhover?.(null); }
       if (d.moved && d.up === this.up) { const w = (this.up || this.room)?.w || 320, to = Math.max(this.vw - w, Math.min(0, d.from + ((e.clientX - d.x) * this.dpr) / this.zoom)); if (this.vw < w) { if (this.up) this.slid = to; else this.held = this.camX = to; } }
     } else if (e.pointerType === "mouse") { const p = this.at(e); this.onhover?.(p, e.clientX, e.clientY); } });
