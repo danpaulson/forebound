@@ -1,0 +1,242 @@
+// The fights, from above. The picture you were looking at tips over until you are looking down into it, and then it is yours to play.
+// This holds the camera, the people, the controls and the turn. What anybody does in there is brawl.js; what it looks like is art/top/.
+// It decides nothing: it ends by naming the thing you did, and main.js says that to the server in words it was offered.
+import { Container, Sprite, Texture, RenderTexture, Filter, GlProgram, UniformGroup } from "../lib/pixi.min.mjs";
+import { Pix, C } from "../art/pix.js";
+import { TOPPER } from "../art/people.js";
+import { tex, vertex, rimOf, rgb, mix, CALM } from "./world.js";
+
+const H = 180, MARGIN = 120, TURN = 1.25, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+export const len = Math.hypot, quarter = (x, y) => (Math.abs(x) > Math.abs(y) * 0.9 ? "side" : y < 0 ? "back" : "front");
+
+// ---------- the turn ----------
+// Two cameras: the one the room was painted with, and one overhead. In between, the numbers of the one run into the numbers of the other, which is a camera
+// going up and tipping over. Every pixel looks for the ground, the far wall, the left wall or a roof, and takes its colour from the room's own picture
+// as long as that has one, and from the picture from above after that, in the same drifts of dither as every other change of picture.
+const turning = `precision highp float; in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture; uniform sampler2D uSide; uniform sampler2D uMap; uniform vec4 uInputSize;
+uniform vec3 uG0, uG1, uG2, uF0, uF1, uF2, uW0, uW1, uW2, uT0, uT1, uT2; uniform vec4 uA, uB, uC, uD; uniform vec3 uS; uniform float uMix;
+float b2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float b8(vec2 a){ return b2(a * 0.25) / 16.0 + b2(a * 0.5) / 4.0 + b2(a); }
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void main(){
+ vec2 px = floor(vTextureCoord * uInputSize.xy / uS.z); vec3 s = vec3(px + 0.5 + uS.xy, 1.0), v, P = vec3(0.0); float half_ = uC.x, wall = uC.y; int kind = -1; bool roof = uC.z > 0.5;
+ if (roof) { v = vec3(dot(uT0, s), dot(uT1, s), dot(uT2, s)); if (v.z > 0.0) { vec2 q = v.xy / v.z; if (q.x < -half_ || q.y < 0.0) { P = vec3(q.x, wall, q.y); kind = 3; } } }
+ if (kind < 0) { v = vec3(dot(uF0, s), dot(uF1, s), dot(uF2, s)); if (v.z > 0.0) { vec2 q = v.xy / v.z; if (q.x >= -half_ && q.y >= 0.0 && (q.y <= wall || !roof)) { P = vec3(q.x, q.y, 0.0); kind = 1; } } }
+ if (kind < 0) { v = vec3(dot(uW0, s), dot(uW1, s), dot(uW2, s)); if (v.z > 0.0) { vec2 q = v.xy / v.z; if (q.x >= 0.0 && q.y >= 0.0 && (q.y <= wall || !roof)) { P = vec3(-half_, q.y, q.x); kind = 2; } } }
+ if (kind < 0) { v = vec3(dot(uG0, s), dot(uG1, s), dot(uG2, s)); if (v.z > 0.0) { P = vec3(v.x / v.z, 0.0, v.y / v.z); kind = 0; } }
+ vec4 c = vec4(0.043, 0.055, 0.102, 1.0); if (kind < 0) { finalColor = c; return; }
+ float w = 1.0 - P.z / uA.w; vec2 a = vec2(uA.x + P.x / w, uA.y + (uA.z - P.y) / w); vec2 ua = vec2((floor(a.x) + 0.5 + uD.z) / uD.x, (floor(a.y) + 0.5) / uD.y);
+ vec2 b = vec2(uB.z + P.x * uB.x, uB.w + P.z * uB.x - P.y * uB.y); vec2 ub = vec2((floor(b.x) + 0.5) / uC.w, (floor(b.y) + 0.5) / uD.w);
+ bool ina = kind != 3 && w > 0.02 && ua.x > 0.0 && ua.x < 1.0 && ua.y > 0.0 && ua.y < 1.0, inb = ub.x > 0.0 && ub.x < 1.0 && ub.y > 0.0 && ub.y < 1.0;
+ float m = uMix * texture(uTexture, vTextureCoord).a; if (kind == 0) m = max(m, (ua.y - 0.9) * 10.0 * min(1.0, uMix * 6.0 + 0.0)); bool toB = b8(px) * 0.6 + n(P.xz / 26.0) * 0.4 < m;
+ if (kind == 2) { if (ina) c = texture(uSide, ua); }
+ else if (ina && !(toB && inb)) c = texture(uSide, ua); else if (inb) { c = texture(uMap, ub); if (kind == 0) c.rgb *= 0.35 + 0.65 * smoothstep(0.0, 0.55, uMix); }
+ finalColor = vec4(c.rgb, 1.0); }`;
+const inv = (m) => { // of three columns; gives rows, and the determinant
+  const [[a, d, g], [b, e, h], [c, f, i]] = m, A = e * i - f * h, B = f * g - d * i, D = d * h - e * g, det = a * A + b * B + c * D, k = Math.abs(det) < 1e-9 ? 0 : 1 / det;
+  return { det, rows: [[A * k, (c * h - b * i) * k, (b * f - c * e) * k], [B * k, (a * i - c * g) * k, (c * d - a * f) * k], [D * k, (b * g - a * h) * k, (a * e - b * d) * k]] };
+};
+
+// ---------- small pictures ----------
+const once = {}, art = (k, f) => (once[k] ||= f());
+const slash = (view, i) => art("slash" + view + i, () => { // the air a swing leaves behind
+  const p = new Pix(52, 52), a0 = { side: -70, front: 20, back: -160 }[view], span = 140;
+  for (let y = 0; y < 52; y++) for (let x = 0; x < 52; x++) { const dx = x - 25.5, dy = y - 25.5, r = len(dx, dy); let a = (Math.atan2(dy, dx) * 180) / Math.PI - a0; a = ((a % 360) + 360) % 360; if (a > span) continue; const u = a / span, th = Math.sin(u * Math.PI) * (i ? 2 : 5) * (0.4 + u * 0.8), out = 22 + (i ? 1.5 : 0); if (r < out && r > out - th) p.px(x, y, r > out - 1.3 ? (i ? C.mist : C.white) : r > out - 3 ? (i ? C.night4 : C.foam) : C.mist); }
+  return p; });
+const star = (i) => art("star" + i, () => { const p = new Pix(23, 23), r = [5, 9, 10][i]; for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4 + 0.2, l = k % 2 ? r * 0.6 : r; for (let q = i * 3; q < l; q++) p.px(11.5 + Math.cos(a) * q, 11.5 + Math.sin(a) * q, q > l - 3 ? C.lamp2 : C.lamp4); } if (i < 2) p.oval(11, 11, 3 - i, 3 - i, C.white); return p; });
+const puffs = (i) => art("puff" + i, () => { const p = new Pix(13, 9), c = [C.wood5, C.wood4, C.wood3][i]; p.oval(4 - i, 5, 3 - i, 2 - (i > 1), c).oval(9 + i, 5 - i, 3 - i, 2 - (i > 1), c); return p; });
+const bang = () => art("bang", () => new Pix(5, 11).art(0, 0, [".kkk.", "kyyyk", "kyyyk", "kyyyk", "kwywk", ".kyk.", ".kyk.", ".kkk.", ".kyk.", ".kyk.", ".kkk."], { k: C.ink, y: C.lamp3, w: C.lamp4 }));
+const speech = (i) => art("talk" + i, () => { // nobody has to read it. That's the point of him
+  const p = new Pix(25, 17); p.rect(1, 0, 23, 13, C.ink).rect(0, 1, 25, 11, C.ink).rect(1, 1, 23, 11, C.stone5).rect(1, 1, 23, 1, C.white).poly([[7, 12], [13, 12], [8, 17]], C.ink).poly([[8, 11], [12, 11], [9, 15]], C.stone5);
+  const rows = [[3, 9, 5, 3], [6, 4, 8], [2, 7, 3, 5]][i % 3], next = [[5, 6, 4], [3, 8, 5], [9, 4]][i % 3]; [[rows, 4], [next, 8]].forEach(([r, y]) => { let x = 3; for (const w of r) { if (x + w > 23) break; p.rect(x, y, w, 2, C.stone1); x += w + 2; } }); return p; });
+const lampkins = (n) => art("lamps" + n, () => { const p = new Pix(25, 9); for (let i = 0; i < 3; i++) p.art(i * 9, 0, ["..k..", ".kkk.", "kaaak", "kabak", "kabak", "kaaak", ".kkk."], i < n ? { k: C.ink, a: C.lamp3, b: C.white } : { k: C.ink, a: C.stone1, b: C.stone0 }); return p; });
+const ripple = (i) => art("ripple" + i, () => { const p = new Pix(9, 5); if (!i) p.px(4, 2, C.foam).px(4, 1, C.mist); else { const rx = i * 2, ry = i; for (let a = 0; a < 40; a++) p.px(4.5 + Math.cos((a / 40) * 6.283) * rx, 2.5 + Math.sin((a / 40) * 6.283) * ry, a % 3 ? C.night3 : C.night4); } return p; });
+const streak = () => art("streak", () => { const p = new Pix(2, 9); p.rect(1, 0, 1, 5, C.night3).rect(0, 5, 1, 4, C.night4); return p; });
+export const flyer = { // what leaves the hand of anybody who doesn't have to be close
+  bow: () => art("arrow", () => new Pix(13, 3).rect(1, 1, 10, 1, C.wood5).px(11, 1, C.white).px(12, 1, C.white).px(10, 0, C.stone4).px(10, 2, C.stone4).rect(0, 0, 2, 1, C.red2).rect(0, 2, 2, 1, C.red2)),
+  spark: () => art("bolt", () => new Pix(11, 11).oval(5, 5, 4, 4, C.sea3).oval(5, 5, 3, 3, C.sea4).oval(5, 5, 1, 1, C.white).px(0, 5, C.foam).px(10, 3, C.foam).px(3, 0, C.sea4)),
+};
+
+// ---------- somebody, from above ----------
+class Body {
+  constructor(a, id, sheet, x, y) {
+    Object.assign(this, { a, id, sheet, x, y, dir: "front", flip: false, act: "idle", t: Math.random(), vx: 0, vy: 0, r: 6 });
+    this.view = new Container(); this.shadow = new Sprite(a.world.shadowTex(sheet.body * 1.25)); this.shadow.anchor.set(0.5); this.shadow.alpha = 0.5; this.body = new Sprite(); this.edge = new Sprite(); this.edge.blendMode = "add"; this.view.addChild(this.shadow, this.body, this.edge); a.people.addChild(this.view);
+  }
+  face(x, y) { if (!x && !y) return; this.dir = quarter(x, y); if (this.dir === "side") this.flip = x < 0; }
+  look(b) { this.face(b.x - this.x, b.y - this.y); }
+  do(act, sec = 0) { if (this.act !== act) this.t = 0; this.act = act; this.left = sec; }
+  frame() {
+    const s = this.sheet, d = this.dir, set = s[this.act];
+    if (this.act === "strike") return s.strike[d][this.i ?? 0]; if (this.act === "down") return s.down[0];
+    if (this.act === "walk") { const f = s[d]; return f[Math.floor(this.t * (this.pace || 11)) % f.length]; }
+    const f = (set || s.idle)[d] || (set || s.idle).side || s.idle[d]; return f[Math.floor(this.t * (this.act === "talk" ? 5 : 1.7)) % f.length];
+  }
+  // Walks as far as the walls let it. Along them, if not through them.
+  go(vx, vy, dt) { let moved = 0; const nx = this.x + vx * dt, ny = this.y + vy * dt; if (this.a.clear(nx, this.y, this.r)) { moved += Math.abs(nx - this.x); this.x = nx; } if (this.a.clear(this.x, ny, this.r)) { moved += Math.abs(ny - this.y); this.y = ny; } return moved; }
+  draw() {
+    const f = this.frame(), foot = f.foot || this.sheet.foot, side = this.dir === "side" || this.act === "down"; this.body.texture = tex(f); this.body.anchor.set(foot[0] / f.w, foot[1] / f.h); this.body.scale.x = side && this.flip ? -1 : 1;
+    this.view.position.set(Math.round(this.x), Math.round(this.y)); this.view.zIndex = this.y; this.body.y = -Math.round(this.up || 0); this.view.alpha = this.blink > 0 && Math.floor(this.blink * 14) % 2 ? 0.35 : 1; this.light(f);
+  }
+  light(p) {
+    let sum = 0, best = 0, from = null; for (const l of this.a.lamps) { if (l.up) continue; const q = 1 - len(l.x - this.x, (l.y - this.y) * 0.9) / (l.r * 1.5 + 18); if (q <= 0) continue; const k = q * (l.a ?? 0.5) * 2.4 * (l.now ?? 1); sum += k; if (k > best) { best = k; from = l; } }
+    this.body.tint = this.flash > 0 ? 0xffffff : mix(this.a.dusk, 0xfffaf0, Math.min(1, sum * 1.5)); const on = from && best > 0.1 && this.a.world.fx > 1; this.edge.visible = !!on; if (!on) return;
+    const e = this.edge; e.texture = tex(rimOf(p, from.x > this.x !== this.body.scale.x < 0 ? 1 : -1)); e.anchor.copyFrom(this.body.anchor); e.scale.copyFrom(this.body.scale); e.y = this.body.y; e.tint = rgb(from.c); e.alpha = Math.min(0.34, best * 0.5);
+  }
+}
+
+export class Above {
+  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0;
+    addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !this.live || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (k === "hit") { if (!e.repeat) this.wants = 0.18; } else this.keys.add(k); this.woke(); });
+    addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = null; }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
+  }
+  get live() { return this.on && this.state === "play" && !this.paused; }
+  woke() { this.idle = 0; this.touched = true; }
+  // the stick: a direction, however far the thumb is from the middle of it
+  stick(x, y) { this.pad = x || y ? [x, y] : null; if (this.pad) this.woke(); }
+  strike() { if (this.live) { this.wants = 0.18; this.woke(); } }
+  // A press on the picture itself: held, you walk towards it; let go of quickly, you hit out that way.
+  point(e, phase) {
+    if (!this.live) { this.held = null; return; } const p = this.at(e); this.woke();
+    if (phase === "down") this.held = { ...p, id: e.pointerId, t: 0 }; else if (this.held?.id === e.pointerId) { if (phase === "move") Object.assign(this.held, p); else { if (phase === "up" && this.held.t < 0.2) { this.hero.face(p.x - this.hero.x, p.y - 10 - (this.hero.y - 10)); this.wants = 0.18; } this.held = null; } }
+  }
+  at(e) { const w = this.world, b = w.el.getBoundingClientRect(); return { x: ((e.clientX - b.left) * w.dpr) / w.zoom - this.plan.x, y: ((e.clientY - b.top) * w.dpr - w.root.y) / w.zoom - this.plan.y }; }
+
+  // ---------- putting it up ----------
+  ready(map, look) { const key = map.id + JSON.stringify([look.minute, look.f]); if (this.kept?.key !== key) this.kept = { key, painted: map.paint(look), bare: map.bare?.(this.world.room, look) }; return this.kept; }
+  build(map, look, sheets) {
+    this.map = map; this.look = look; const W = this.world, painted = this.ready(map, look).painted; this.own = new Set(); const keep = (p) => (this.own.add(p), tex(p));
+    this.view = new Container(); this.plan = new Container(); this.under = new Container(); this.people = new Container(); this.people.sortableChildren = true; this.bits = new Container(); this.over = new Container(); this.glow = new Container(); this.rain = new Container();
+    this.plan.addChild(new Sprite(keep(painted.floor)), this.under, this.people, this.bits, this.over, this.glow, this.rain); this.view.addChild(this.plan); W.root.addChild(this.view);
+    for (const q of painted.props) { const s = new Sprite(keep(q.pix)); s.position.set(Math.round(q.x - q.pix.w / 2), q.y - q.pix.h + 2); s.zIndex = q.flat ? 0 : q.y; this.people.addChild(s); }
+    for (const q of painted.over) { const s = new Sprite(keep(q.pix)); s.at = q; s.position.set(q.x, q.y); this.over.addChild(s); }
+    this.lamps = map.lights(look).map((l) => ({ ...l })); for (const l of this.lamps) this.glow.addChild(W.lamp(l)); this.dusk = 0x9fb0d6; this.solid = map.solid; this.cast = new Map(); this.things = []; this.drops = [];
+    const flat = (this.flat = RenderTexture.create({ width: map.w, height: map.h, resolution: 1 })); this.over.visible = false; this.shoot(this.plan, flat, 0); this.over.visible = true;
+    const n = CALM.matches ? 0 : 46; for (let i = 0; i < n; i++) { const s = new Sprite(); s.visible = false; this.rain.addChild(s); this.drops.push({ s, t: -Math.random() * 0.8 }); }
+    for (const [id, { sheet, x, y }] of Object.entries(sheets)) this.cast.set(id, new Body(this, id, sheet, x, y)); this.hero = this.cast.get("hero");
+  }
+  shoot(c, target, x) { const up = c.parent, i = up?.getChildIndex(c), t = new Container(), was = [c.x, c.y]; t.addChild(c); c.position.set(x, 0); this.world.app.renderer.render({ container: t, target, clear: true }); c.position.set(...was); if (up) up.addChildAt(c, i); t.destroy(); }
+  still() { // the side-on room with nobody in it, and without what is hanging in the air: that comes past by itself
+    const w = this.world, s = w.scene, back = w.backs.children[0], own = back.texture, bare = this.kept?.bare || this.map.bare?.(w.room, w.saw), at = bare && w.room.id === this.map.id && tex(bare); if (at) back.texture = at; const t = RenderTexture.create({ width: w.room.w + MARGIN * 2, height: H, resolution: 1 }), seen = [s.visible, w.people.visible, w.marks.visible, w.rain.view.visible]; s.visible = true; w.marks.visible = w.rain.view.visible = false;
+    const folk = [...w.actors.values()].map((a) => [a.view, a.view.visible]); for (const [v] of folk) v.visible = false; this.shoot(s, t, MARGIN); for (const [v, k] of folk) v.visible = k; [s.visible, w.people.visible, w.marks.visible, w.rain.view.visible] = seen; if (at) { back.texture = own; w.forget(new Set([bare])); } return t;
+  }
+  toMap(x, y) { const e = this.map.eye, w = e.down / Math.max(4, y - e.vy); return { x: e.cx + (x - e.vx) * w * e.k, y: e.far + e.f * (1 - w) * e.k }; }
+  camera(e) { // the numbers of the camera at e, 0 beside it, 1 above it
+    const q = this.map.eye, sx = this.sideX, u = 1 - e, g = 0.011 * e * u * 4, ox = this.plan.x, oy = this.plan.y, m = (a, b) => a.map((v, i) => v * u + b[i] * e);
+    return { X: m([1, 0, 0], [q.k, 0, 0]), h: m([0, -1, 0], [-g * this.vw * 0.5, -q.c - g * (this.y0 + this.vh * 0.5), -g]) /* what is high up goes past on the outside */, d: m([-(q.vx + sx) / q.f, -q.vy / q.f, -1 / q.f], [0, q.k, 0]), o: m([q.vx + sx, q.vy + q.down, 1], [q.cx + ox, q.far + oy, 1]) };
+  }
+  project(M, x, y, h = 0) { const q = this.map.eye, X = (x - q.cx) / q.k, d = (y - q.far) / q.k, v = [0, 1, 2].map((i) => M.X[i] * X + M.h[i] * h + M.d[i] * d + M.o[i]); return { x: v[0] / v[2], y: v[1] / v[2], w: v[2] }; }
+  // e from 0 to 1 or back. at(id): where each of them is along the way, and how big they were in the room
+  async turn(up, seat) {
+    const w = this.world, q = this.map.eye, side = this.still(), vec = (v) => ({ value: new Float32Array(v), type: `vec${v.length}<f32>` }), z = [0, 0, 0], z4 = [0, 0, 0, 0];
+    const u = new UniformGroup({ ...Object.fromEntries(["G", "F", "W", "T"].flatMap((k) => [0, 1, 2].map((i) => ["u" + k + i, vec(z)]))), uA: vec(z4), uB: vec(z4), uC: vec(z4), uD: vec(z4), uS: vec(z), uMix: { value: 0, type: "f32" } });
+    const f = new Filter({ glProgram: GlProgram.from({ vertex, fragment: turning, name: "turning" }), resources: { turning: u, uSide: side.source, uMap: this.flat.source }, resolution: 1, padding: 0 }), sheet = new Sprite(Texture.WHITE); sheet.filters = [f];
+    const folk = new Container(); folk.sortableChildren = true; this.view.addChildAt(sheet, 0); this.view.addChild(folk); this.plan.visible = false; w.scene.visible = false; this.state = "turn";
+    const put = (id, b) => { const c = new Container(), s = new Sprite(w.shadowTex(b.sheet.body * 1.3)), p = new Sprite(); s.anchor.set(0.5); s.alpha = 0.45; c.addChild(s, p); folk.addChild(c); return { id, b, c, p }; }, list = [...this.cast].map(([id, b]) => put(id, b));
+    const over = this.over.children.filter((s) => s.at.lamp).map((s) => { const c = new Container(), p = new Sprite(s.texture), g = w.lamp({ x: 0, y: 0, r: 40, c: "#ffcb62", a: this.lamps.some((l) => l.up) ? 0.6 : 0 }); p.anchor.set(12 / 24, 18 / 32); c.addChild(p, g); c.zIndex = 9999; folk.addChild(c); return { c, x: s.at.x + 12, y: s.at.y + 18 + 70 * q.c }; });
+    const U = u.uniforms, draw = (t) => {
+      const e = ease(up ? t : 1 - t), M = this.camera(e); U.uA.set([q.vx, q.vy, q.down, q.f]); U.uB.set([q.k, q.c, q.cx, q.far]); U.uD.set([side.width, side.height, MARGIN, this.map.h]); U.uS.set([0, this.y0, w.zoom]); sheet.position.set(0, this.y0); sheet.width = this.vw; sheet.height = this.vh;
+      const T = inv([M.X, M.d, M.o.map((v, i) => v + M.h[i] * q.wall)]); U.uC.set([q.half, q.wall, T.det > 0 ? 1 : 0, this.map.w]); U.uMix = clamp((e - 0.2) / 0.55);
+      for (const [k, m] of [["G", inv([M.X, M.d, M.o])], ["F", inv([M.X, M.h, M.o])], ["W", inv([M.d, M.h, M.o.map((v, i) => v - M.X[i] * q.half)])], ["T", T]]) m.rows.forEach((r, i) => U["u" + k + i].set(r)); u.update();
+      for (const o of list) { const s = seat(o.id, e), p = s && this.project(M, s.x, s.y); o.c.visible = !!s; if (!s) continue; const fr = o.b.sheet.tilt[Math.round(e * 5)], foot = o.b.sheet.foot, k = s.size + (1 - s.size) * e; o.p.texture = tex(fr); o.p.anchor.set(foot[0] / fr.w, foot[1] / fr.h); o.c.scale.set(k); o.p.scale.x = s.flip && e < 0.7 ? -1 : 1; o.c.position.set(Math.round(p.x), Math.round(p.y)); o.c.zIndex = p.y; o.c.alpha = s.alpha ?? 1; o.p.tint = mix(this.dusk, 0xfffaf0, 0.8); }
+      for (const o of over) { const p = this.project(M, o.x, o.y, 70); o.c.position.set(Math.round(p.x), Math.round(p.y)); o.c.scale.set(Math.min(3, (1 - e) * 1 + e / (p.w || 1))); }
+    };
+    await new Promise((done) => { this.turned = { t: 0, draw, done, sec: TURN * (up ? 1 : 0.85) }; draw(0); }); this.turned = null;
+    this.kept = null; sheet.filters = null; sheet.destroy(); folk.destroy({ children: true }); f.destroy(); side.destroy(true);
+  }
+
+  // Goes from the room as it stands into the fight. who: { id: { sheet, at: where they take their stand } }
+  async begin(map, look, who, rules) {
+    const w = this.world, from = {}; for (const [id, o] of Object.entries(who)) { const a = w.actors.get(o.was || id); from[id] = a ? { ...this.toMap0(map, a.x, a.y), size: a.scale(), flip: a.flip } : { ...o.at, size: 0.9 }; }
+    const at = (id) => who[id].at || from[id]; if (CALM.matches) w.snap(); else w.skip();
+    this.build(map, look, Object.fromEntries(Object.entries(who).map(([id, o]) => [id, { sheet: o.sheet, ...at(id) }]))); this.on = true; this.who = who; this.sideX = w.scene.x; this.paused = false; this.fit();
+    for (const b of this.cast.values()) if (b !== this.hero) b.look(this.hero); this.set(rules);
+    if (CALM.matches) { w.scene.visible = false; w.dissolve(); } else await this.turn(true, (id, e) => { const a = from[id], b = at(id), k = ease(clamp((e - 0.25) / 0.75)); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: a.size, flip: a.flip }; });
+    if (!this.on) return; this.plan.visible = true; w.scene.visible = false; this.state = "play"; this.drop(); this.wants = 0;
+  }
+  toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
+  // Sets everybody to where they started, for a fight that has to be had again.
+  set(rules) { this.rules = rules || this.rules; this.idle = 0; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.who[id].at; if (p) { b.x = p.x; b.y = p.y; } b.vx = b.vy = b.blink = b.stun = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  pause() { if (!this.on) return; this.paused = true; this.drop(); this.wants = 0; }
+  resume() { if (!this.on) return; if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
+  // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
+  async leave(change) {
+    const w = this.world; if (CALM.matches) { w.snap(); this.close(); change(); return w.dissolve(); }
+    this.state = "turn"; const was = new Map([...this.cast].map(([id, b]) => [id, { x: b.x, y: b.y }])); change(); w.scene.visible = false; this.sideX = w.scene.x;
+    const to = new Map([...this.cast.keys()].map((id) => { const a = w.actors.get(this.who[id].was || id); return [id, a && { ...this.toMap(a.x, a.y), size: a.scale(), flip: a.flip }]; }));
+    await this.turn(false, (id, e) => { const a = was.get(id), b = to.get(id), k = ease(clamp((1 - e) * 1.2)); return b ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: b.size, flip: b.flip } : e > 0.55 ? { ...a, size: 0.9, alpha: clamp((e - 0.55) / 0.3) } : null; });
+    this.close();
+  }
+  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.world.forget(this.own); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
+
+  // ---------- every frame ----------
+  fit() { if (!this.on) return; const w = this.world; this.vw = w.vw; this.vh = w.sh / w.zoom; this.y0 = -w.root.y / w.zoom; this.follow(0, true); }
+  follow(dt, now) {
+    const m = this.map, h = this.hero, e = m.eye, one = (v, half, size) => (half * 2 >= size ? size / 2 : clamp(v, half, size - half)), tx = one(e.cx + (h.x - e.cx) * (this.vw < 220 ? 0.72 : 0.45), this.vw / 2, m.w), ty = one(h.y - 14 - (this.lift || 0), this.vh / 2, m.h), k = now || CALM.matches ? 1 : 1 - 0.004 ** dt;
+    this.cx = now ? tx : this.cx + (tx - this.cx) * k; this.cy = now ? ty : this.cy + (ty - this.cy) * k; const s = this.world.shakeT > 0 ? Math.round(Math.sin(this.world.time * 90) * 2) : 0; this.plan.position.set(Math.round(this.vw / 2 - this.cx) + s, Math.round(this.y0 + this.vh / 2 - this.cy));
+    for (const o of this.over.children) { const d = CALM.matches ? 0 : 0.1 * o.at.h, X = o.at.x + o.at.pix.w / 2 - this.cx, Y = o.at.y + 48 - this.cy; o.position.set(Math.round(o.at.x + X * d), Math.round(o.at.y + Y * d)); }
+  }
+  clear(x, y, r) { for (const [a, b, w, h] of this.solid) if (x + r > a && x - r < a + w && y + 1 > b && y - 3 < b + h) return false; return x > r && x < this.map.w - r && y > 0 && y < this.map.h - 6; }
+  tick(dt) {
+    const w = this.world; if (this.turned) { const t = this.turned; t.t = Math.min(1, t.t + dt / t.sec); if (this.state === "turn") t.draw(t.t); if (t.t >= 1) t.done(); return; }
+    if (!this.plan.visible) return; w.flicker(this.glow.children); this.weather(dt);
+    if (this.live) { this.time += dt; if (this.freeze > 0) this.freeze -= dt; else this.step(dt); } else if (this.state === "over" && this.last) this.last(dt);
+    for (const b of this.cast.values()) b.draw(); this.effects(this.paused && this.state === "play" ? 0 : dt); this.follow(dt);
+  }
+  step(dt) {
+    const h = this.hero, k = this.keys; this.idle += dt; if (k.size || this.pad || this.held) this.idle = 0; if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
+    let x = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), y = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0); if (this.pad) [x, y] = this.pad; else if (this.held?.t > 0.2) { x = this.held.x - h.x; y = this.held.y - h.y; if (len(x, y) < 5) x = y = 0; }
+    const d = len(x, y); if (d) { x /= d; y /= d; }
+    for (const b of this.cast.values()) { b.t += dt; if (b.blink > 0) b.blink -= dt; if (b.flash > 0) b.flash -= dt; if (b.left > 0 && (b.left -= dt) <= 0) b.do("idle"); if (b.stun > 0) { b.stun -= dt; b.go(b.vx, b.vy, dt); const q = 0.02 ** dt; b.vx *= q; b.vy *= q; } }
+    if (h.stun > 0) h.act = "hurt"; else {
+      if (h.act === "hurt") h.do("idle"); h.cool = (h.cool || 0) - dt;
+      if (this.wants > 0 && h.cool <= 0) { this.wants = 0; h.cool = 0.36; h.do("strike", 0.27); h.i = 0; h.hits = false; if (d) h.face(x, y); this.sound.sfx("swing"); }
+      if (h.act === "strike") { const t = h.t; h.i = t < 0.07 ? 0 : t < 0.18 ? 1 : 2; if (h.i === 1 && !h.hits) { h.hits = true; this.swing(h); } if (d) h.go(x * 24, y * 24, dt); }
+      else if (d) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
+    }
+    this.play.tick(dt, d ? [x, y] : null); this.apart();
+  }
+  way(b) { return b.dir === "side" ? [b.flip ? -1 : 1, 0] : b.dir === "back" ? [0, -1] : [0, 1]; }
+  // The blow itself: what it reaches, now or when it gets there.
+  swing(b) {
+    const [x, y] = this.way(b), fly = flyer[b.throws]; if (!fly) { this.fx([0, 1].map((i) => slash(b.dir, i)), b.x + x * 5, b.y - 10 + y * 5, 0.07, { flip: b.dir === "side" && b.flip, z: b.dir === "back" ? -20 : 20 }); return this.play.struck(b.x, b.y, x, y, 25); }
+    const s = new Sprite(tex(fly())); s.anchor.set(0.5); s.rotation = Math.atan2(y, x); this.people.addChild(s); this.things.push({ s, x: b.x + x * 10, y: b.y + y * 6, t: 0, tick: (o, dt) => { o.x += x * 230 * dt; o.y += y * 230 * dt; o.t += dt; s.position.set(Math.round(o.x), Math.round(o.y - 9)); s.zIndex = o.y + 1; if (this.live && this.play.struck(o.x - x * 8, o.y - y * 8, x, y, 13, true)) return false; if (!this.clear(o.x, o.y, 1)) { this.spark(o.x, o.y - 9); return false; } return o.t < 0.34; } });
+  }
+  apart() { // nobody stands on anybody
+    const all = [...this.cast.values()].filter((b) => !b.ghost); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.3, d = len(dx, dy) || 1, gap = 15 - d; if (gap <= 0) continue; const mine = a === this.hero ? 0.12 : 0.5, U = (dx / d) * gap, V = ((dy / d) * gap) / 1.3, u = U * mine, v = V * mine, u2 = U * (1 - mine), v2 = V * (1 - mine); /* it's the others who give way */ if (this.clear(a.x - u, a.y - v, a.r)) { a.x -= u; a.y -= v; } if (this.clear(b.x + u2, b.y + v2, b.r)) { b.x += u2; b.y += v2; } }
+  }
+  shove(b, x, y, force, sec) { const d = len(x, y) || 1; b.vx = (x / d) * force; b.vy = (y / d) * force; b.stun = sec; }
+  // You have been hit. Three of those is a brawl.
+  knock(from) { const h = this.hero; if (h.blink > 0 || !this.live) return false; h.face(from.x - h.x, from.y - h.y); this.shove(h, h.x - from.x, h.y - from.y, 190, 0.42); h.act = "hurt"; h.blink = 1.7; this.knocks++; this.freeze = 0.07; this.spark(h.x, h.y - 12, true); this.sound.sfx("thump"); this.world.shake(0.22); this.tell(lampkins(3 - this.knocks), h, 1.6, -4); return true; }
+  // ---------- things that come and go ----------
+  fx(pics, x, y, each, o = {}) { const s = new Sprite(tex(pics[0])); s.anchor.set(0.5); s.scale.x = o.flip ? -1 : 1; s.position.set(Math.round(x), Math.round(y)); s.zIndex = y + (o.z || 0); this.people.addChild(s); this.things.push({ s, t: 0, tick: (q, dt) => { q.t += dt; const i = Math.floor(q.t / each); if (i >= pics.length) return false; s.texture = tex(pics[i]); return true; } }); return s; }
+  spark(x, y, big) { this.fx([0, 1, 2].slice(big ? 0 : 1).map(star), x, y, 0.06, { z: 40 }); }
+  hatOff(b, dx) { const s = new Sprite(tex(art("hat", TOPPER))), x0 = b.x, y0 = b.y - 1, way = dx || (Math.random() < 0.5 ? -1 : 1); s.anchor.set(0.5, 1); this.people.addChild(s); this.things.push({ s, t: 0, tick: (q, dt) => { q.t += dt; const k = clamp(q.t / 0.6), X = x0 + way * 26 * k, Y = y0 + 9 * k; s.position.set(Math.round(X), Math.round(Y - 25 * (1 - k) - Math.sin(k * Math.PI) * 20)); s.rotation = k < 1 ? (Math.round(k * 6) * way * Math.PI) / 3 : 0; s.zIndex = Y; return true; } }); }
+  dust(x, y) { this.fx([0, 1, 2].map(puffs), x, y, 0.08, { z: -8 }); }
+  tell(p, b, sec, lift = 0) { for (const t of this.things) if (t.over === b && t.kind === p.w) t.t = 99; const s = new Sprite(tex(p)); s.anchor.set(0.5, 1); this.bits.addChild(s); this.things.push({ s, t: 0, over: b, kind: p.w, tick: (q, dt) => { q.t += dt; const top = b.frame(), h = (b.tall ||= height(top)); s.position.set(Math.round(b.x), Math.round(b.y - h - 3 + lift - Math.min(3, q.t * 30))); return q.t < sec; } }); return s; }
+  alarm(b) { this.tell(bang(), b, 0.5); } speak(b, i, sec) { return this.tell(speech(i), b, sec); }
+  effects(dt) { this.things = this.things.filter((t) => { const on = dt ? t.tick(t, dt) : true; if (!on) t.s.destroy(); return on; }); }
+  weather(dt) {
+    const m = this.map, few = this.world.fx < 1; for (const [i, d] of this.drops.entries()) {
+      d.t += dt; if (few && i % 2) { d.s.visible = false; continue; } if (d.t < 0) { d.s.visible = false; continue; }
+      if (!d.live) { d.live = true; if (m.drip && i % 6 === 0) { d.x = m.drip.x + Math.random() * 3; d.y = m.drip.y0 + Math.random() * (m.drip.y1 - m.drip.y0); } else { d.x = -this.plan.x + Math.random() * this.vw; d.y = -this.plan.y + this.y0 + Math.random() * (this.vh + 20); if (!m.rainy(d.x, d.y) || d.x > m.w || d.y > m.h) { d.live = false; d.t = -Math.random() * 0.1; continue; } } d.s.visible = true; d.t = 0; d.s.anchor.set(0.5, 1); d.s.texture = tex(streak()); }
+      const fall = 0.17; if (d.t < fall) d.s.position.set(Math.round(d.x + (1 - d.t / fall) * 12), Math.round(d.y - (1 - d.t / fall) * 62)); else { const k = Math.floor((d.t - fall) / 0.09); if (k > 2) { d.live = false; d.t = -Math.random() * 0.5; d.s.visible = false; continue; } d.s.anchor.set(0.5); d.s.texture = tex(ripple(k)); d.s.position.set(Math.round(d.x), Math.round(d.y)); }
+    }
+  }
+  // ---------- the end of it ----------
+  // Stops on the blow, before anybody can tell what it did. key: the thing you did. onend sends it.
+  decide(key, foe) {
+    if (!this.live || (this.offers && !this.offers(key))) return; this.state = "over"; this.keys.clear(); this.verdicts = null; let t = 0, sent = false; const h = this.hero;
+    if (foe) { this.spark((h.x + foe.x) / 2, (h.y + foe.y) / 2 - 9, true); this.sound.sfx("thump"); this.world.shake(0.25); }
+    this.last = (dt) => { t += dt; if (t > (foe ? 0.5 : 0.12) && !sent) { sent = true; this.onend?.(key); } };
+  }
+  // The answer is in: whoever it says is down, is down.
+  async verdict(lost, foes, words) {
+    if (!this.on) return; const wait = (s) => new Promise((r) => { let t = 0; const was = this.last; this.last = (dt) => { was && 0; t += dt; if (t >= s) { this.last = null; r(); } }; }); this.state = "over"; this.paused = false; const h = this.hero, f = foes.map((id) => this.cast.get(id)).filter(Boolean);
+    if (words && f[0]) for (let i = 0; i < 3; i++) { const b = f[i % f.length]; h.look(b); h.do("strike"); h.i = 1; b.look(h); b.do("hurt"); this.spark((h.x + b.x) / 2, (h.y + b.y) / 2 - 9, true); this.sound.sfx("thump"); this.world.shake(0.15); await wait(0.24); if (!this.on) return; }
+    for (const b of lost ? [h] : f) { b.do(b.sheet.down ? "down" : "hurt"); this.dust(b.x, b.y); } for (const b of lost ? f : [h]) b.do("idle"); this.sound.sfx(lost ? "fight_lose" : "fight_win"); await wait(0.8);
+  }
+}
+const height = (p) => { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.get(x, y)) return 80 - y; return 30; };
+const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", Space: "hit", Enter: "hit", NumpadEnter: "hit" };

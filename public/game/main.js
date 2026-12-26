@@ -9,13 +9,14 @@ import { map, places } from "../art/map.js";
 import { ending } from "../art/endings.js";
 import { Sound } from "../art/sound.js";
 import bar from "../art/rooms/bar.js"; import dock from "../art/rooms/dock.js"; import customs from "../art/rooms/customs.js"; import ropewalk from "../art/rooms/ropewalk.js";
+import { Above } from "./topdown.js"; import { BRAWLS, ENDS, LINES } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js";
 import lane from "../art/rooms/lane.js"; import wall from "../art/rooms/wall.js"; import office from "../art/rooms/office.js";
 
 const heroes = {}, HERO = (r, c, shirt) => (heroes[r + c + !!shirt] ||= drawHero(r, c, shirt)); // drawn once: the chip keeps every picture it is given
 const ROOMS = { bar, dock, customs, ropewalk, lane, wall, office };
 const PLACE = { bar: "The Half Measure", dock: "The ferry dock", customs: "The customs house", ropewalk: "The Ropewalk", lane: "Low Lane", wall: "The harbour wall", office: "Marrow's office" };
 const RACES = ["human", "dwarf", "gnome", "wood elf", "dark elf", "ogre"], CLASSES = ["warrior", "ranger", "shaman", "rogue", "wizard", "paladin"], PASTS = ["soldier", "gravedigger", "scribe", "burglar", "herder", "fiddler"];
-const $ = (id) => document.getElementById(id), panel = $("panel"), world = new World(), sound = new Sound(), shots = new Shots();
+const $ = (id) => document.getElementById(id), panel = $("panel"), world = new World(), sound = new Sound(), shots = new Shots(), above = new Above(world, sound);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k !== null)); return e; };
 const CALM = matchMedia("(prefers-reduced-motion: reduce)"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
@@ -35,7 +36,7 @@ function layout() {
   place(); edge();
   $("stage").style.height = wide ? "" : (180 * (h - (180 * k) / dpr < least && k > 1 ? k - 1 : k)) / dpr + "px";
   // Upright there is no button to bring the choices back, so they come back by themselves.
-  if (was && !wide && panel.classList.contains("quiet") && !busy && !turnTo && game?.stage && !game.ending) show(...idle());
+  if (was && !wide && !above.on && panel.classList.contains("quiet") && !busy && !turnTo && game?.stage && !game.ending) show(...idle());
 }
 addEventListener("resize", layout); for (const k of ["resize", "scroll"]) globalThis.visualViewport?.addEventListener(k, layout); addEventListener("focusout", () => setTimeout(layout, 60));
 
@@ -54,7 +55,7 @@ const hold = (on) => { busy = on; document.body.classList.toggle("busy", on); co
 
 // ---------- words ----------
 const canvasOf = (p) => { const c = el("canvas", { className: "face", width: p.w, height: p.h }); c.getContext("2d").putImageData(new ImageData(p.rgba(), p.w, p.h), 0, 0); return c; };
-const show = (...kids) => { document.body.classList.toggle("high", !!touching && !up && touching.top < 80 && !!kids[0]?.classList.contains("say")); panel.classList.remove("quiet"); panel.replaceChildren(...kids); panel.scrollTop = 0; if (!kids[0]?.classList.contains("say")) born = performance.now(); place(); edge(); };
+const show = (...kids) => { document.body.classList.remove("play"); above.pause(); document.body.classList.toggle("high", !!touching && !up && touching.top < 80 && !!kids[0]?.classList.contains("say")); panel.classList.remove("quiet"); panel.replaceChildren(...kids); panel.scrollTop = 0; if (!kids[0]?.classList.contains("say")) born = performance.now(); place(); edge(); };
 // On a wide screen the box goes where the people being talked about aren't: left, middle or right, and it stays put while it can.
 let side = 0.5, touching = null, tapped = null; // the thing the words are about, and the one under the finger
 function place() {
@@ -96,7 +97,8 @@ const OPENS = /every door on Low Lane opens/, lookFor = (d) => ({ minute: d.stag
 // Changes what is under the words: fn sets a room up, id is the scene in front of it. Resolves when the old picture has gone.
 async function swap(id, fn) {
   const s = id ? (id === up && !fn ? null : await shots.load(id, lookFor(game))) : null; if (!fn && (s?.id || null) === up) return;
-  if (!fn && id === up) return; world.snap();
+  if (!fn && id === up) return;
+  if (above.on && fn && !up) { document.body.classList.remove("play"); if (!s && FIELD[game.stage.scene] === undefined) return above.leave(fn); world.snap(); above.close(); } else world.snap(); // out of a fight: the picture tips back
   try { fn?.(); if (s) world.raise(s); else world.lower(); } catch (e) { if (!s) throw e; console.warn(`Scene ${id}:`, e); world.lower(); } finally { up = world.up ? id : null; document.body.classList.toggle("shot", !!up); if (up) panel.style.removeProperty("--x"); if (up) { shown.add(up); if (HEARD[up]) setTimeout(() => up === id && sound.sfx("song", HEARD[up]), 900); } var gone = world.dissolve(); }
   await gone;
 }
@@ -146,7 +148,7 @@ async function say(page, who) {
 for (const k of ["click", "touchend", "keydown"]) addEventListener(k, () => sound.unlock(), true); // a night opened by its address has had no tap yet
 for (const k of ["pointerdown", "keydown"]) addEventListener(k, () => world.skip?.(), true); // any tap ends a change of picture
 addEventListener("keydown", (e) => { if (e.target.matches?.("input")) return; if ((e.key === " " || e.key === "Enter") && turnTo && !e.target.matches?.("button:not(.say)")) { e.preventDefault(); turnTo(); }
-  else if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && performance.now() > born + SOON && $("map").hidden && game?.stage && !game.ending && !busy) { const o = game.stage.options[e.key - 1]; if (o) choose(o); } });
+  else if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && performance.now() > born + SOON && !document.body.classList.contains("play") && $("map").hidden && game?.stage && !game.ending && !busy) { const o = game.stage.options[e.key - 1]; if (o) choose(o); } });
 
 function menu(options, head, note) {
   const kids = head ? [el("p", { className: "head", textContent: head })] : []; if (note) kids.push(el("p", { textContent: note }));
@@ -160,11 +162,40 @@ function idle() { // everything that can be done here, under the picture on a ph
   const s = game.stage, here = s.options.filter((o) => !o.place), go = s.options.some((o) => o.place);
   const kids = menu(here, s.scene ? null : here.length ? (wideNow() ? "What now?" : null) : "Nothing more to do here.");
   if (go) kids.push(el("button", { type: "button", className: "opt", onclick: openMap }, el("span", { textContent: "Go somewhere else" }), el("small", { textContent: "map" })));
-  if (!wideNow() || !s.scene) kids.push(el("p", { className: "dim", style: "margin-top:12px" }, wideNow() ? "" : bag() + " ", el("a", { href: `/w/${game.id}`, textContent: "Let someone read along" })));
+  if (FIELD[s.scene]) kids.push(el("button", { type: "button", className: "opt", onclick: () => { sound.sfx("pick"); inWords = false; brawl(); } }, el("span", { textContent: above.on ? "Back to it" : "Do it by hand" })));
+  if ((!wideNow() || !s.scene) && !FIELD[s.scene]) kids.push(el("p", { className: "dim", style: "margin-top:12px" }, wideNow() ? "" : bag() + " ", el("a", { href: `/w/${game.id}`, textContent: "Let someone read along" })));
   return kids;
 }
-function strip() { document.body.classList.toggle("in", !!game && !game.ending); if (world.el) world.fit(); $("bag").textContent = game ? brief() : ""; $("bag").title = game ? bag() : ""; $("said").placeholder = game ? asks() : ""; }
-function rest() { strip(); company(); born = performance.now(); if (game.stage.scene || !document.body.classList.contains("wide")) show(...idle()); else quiet(); marks(); ahead(); }
+function strip() { $("list").textContent = "What can I do?"; document.body.classList.toggle("in", !!game && !game.ending); if (world.el) world.fit(); $("bag").textContent = game ? brief() : ""; $("bag").title = game ? bag() : ""; $("said").placeholder = game ? asks() : ""; }
+function rest() { strip(); if (!FIELD[game.stage.scene]) inWords = false; company(); born = performance.now(); if (FIELD[game.stage.scene] && !inWords) { marks(); return void brawl(); } if (game.stage.scene || !document.body.classList.contains("wide")) show(...idle()); else quiet(); marks(); ahead(); }
+
+// ---------- the fights ----------
+// Three scenes are played, from above (topdown.js, brawl.js). Whatever you do in one comes to one of the choices, and that is all the server hears of it.
+const FIELD = { collectors: ropetop }; const tops = {}; let inWords = false; // they would sooner have the choices
+const fighters = () => { const f = game.stage.f, w = game.stage.who, o = { hero: { sheet: (tops[[w.race, w.cls, !!f.coat]] ||= HEROTOP(w.race, w.cls, !!f.coat)) } }; // everybody who is in it, and where they take their stand
+  if (game.stage.scene === "collectors") Object.assign(o, { tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } });
+  if (f.free) o.friend = { sheet: TOP(f.coat ? "wrencoat" : "wren"), at: { x: 206, y: 226 } }; return o; };
+const offered = (key) => game.stage.options.find((o) => o.label === ENDS[game.stage.scene]?.[key]);
+let hush = 0; const how = (text) => { const h = $("how"); clearTimeout(hush); h.textContent = text || LINES[game.stage.scene][matchMedia("(pointer:coarse)").matches ? 1 : 0]; h.className = ""; if (!text) hush = setTimeout(() => (h.className = "said"), 9000); };
+const wait4 = () => { above.pause(); if (above.on && document.body.classList.contains("play")) how(matchMedia("(pointer:coarse)").matches ? "They wait while you type. Tap the picture." : "They wait while you type. Click the picture to go on."); };
+async function brawl() {
+  const F = game.stage.scene, b = document.body.classList; panel.replaceChildren(); edge(); b.add("play"); $("list").textContent = "Do it in words"; how();
+  if (document.activeElement?.matches?.("button")) document.activeElement.blur();
+  if (above.on) { above.resume(); if (document.activeElement === $("said")) wait4(); return; }
+  hold(true); try { await above.begin(FIELD[F], lookOf(), fighters(), BRAWLS[F]); } catch (e) { console.warn(e); above.close(); inWords = true; hold(false); return show(...idle()); } above.hero.throws = { ranger: "bow", wizard: "spark" }[game.stage.who.cls]; hold(false); if (document.activeElement === $("said")) wait4();
+}
+above.offers = (key) => !!offered(key); above.onend = (key) => { const o = offered(key); if (!o || busy) return above.resume(); above.mine = true; move(String(o.n), o); };
+const words = () => { if (busy || !above.on || !game || game.ending) return; sound.sfx("pick"); inWords = true; show(...idle()); $("list").textContent = "Back to it"; };
+{ // the thumbs
+  const pad = $("pad"), top = canvasOf(knob()), hit = $("hit"); pad.append(canvasOf(dial()), top); hit.append(canvasOf(boss()), canvasOf(boss(true))); for (const c of [...pad.children, ...hit.children]) c.className = ""; let id = null;
+  const at = (e) => { const b = pad.getBoundingClientRect(), r = b.width / 2, x = e.clientX - b.left - r, y = e.clientY - b.top - r, d = Math.hypot(x, y), k = Math.min(1, (r * 0.52) / (d || 1)); top.style.transform = `translate(${x * k}px,${y * k}px)`; d > r * 0.16 ? above.stick(x / d, y / d) : above.stick(0, 0); }, off = () => { id = null; top.style.transform = ""; above.stick(0, 0); };
+  pad.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} at(e); }); pad.addEventListener("pointermove", (e) => { if (e.pointerId === id) at(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(k, (e) => { if (e.pointerId === id) off(); });
+  hit.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); hit.classList.add("down"); above.strike(); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) hit.addEventListener(k, () => hit.classList.remove("down")); hit.addEventListener("click", (e) => { if (!e.detail) above.strike(); });
+  for (const n of [pad, hit]) for (const k of ["touchstart", "touchmove", "contextmenu"]) n.addEventListener(k, (e) => e.cancelable && e.preventDefault(), { passive: false }); $("words").onclick = words;
+  const said = $("said"); said.addEventListener("focus", wait4); said.addEventListener("blur", () => { if (document.body.classList.contains("play") && !busy) { above.resume(); how(); } }); said.addEventListener("keydown", (e) => { if (above.on && /^Arrow(Up|Down)$/.test(e.key) && document.body.classList.contains("play")) { e.preventDefault(); said.blur(); } });
+  $("stage").addEventListener("pointerdown", () => { if (above.on) said.blur(); }, true);
+}
+
 // While nobody is in a hurry: paint the scene that is likely to come next.
 const ahead = () => { const g = game; (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { if (game === g && !g.ending && !document.hidden) shots.guess(g.stage.room, lookFor(g), shown); }, { timeout: 4000 }); };
 const marks = () => world.mark(game.stage.scene && game.stage.scene !== "box" ? null : [...new Set(game.stage.options.map((o) => o.spot).filter(Boolean)), ...(game.stage.options.some((o) => o.place) ? ["exit"] : [])]);
@@ -246,6 +277,7 @@ let sailed = false; // the ferry has gone, and the two of you are still talking
 async function enter(id, from, shot) {
   sailed = false; strip(); const was = world.room?.id === id && !world.para ? holding() : null;
   await swap(shot, () => { document.body.classList.remove("title"); world.leaveTitle(); world.set(ROOMS[id], lookOf()); cast(from); linger(was, game.text); const g = game.stage.scene === "gang", first = !was || (g && !ganged); ganged = g; if ((landed = first && !game.ending)) { aim(hero); world.look(true); } if (game.ending && world.boat) { world.sail = 14; world.boat.x += 34; } hud(); });
+  if (FIELD[game.stage.scene]) { const F = FIELD[game.stage.scene]; for (const f of [() => fighters(), () => above.ready(F, lookOf())]) (globalThis.requestIdleCallback || setTimeout)(f); } // drawn while the words are being read
   const [m, a] = MUSIC[id]; sound.music(/gang|words|sixty/.test(game.stage.scene || "") ? "gang" : m); sound.ambience(a); whistle();
 }
 // Wren, behind the grating, getting one note wrong.
@@ -286,7 +318,7 @@ const spotXY = (id) => { const s = world.room.spots?.[id]; return s && { x: s.x,
 async function walkTo(id) { const p = spotXY(id); if (!p || !hero || world.hidden.has(id)) return true; { aim(hero); if (!(await hero.walk(id === "exit" ? p.x : world.free(p.x, p.y, hero.sheet, ["hero", "friend"]), p.y))) return false; const b = world.room.spots[id].box; if (hero && Math.abs(b[0] + b[2] / 2 - hero.x) > 4) hero.flip = b[0] + b[2] / 2 < hero.x; } return true; }
 
 world.onstep = () => sound.sfx("step");
-world.onhover = (p, x, y) => { const h = p && !busy && !up && game && !game.ending && hero ? hit(p.x, p.y) : null, id = h?.spot, t = $("tip"), n = h && (h.name ? h.name[0].toUpperCase() + h.name.slice(1) : NAMES[id]); t.className = n ? "on" : ""; if (n) { t.textContent = id === "nell" && !game.stage.f.nell ? "A woman with silver hair" : id === "wren" && game.stage.f.free ? "An empty cell" : id === "marrow" && game.stage.room === "bar" ? (game.stage.f.marrow ? "Marrow" : "The neat man") : n; t.style.left = Math.min(innerWidth - 180, x + 14) + "px"; t.style.top = y - 34 + "px"; } };
+world.onhover = (p, x, y) => { const h = p && !above.on && !busy && !up && game && !game.ending && hero ? hit(p.x, p.y) : null, id = h?.spot, t = $("tip"), n = h && (h.name ? h.name[0].toUpperCase() + h.name.slice(1) : NAMES[id]); t.className = n ? "on" : ""; if (n) { t.textContent = id === "nell" && !game.stage.f.nell ? "A woman with silver hair" : id === "wren" && game.stage.f.free ? "An empty cell" : id === "marrow" && game.stage.room === "bar" ? (game.stage.f.marrow ? "Marrow" : "The neat man") : n; t.style.left = Math.min(innerWidth - 180, x + 14) + "px"; t.style.top = y - 34 + "px"; } };
 world.ontap = async (x, y) => {
   sound.unlock(); if (turnTo) return turnTo(); if (busy || !game || game.ending || !hero) return;
   if (early()) return; const s = game.stage;
@@ -316,7 +348,7 @@ function openMap() {
   for (const [id, p] of Object.entries(places)) { const o = s.options.find((x) => x.place === id), b = el("button", { type: "button", className: o ? "" : "here", disabled: !o, onclick: () => { m.hidden = true; choose(o); } }, el("span", { textContent: PLACE[id].replace(/^The /, "") }), el("small", { textContent: o ? `${o.minutes} min` : "you're here" })); b.style.left = (p.x / 320) * 100 + "%"; b.style.top = (p.y / 180) * 100 + (w < 560 ? 6 : 2) + "%"; box.append(b); }
   m.replaceChildren(box, el("button", { type: "button", className: "opt", style: "width:auto", textContent: "Stay here", onclick: () => { m.hidden = true; } })); m.hidden = false; born = performance.now(); sound.sfx("paper"); if (keys) m.querySelector("button:not(:disabled)")?.focus();
 }
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("map").hidden = true; if (!busy && game && !game.ending && open()) quiet(); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("map").hidden = true; if (above.on && inWords && !busy) { inWords = false; brawl(); } else if (!busy && game && !game.ending && open()) quiet(); } });
 const open = () => !game.stage.scene || !up && !!game.stage.things?.length; // there's something behind the choices to get at
 
 const VOICE = { away: "away", nell: "nell", barman: "barman", wren: "wren", warder: "warder", marrow: "marrow", left: null, right: null, odd: "odd", handle: "girl", foreman: "foreman", gate: "odd", collectors: "tall", wreck: null };
@@ -329,10 +361,10 @@ async function choose(o) {
 const answers = (d) => (Array.isArray(d?.asks) ? d.asks.map((x) => [x, x]) : d?.ask ? [["Yes", d.ask]] : []).filter(([, x]) => typeof x === "string" && x);
 const refuse = (text, d) => { const n = $("no"), i = $("said"), a = text ? answers(d) : [];
   n.replaceChildren(...(text ? [el("span", { textContent: a.length > 1 && !wideNow() ? "Which do you mean?" : text })] : []), /* the buttons say the rest, and a keyboard leaves no room to say it twice */ ...a.map(([label, words]) => el("button", { type: "button", textContent: label, onmousedown: (e) => e.preventDefault(), onclick: () => { if (!busy && !turnTo && game && !game.ending) move(words); } })));
-  n.classList.toggle("ask", !!a.length); $("bar").classList.toggle("no", !!text); document.body.style.setProperty("--no", text ? n.offsetHeight + "px" : "0px"); if (text && i.value) { i.focus({ preventScroll: true }); i.select(); } edge(); };
+  n.classList.toggle("ask", !!a.length); $("bar").classList.toggle("no", !!text); document.body.style.setProperty("--no", text ? n.offsetHeight + "px" : "0px"); if (text && i.value && !(above.on && above.mine)) { i.focus({ preventScroll: true }); i.select(); } edge(); };
 const again = (text, d) => { hold(false); if (panel.querySelector(".opt")) { panel.querySelectorAll("button,input").forEach((b) => (b.disabled = false)); strip(); marks(); born = performance.now(); } else rest(); refuse(text, d); return false; };
 async function move(words, o) {
-  if (busy) return false; hold(true); refuse(""); touching = null; if (tapped && words !== `look at ${tapped.name}`) tapped = null; if (hero?.pose === "turned" && !tapped) hero.pose = "idle"; world.mark(null); let told = false; panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true)); const was = game;
+  if (busy) return false; if (above.on && above.state !== "over") above.mine = false; hold(true); refuse(""); touching = null; if (tapped && words !== `look at ${tapped.name}`) tapped = null; if (hero?.pose === "turned" && !tapped) hero.pose = "idle"; world.mark(null); let told = false; panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true)); const was = game;
   try {
     const d = await ask(`${url}?turn=${was.turn}`, { method: "POST", body: words });
     if (!d.text) throw new Error(d.error);
@@ -344,7 +376,7 @@ async function move(words, o) {
 // Plays out what the server says happened.
 async function act(was, d, o) {
   const w = was.stage, s = (game = d).stage, F = w.scene, same = !o.place && s.room === w.room && s.scene === w.scene && s.minute === w.minute && s.hurt === w.hurt, diff = news(w.f, s.f), by = s.touched && !o.place && s.room === w.room && world.room.id === s.room ? s.touched : null; let who = VOICE[o.spot] || null;
-  if (/collectors|warder|eel/.test(F || "") && !(same && !diff.length) && !/better of it/.test(o.label)) { await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
+  if (/collectors|warder|eel/.test(F || "") && !(same && !diff.length) && !/better of it/.test(o.label)) { if (above.on) { const lost = /\n\nYou lose\./.test(d.text); await above.verdict(lost, { collectors: ["short", "tall"], warder: ["warder"], eel: ["eel"] }[F], !above.mine); if (!lost) for (const k of ["tall", "short"]) if (world.actors.get(k)) world.actors.get(k).pose = "hurt"; } else await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
   if (d.ending) return finale(w, d, o);
   const beats = beatsOf(d), first = beats[0].shot;
   if (w.f.away === 1 && s.f.away === 2) who = "away";
@@ -440,7 +472,7 @@ async function play(at) {
 }
 $("bar").onsubmit = (e) => { e.preventDefault(); const i = $("said"), x = i.value.trim(); if (!x || busy || !game || game.ending) return; i.typed = true; move(x); }; $("said").oninput = () => { if ($("no").textContent) refuse(""); };
 $("more").onclick = () => panel.scrollBy({ top: panel.clientHeight * 0.75, behavior: CALM.matches ? "auto" : "smooth" });
-$("list").onclick = () => { if (turnTo) return turnTo(); if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && open()) quiet(); else show(...idle()); } };
+$("list").onclick = () => { if (turnTo) return turnTo(); if (above.on && !busy) { if (document.body.classList.contains("play")) return words(); inWords = false; return void brawl(); } if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && open()) quiet(); else show(...idle()); } };
 $("mute").onclick = () => { sound.unlock(); sound.setMuted(!sound.muted); store.set("mute", sound.muted ? "1" : null); $("mute").textContent = sound.muted ? "Muted" : "Sound"; $("mute").setAttribute("aria-pressed", String(sound.muted)); };
 document.addEventListener("visibilitychange", () => (document.hidden ? sound.suspend() : sound.resume()));
 

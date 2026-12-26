@@ -79,7 +79,7 @@ function back(look) {
     for (let i = 0; i < 74; i++) { const x = 228 - i * 0.62 + Math.sin(i / 7) * 3, y = 129 + i * 0.13 + Math.sin(i / 5) * 2.6; p.px(x, y, i % 4 < 2 ? C.wood5 : C.wood3).px(x, y + 1, C.wood0); }
   } else { coil(p, 219, 126, 9, 3); coil(p, 221, 117, 7, 2); }
   // the lamp under the beam
-  p.rect(HANG.x, 20, 1, 15, C.ink); if (hung) halo(p, HANG.x, HANG.y, 17, 0.55); lantern(p, HANG.x, HANG.y, !!hung);
+  if (!look.bare) p.rect(HANG.x, 20, 1, 15, C.ink); if (hung && !look.bare) halo(p, HANG.x, HANG.y, 17, 0.55); if (!look.bare) lantern(p, HANG.x, HANG.y, !!hung);
   // rain on the open side, and the drip line along the eaves
   for (let i = 0; i < 80; i++) { const x = 238 + hash(i, 3) * 82, y = 14 + hash(i, 4) * 112, s = (x - VX) / L; if (y < Y(-UP, s) + 5 * s) continue; for (let k = 0; k < 5; k++) { const c = p.get(x - k * 0.3, y + k); if (![C.wood1, C.wood2, C.wood3, C.wood4, C.lamp3, C.lamp4].includes(c)) p.px(x - k * 0.3, y + k, k < 2 ? C.night2 : C.night3); } }
   for (let i = 0; i < 16; i++) { const s = 1.05 + i * 0.075, x = X(L + 7, s), y = Y(DN + 3, s); p.rect(x, Y(-UP + 9, s) + hash(i, 8) * 40, 1, 4 + s * 2, C.night4); p.px(x - 2, y, C.mist).px(x + 2, y, C.night4).px(x, y - 2, C.mist).rect(x - 2, y + 1, 5, 1, C.night3); }

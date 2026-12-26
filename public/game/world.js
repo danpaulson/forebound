@@ -6,7 +6,7 @@ import { lantern } from "../art/harbour.js";
 import { pool, bloom, wings, rim, WING } from "./light.js";
 import { OUT, Rain, Wet, Mist, Storm, tide, worse } from "./weather.js";
 
-const H = 180, CALM = matchMedia("(prefers-reduced-motion: reduce)");
+export const CALM = matchMedia("(prefers-reduced-motion: reduce)"); const H = 180;
 const texes = new WeakMap();
 export function tex(p) { // p: a Pix, or anything with w, h and rgba()
   if (!p) return Texture.EMPTY;
@@ -21,11 +21,11 @@ export function tex(p) { // p: a Pix, or anything with w, h and rgba()
 const own = new Set(); // room pictures, thrown away when the room changes
 const drop = (set = own) => { for (const p of set) { texes.get(p)?.destroy(true); texes.delete(p); } set.clear(); };
 const pools = {}, poolOf = (r) => (pools[Math.max(4, Math.round(r))] ||= pool(r)); // lamplight, painted once for each size
-const rims = [new WeakMap(), new WeakMap()], rimOf = (p, side) => { const m = rims[side < 0 ? 0 : 1]; let o = m.get(p); if (!o) m.set(p, (o = rim(p, side))); return o; };
-const rgb = (c) => (typeof c === "number" ? c : parseInt(String(c || "#ffcb62").slice(1, 7), 16) || 0xffcb62);
-const mix = (a, b, k) => [16, 8, 0].reduce((o, n) => o | (Math.round(((a >> n) & 255) * (1 - k) + ((b >> n) & 255) * k) << n), 0);
+const rims = [new WeakMap(), new WeakMap()]; export const rimOf = (p, side) => { const m = rims[side < 0 ? 0 : 1]; let o = m.get(p); if (!o) m.set(p, (o = rim(p, side))); return o; };
+export const rgb = (c) => (typeof c === "number" ? c : parseInt(String(c || "#ffcb62").slice(1, 7), 16) || 0xffcb62);
+export const mix = (a, b, k) => [16, 8, 0].reduce((o, n) => o | (Math.round(((a >> n) & 255) * (1 - k) + ((b >> n) & 255) * k) << n), 0);
 
-const vertex = `precision highp float; in vec2 aPosition; out vec2 vTextureCoord; uniform vec4 uInputSize; uniform vec4 uOutputFrame; uniform vec4 uOutputTexture;
+export const vertex = `precision highp float; in vec2 aPosition; out vec2 vTextureCoord; uniform vec4 uInputSize; uniform vec4 uOutputFrame; uniform vec4 uOutputTexture;
 void main(){ vec2 p = aPosition * uOutputFrame.zw + uOutputFrame.xy; p.x = p.x * (2.0 / uOutputTexture.x) - 1.0; p.y = p.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z; gl_Position = vec4(p, 0.0, 1.0); vTextureCoord = aPosition * (uOutputFrame.zw * uInputSize.zw); }`;
 // Water: the strip slides sideways by whole art pixels, more towards the viewer, with glints on the crests.
 const fragment = `precision highp float; in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture; uniform vec4 uInputSize; uniform vec4 uInputClamp; uniform float uTime; uniform float uPx; uniform float uRows;
@@ -107,10 +107,10 @@ export class World {
     this.app.stage.addChild(this.root, this.cover); this.tides = [0, 1, 2].map(() => new Filter({ glProgram: GlProgram.from({ vertex, fragment, name: "tide" }), resources: { tide: new UniformGroup({ uTime: { value: 0, type: "f32" }, uPx: { value: 1, type: "f32" }, uRows: { value: 40, type: "f32" } }) }, resolution: 1, padding: 0 })); // the room's water, the near water, a scene's
     this.app.ticker.add((tk) => { try { this.watch(tk.elapsedMS); this.tick(Math.min(0.05, tk.deltaMS / 1000)); } catch (e) { if (!this.hurt) console.error(e); this.hurt = true; } }); // an error here would stop the picture for good
     // A finger that stays put is a tap; one that moves ten pixels or more pulls the picture along, and is never a tap.
-    el.addEventListener("pointerdown", (e) => { if (this.press) return; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, from: this.up ? this.panX : this.camX, up: this.up }; try { el.setPointerCapture(e.pointerId); } catch {} });
-    el.addEventListener("pointercancel", (e) => { if (this.press?.id === e.pointerId) this.press = null; });
-    el.addEventListener("pointerup", (e) => { const d = this.press; if (d?.id !== e.pointerId) return; this.press = null; if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) return; const p = this.at(e); if (p) this.ontap?.(p.x, p.y); });
-    el.addEventListener("pointermove", (e) => { const d = this.press; if (d?.id === e.pointerId) {
+    el.addEventListener("pointerdown", (e) => { if (this.above?.on && !this.up) return this.above.point(e, "down"); if (this.press) return; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, from: this.up ? this.panX : this.camX, up: this.up }; try { el.setPointerCapture(e.pointerId); } catch {} });
+    el.addEventListener("pointercancel", (e) => { this.above?.point(e, "cancel"); if (this.press?.id === e.pointerId) this.press = null; });
+    el.addEventListener("pointerup", (e) => { this.above?.point(e, "up"); const d = this.press; if (d?.id !== e.pointerId) return; this.press = null; if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) return; const p = this.at(e); if (p) this.ontap?.(p.x, p.y); });
+    el.addEventListener("pointermove", (e) => { this.above?.point(e, "move"); const d = this.press; if (d?.id === e.pointerId) {
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) { d.moved = true; this.onhover?.(null); }
       if (d.moved && d.up === this.up) { const w = (this.up || this.room)?.w || 320, to = Math.max(this.vw - w, Math.min(0, d.from + ((e.clientX - d.x) * this.dpr) / this.zoom)); if (this.vw < w) { if (this.up) this.slid = to; else this.held = this.camX = to; } }
     } else if (e.pointerType === "mouse") { const p = this.at(e); this.onhover?.(p, e.clientX, e.clientY); } });
@@ -125,7 +125,7 @@ export class World {
     if (w !== this.sw || h !== this.sh) this.skip(); this.sw = w; this.sh = h; // the held picture only fits the size it was taken at
     this.zoom = Math.max(1, Math.floor(h / H)); if (((this.zoom + 1) * H <= h * 1.09) || (this.zoom * H < h * 0.9 && (this.room?.w || 320) * (this.zoom + 1) <= w * 1.5)) this.zoom++; // whole pixels only; rather crop a little sky than leave a band
     this.vw = w / this.zoom; this.root.scale.set(this.zoom); this.root.y = Math.round(h - H * this.zoom); if (this.root.y > 0) this.root.y = Math.round(this.root.y / 2);
-    for (const t of this.tides) t.resources.tide.uniforms.uPx = this.zoom; this.look(true); if (this.up) this.drift(0);
+    for (const t of this.tides) t.resources.tide.uniforms.uPx = this.zoom; this.look(true); if (this.up) this.drift(0); this.above?.fit();
   }
   at(e) { const b = this.el.getBoundingClientRect(); return this.room && { x: ((e.clientX - b.left) * this.dpr) / this.zoom - this.scene.x, y: ((e.clientY - b.top) * this.dpr - this.root.y) / this.zoom }; }
   spotAt(x, y, ok) {
@@ -161,6 +161,7 @@ export class World {
     return x;
   }
   beside(a, h) { const gap = a.half + h.half + 1; return this.free(h.x + (a.x < h.x ? -gap : gap), h.y, a.sheet, [a.id]); } // where whoever goes along with you waits
+  forget(set) { drop(set); }
   shake(sec = 0.3) { if (!CALM.matches) this.shakeT = sec; }
 
   // ---------- from one picture to the next ----------
@@ -191,10 +192,10 @@ export class World {
     order.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , v]) => S.addChild(v));
     if (s.rain) { const k = Math.max(0.3, worse(this.minute)); this.shower ||= new Rain(); this.shower.set(k, true, 336); this.shower.view.x = -8; S.addChild(this.shower.view); }
     s.wings.forEach((p, i) => { const v = S.addChild(new Sprite(keep(p))); v.x = i ? s.w : -WING; });
-    S.visible = true; this.scene.visible = false; this.drift(0);
+    S.visible = true; this.scene.visible = false; if (this.above?.on) this.above.view.visible = false; this.drift(0);
   }
   lower() {
-    if (!this.up) return; this.up = null; this.shot.visible = false; this.scene.visible = true; if (this.shower?.view.parent) this.shot.removeChild(this.shower.view);
+    if (!this.up) return; this.up = null; this.shot.visible = false; this.scene.visible = !this.above?.on; if (this.above?.on) this.above.view.visible = true; if (this.shower?.view.parent) this.shot.removeChild(this.shower.view);
     this.shot.removeChildren().forEach((x) => x.destroy()); drop(this.shots);
   }
   drift(dt) { // the camera: on a narrow screen it finds what matters and stays near it; the layers slide by how near they are
@@ -227,7 +228,7 @@ export class World {
   paint(look, still) {
     const room = this.room; for (const c of [this.backs, this.shine, this.fronts, this.lights, this.marks]) c.removeChildren().forEach((x) => x.destroy({ children: true })); this.storm.end(); drop();
     for (const m of this.mids || []) m.destroy(); this.mids = [];
-    this.boat = null; this.hands = null; this.minute = look.minute; this.things = { ...room.things, ...room.moved?.(look) }; // what can be looked at, where it is now
+    this.boat = null; this.hands = null; this.minute = look.minute; this.saw = look; this.things = { ...room.things, ...room.moved?.(look) }; // what can be looked at, where it is now
     const keep = (p) => (own.add(p), p), out = still ? null : OUT[room.id], k = worse(look.minute), back = keep(new Pix(room.w, H).put(room.back(look), 0, 0)), near = out && tide(room.id, back, look.minute); this.backs.addChild(new Sprite(tex(back)));
     const wash = (p, x, y, n) => { const s = new Sprite(tex(keep(p))), f = this.tides[n]; s.position.set(x, y); f.resources.tide.uniforms.uRows = p.h; if (!CALM.matches && this.fx) s.filters = [f]; return s; }, wb = room.water;
     if (wb) {
@@ -267,6 +268,7 @@ export class World {
   tick(dt) {
     this.time += dt; this.dt = dt; if (this.shakeT > 0) this.shakeT -= dt;
     for (const t of this.tides) t.resources.tide.uniforms.uTime = this.time; if (this.going) { const g = this.going; g.t += dt / g.sec; this.melt.resources.melt.uniforms.uGone = Math.min(1, g.t); if (g.t >= 1) this.skip(); }
+    if (this.above?.on) { if (this.up) this.drift(dt); else this.above.tick(dt); return; } // a fight, seen from above (topdown.js)
     for (const a of this.actors.values()) { if (a.follow && !a.path) { const h = this.actors.get(a.follow); const near = h && Math.abs(h.x - a.x), y = h && Math.max(this.room.walk?.y0 ?? 0, h.y - 2); if (h?.path) { if (near > 44) { a.walk(h.x + (h.x > a.x ? -30 : 30), y); a.speed = h.speed * 1.1; } } else if (h && (a.stood !== h.x || this.crowd !== this.actors.size)) { a.stood = h.x; this.crowd = this.actors.size; a.walk(this.beside(a, h), y); a.speed = h.speed; } } a.tick(dt); }
     if (this.up) return this.drift(dt); // the room is out of sight
     this.flicker(this.lights.children);

@@ -462,10 +462,12 @@ function coated(L) {
   return L;
 }
 // shirt: true once somebody else has the coat on.
+const dressed = (race, cls, shirt, b) => { // b: another body in the same clothes
+  const base = RACE[race] || RACE.human, kit = (CLASS[cls] || CLASS.warrior)(), L = { ...base, ...kit }; if (b) L.b = b(L.b); L.arm = L.arm || L.skin; L.hand = L.hand || L.skin;
+  if (shirt) { L.arm = R.linen; L.cuff = true; L.pad = null; L.cloak = null; } else coated(L); return L;
+};
 export const HERO = (race = "human", cls = "warrior", shirt = false) => {
-  const base = RACE[race] || RACE.human, kit = (CLASS[cls] || CLASS.warrior)(), L = { ...base, ...kit }; L.arm = L.arm || L.skin; L.hand = L.hand || L.skin;
-  if (shirt) { L.arm = R.linen; L.cuff = true; L.pad = null; L.cloak = null; } else coated(L);
-  const b = L.b, T = THING, k = b.leg / 19, up = b.torso / 15, hold = (n, a, ...z) => (p, x, y) => T[n](p, x, y, a, L, ...z);
+  const L = dressed(race, cls, shirt), b = L.b, T = THING, k = b.leg / 19, up = b.torso / 15, hold = (n, a, ...z) => (p, x, y) => T[n](p, x, y, a, L, ...z);
   const o = {};
   if (cls === "shaman") { // the staff goes along on every walk
     const st = (a) => ({ to: [CX + b.deep * 0.5 + 6, G - b.leg - b.torso * 0.35], way: -1, a });
@@ -633,6 +635,47 @@ export const NAMES = [...Object.keys(LOOK).slice(0, 9), "cat", ...Object.keys(LO
 // Each one is drawn the first time somebody asks for it (the pictures are always the same), then kept.
 export const PEOPLE = {};
 for (const n of NAMES) Object.defineProperty(PEOPLE, n, { enumerable: true, configurable: true, get() { const v = n === "cat" ? cats() : n === "eel" ? eel() : make(n); Object.defineProperty(PEOPLE, n, { enumerable: true, value: v }); return v; } });
+
+// ---------- from above ----------
+// The same people with the camera over them: the same skeleton in the same clothes, legs and body shortened, the head as big as it was.
+// k runs from 0, the way they stand in the rooms, to 1, seen from above; the turn into a fight is these in a row.
+const squat = (k) => (b) => { const n = (v, to) => v + (to - v) * k; return { ...b, leg: n(b.leg, Math.max(5.4, Math.min(10, b.leg * 0.5))), torso: n(b.torso, Math.max(7, Math.min(12, b.torso * 0.56))), arm: n(b.arm, Math.max(6.5, b.arm * 0.6)), neck: n(b.neck, -1), lr: n(b.lr, Math.max(1.6, b.lr * 0.9)), sh: n(b.sh, b.sh * 0.94) }; };
+THING.cosh = (p, x, y, a) => { const [u, v] = dir(a); tube(p, [[x - u, y - v, 1], [x + u * 5, y + v * 5, 1.1], [x + u * 9, y + v * 9, 2]], R.leather); p.px(x + u * 9 - 1, y + v * 9 - 1, C.wood5); };
+const ARMS = { warrior: "sword", paladin: "mace", rogue: "dagger", ranger: "bow", shaman: "staff", wizard: "spark" };
+function above(L, arms, o = {}) { // o.after(view): something drawn on them in every picture
+  const b = L.b, S = b.sh / 2, T = b.torso, it = (n, a, ...z) => n && ((p, x, y) => THING[n](p, x, y, a, L, ...z)), on = (v) => (o.after ? { after: (p, J) => o.after(p, v, J) } : null), low = { armed: 1, drop: 1.4 };
+  const f = (q) => front(L, { ...on("front"), ...q }), k = (q) => back(L, { ...on("back"), ...q }), r = (q) => side(L, { ...on("side"), ...low, ...q }), shot = arms === "spark" ? "bolt" : arms, bow = arms === "bow";
+  const walk = [0, 1, 2, 3, 4, 5].map((i) => side(L, { ...step(i, 0.8), lean: 0.8, ...on("side"), ...o.limp?.(i) }));
+  const all = {
+    foot: FOOT, body: Math.round(b.sh + b.ar * 2), side: walk, front: fwalk(L, front, on("front") || {}), back: fwalk(L, back, on("back") || {}),
+    idle: { side: [{}, { dy: 0.6 }].map((q) => side(L, { ...on("side"), ...q, ...o.stand })), front: [{}, { breath: 1 }].map((q) => f(q)), back: [{}, { breath: 1 }].map((q) => k(q)) },
+    strike: { // drawn back, landing, following through
+      side: [r({ lean: -1, na: bow ? [-60, 88] : [195, 165], fa: bow ? [90, 90] : [50, 90], item: bow ? null : it(arms, 205), farItem: bow ? it("bow", 90, 5) : null }), r({ lean: 3, fl: [-1.3, 0, 0.6], nl: [1.2, 0], na: bow ? [-40, 60] : [84, 88], fa: bow ? [90, 90] : [-30, -10], item: bow ? null : it(shot, 90), farItem: bow ? it("bow", 90) : null }), r({ lean: 1.6, na: bow ? [-50, 80] : [48, 66], fa: bow ? [90, 90] : [20, 60], item: bow ? null : it(arms, 62), farItem: bow ? it("bow", 90) : null })],
+      front: [f({ al: to(-S - 4, -1), items: [it(arms, bow ? 90 : 205)] }), f({ dy: 1, al: to(-1, T + 1), items: [it(shot, bow ? 90 : 4)] }), f({ al: to(4, T - 1), items: [it(arms, bow ? 90 : 46)] })],
+      back: [k({ ar: to(S + 4, 1), items: [null, it(arms, bow ? 90 : 150)] }), k({ dy: -1, ar: to(3, -7), items: [null, it(shot, 180)] }), k({ ar: to(-5, -3), items: [null, it(arms, 214)] })],
+    },
+    hurt: { side: [r({ drop: 2.4, lean: -3, head: [-1, 1], blink: 1, na: [60, 100], fa: [70, 120], nl: [0.9, 0], fl: [-0.4, 0] })], front: [f({ drop: 1.4, head: [0, 1], blink: 1, al: to(-S - 3, 3), ar: to(S + 3, 3) })], back: [k({ drop: 1.4, head: [0, 1], al: to(-S - 3, 3), ar: to(S + 3, 3) })] },
+    down: [r({ drop: 3.4, lean: 5, head: [1, 2], blink: 1, na: [40, 20], fa: [50, 30], nl: [0.7, 0], fl: [-0.7, 0] })],
+  };
+  return Object.assign(all, o.more?.(L, { f, k, r, it }));
+}
+const leanings = (make) => [0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => { const L = make(k); return front(L, { turn: k < 0.7 ? 1 : 0 }); });
+export const HEROTOP = (race, cls, shirt) => ({ ...above(dressed(race, cls, shirt, squat(1)), ARMS[cls] || "sword"), tilt: leanings((k) => dressed(race, cls, shirt, squat(k))) });
+const TOPS = {
+  tall: [null, { more: (L, { f, r }) => ({ // all of it with his hands
+    talk: { front: [f({ talk: 1, al: to(-10, 3), ar: to(9, 7) }), f({ al: to(-7, 7), ar: to(11, 0) }), f({ talk: 1, al: to(-11, -3), ar: to(8, 4) }), f({ al: to(-8, 5), ar: to(10, 6) })], side: [r({ drop: 0, talk: 1, na: [60, 120], fa: [80, 130] }), r({ drop: 0, na: [30, 80], fa: [95, 110] }), r({ drop: 0, talk: 1, na: [85, 150], fa: [50, 90] }), r({ drop: 0, na: [40, 100], fa: [70, 120] })] } }) }],
+  short: ["cosh", { // the left knee, tied up in white: near you when he faces left, on the far side when he faces right
+    after: (p, v, J) => { const x = v === "front" ? CX + 4 : v === "back" ? CX - 4 : Math.round(J.hipX + 4); p.rect(x - 1, G - 7, 4, 3, C.white).rect(x + 2, G - 7, 1, 3, C.stone4).rect(x - 1, G - 6, 2, 1, C.red2); },
+    limp: (i) => (i <= 2 ? { lean: 2.6, dy: 1.4 } : { lean: 0 }), more: (L, { f, k, r }) => ({ // after a swing he has to see to it
+      rub: { side: [r({ drop: 2, lean: 4, head: [1, 1], na: [30, 10], fa: [40, 14], nl: [0.8, 0.1, 0.6] })], front: [f({ drop: 1, head: [1, 1], lean: 1, ar: to(4, L.b.torso + 2), al: to(-1, L.b.torso + 1) })], back: [k({ drop: 1, head: [-1, 1], lean: -1, al: to(-4, L.b.torso + 1) })] } }) }],
+  wren: [null, {}], wrencoat: [null, {}],
+};
+TOPS.tallbare = TOPS.tall; const BARE = { tallbare: { ...LOOK.tall, hat: null } }; // what happens to his hat
+export const TOPPER = () => { const p = new Pix(16, 13); topper(p, "front", 3, 9, 0); return p.outline(C.ink); };
+const tops = {};
+export const TOP = (n) => (tops[n] ||= (() => { const l = BARE[n] || LOOK[n], make = (k) => ({ ...l, b: squat(k)(l.b) }), [arms, o] = TOPS[n] || [null, {}]; return { ...above(make(1), arms, o), tilt: leanings(make) }; })());
+const spread = (t) => { const o = {}; for (const [k, v] of Object.entries(t)) if (Array.isArray(v) && v[0] instanceof Pix) v.forEach((p, i) => (o[k + i] = p)); else if (v && typeof v === "object" && !Array.isArray(v)) for (const [j, w] of Object.entries(v)) if (Array.isArray(w)) w.forEach((p, i) => (o[k + j + i] = p)); return o; };
+export const topsheet = (a, b, c) => { const o = spread(b ? HEROTOP(a, b, c) : TOP(a)); for (const k in o) if (o[k].w === PW) continue; else { const p = o[k], q = new Pix(PW, H); for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) q.px(x, y, p.get(x + CUT, y)); o[k] = q; } return o; };
 
 // ---------- contact sheets, for tools/shot.mjs ----------
 export function strip(s) { const o = {}; for (const [k, v] of Object.entries({ side: s.side, front: s.front, back: s.back, idle: s.idle, ...s.extra })) v.forEach((p, i) => { o[k + i] = p; }); return o; }

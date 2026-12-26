@@ -431,6 +431,15 @@ export class Sound {
         noise(0, 4100, 0.17, 0.25, 170);
         play("triangle", 0.009, 212, 0.22, 0.17, { to: 42 });
         break;
+      case "swing": // a stick or a blade through the air
+        noise(0, 620, 0.15, 0.13, 3600, 0.05); noise(0.09, 2600, 0.08, 0.05, 700);
+        break;
+      case "thump": // and somebody at the end of it
+        play("triangle", 0, 158, 0.17, 0.24, { to: 41 }); noise(0, 900, 0.09, 0.22, 120);
+        break;
+      case "clack": // or only a stick
+        noise(0, 2900, 0.045, 0.16, 900); play("triangle", 0, 610, 0.07, 0.09, { to: 270 }); play("triangle", 0.03, 402, 0.06, 0.05, { to: 190 });
+        break;
       case "fight_win":
         [62, 65, 69, 76, 74].forEach((n, i) => play("pulse", i * 0.096, hz(n), i === 4 ? 0.5 : 0.12, 0.06));
         break;
