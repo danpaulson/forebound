@@ -257,3 +257,58 @@ test("what you put in brackets counts", () => {
 test("a choice copied with its cost is that choice", () => {
   for (const o of [{ at: "lane", t: 20 }, { at: "dock", t: 240 }, { at: "bar", t: 20 }, { at: "customs", t: 100, f: { wren: true } }, { at: "dock", t: 300, scene: "words", f: { free: "drain", wren: true, wrenAboard: true } }]) { const s = at(o); for (const op of stage(s).options) { const x = `${op.label}${op.cost ? ` (${op.cost.replace(/^\(|\)$/g, "")})` : ""}`; assert.equal(step(s, x).did, op.label, x); } }
 });
+
+test("the fifth blind player", () => {
+  const free = (o, x, re, w) => { const s = at(o, w), r = step(s, x); assert.ok(r.state && r.state.t === s.t && r.state.scene === s.scene, `${x}: ${r.error}`); assert.match(r.state.text, re, x); }, asks = (o, x, re, w) => { const r = step(at(o, w), x); assert.match(r.ask || r.did || "", re, x); };
+  const bond = { wren: true, know: true, marrow: true, pen: true, bond: "have" };
+  free({ at: "lane", t: 70, f: { odd: true } }, "whats living in it", /eel/); free({ at: "lane", t: 70, f: { odd: true } }, "pet the eel", /teeth/); free({ t: 10, f: { nell: 1 } }, "whats the weather like", /sideways/);
+  asks({ at: "customs", t: 280, f: bond }, "burn it infront of the guard", /^Burn the bond/); asks({ at: "lane", t: 85, scene: "eel", f: { odd: true } }, "throw the light over there n hit it", /^Swing the lantern/);
+  const lend = { odd: true, know: true, wants: true, marrow: true }; for (const x of ["ask odd to lend me the handle", "lend me the crank", "can i borrow the handle odd"]) { free({ at: "lane", t: 125, f: lend }, x, /hook/); asks({ at: "lane", t: 125, f: { ...lend, trick: true } }, x, /loan of the handle/); assert.ok(!step(at({ at: "lane", t: 125, f: lend }), x).state.f.stole); }
+  for (const x of ["kick the short ones bad knee", "gimme the purse back u creeps", "hit the tall one"]) assert.equal(step(at({ at: "ropewalk", t: 145, f: { nell: 2 } }), x).state.scene, "collectors", x);
+  asks({ at: "ropewalk", t: 205, f: { nell: 2, handle: "have", trick: true, marrow: true, odd: true } }, "use the handle on marrows office", /^Let yourself into/);
+  asks({ at: "ropewalk", t: 260, scene: "box", f: { nell: 2, wren: true } }, "go customs house", /^Leave them both/);
+  asks({ at: "customs", t: 285, f: bond }, "come on lets get the ferry", /^Go to the ferry dock/); assert.equal(step(at({ at: "customs", t: 285, f: bond }), "come on lets get the ferry").state, undefined); assert.equal(step(at({ at: "customs", t: 285, f: bond }), "go to the ferry").state.at, "dock");
+  const wait = at({ t: 200, f: { nell: 2, nellword: true } }), r = step(wait, "Sit with Nell until eleven"); assert.equal(r.state.t, 240); assert.ok(choices(r.state).some((c) => /^Walk Nell/.test(c.label)));
+  free({ at: "dock", t: 280 }, "look at the paddle wheel", /tall as a house/); free({ t: 30 }, "whats my name", /letter/); free({ at: "customs", t: 100 }, "climb on the roof", /staircase/, { race: "wood elf" });
+  assert.doesNotMatch(say(at({ at: "lane", f: { did_cat: true } }), "Ask the old man what's wrong with the gate"), /A girl of about six/); assert.match(say(at({ at: "lane" }), "Ask the old man what's wrong with the gate"), /A girl of about six/);
+  const later = step(at({ at: "customs", t: 285, f: { free: "bond", wren: true, know: true } }), "wren, i signed your name on it"); assert.ok(later.state.f.did_later);
+});
+
+test("and what Codex found in the fifth player's round", () => {
+  assert.ok(!step(at({ at: "customs", t: 250, f: { wren: true } }, { race: "wood elf" }), "How do I get Wren out over the roof?").state?.f.free);
+  for (const x of ["coax the eel", "calm the eel"]) { const r = step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), x); assert.match(r.did || r.ask || "", /^Coax|eel/i, x); assert.doesNotMatch(r.state?.text || "", /hold your lamp out/); }
+  assert.notEqual(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { past: "soldier" }), "tell them to hand over the purse").state?.scene, "collectors"); assert.match(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { cls: "rogue" }), "i want to steal the purse").did, /^Lift/);
+  const s = at({ t: 190, f: { nell: 2, nellword: true, marrow: true } }), r = step(s, "sit with nell and talk"); assert.ok(!r.state || r.state.t - s.t < 15); assert.equal(step(s, "sit with nell until eleven").state.t, 240);
+  assert.doesNotMatch(say(at({ at: "lane", t: 200, f: { odd: true, hill: true, lane: "woken" } }), "ask odd to lend me the handle") || "", /stays on its hook/);
+});
+
+test("and in the fixes", () => {
+  const far = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(far({ at: "customs", t: 255, f: { wren: true } }, "Wren, can you go over the roof", { race: "wood elf" }) < 15); assert.ok(far({ t: 190, f: { nell: 2, nellword: true, marrow: true } }, "Nell, do we go at eleven?") < 15);
+  assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck") || "", /hold your lamp out/);
+  assert.notEqual(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { past: "soldier" }), "get them to hand over the purse").state?.scene, "collectors"); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "gimme the purse back").state.scene, "collectors");
+});
+
+test("what was understood before is still understood", () => {
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "walk past them without a fight").state?.scene, "collectors");
+  const job = step(at({ at: "dock", t: 60, f: { nell: 2 } }), "get a job to earn a ticket"); assert.match(job.did || job.ask, /second ticket/);
+  assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out") || "", /say hello/);
+  const w = step(at({ at: "customs", t: 100, f: { wren: true, know: true } }), "let's go attack the warder"); assert.match(w.did || w.ask, /^Go in at the front/);
+});
+
+test("why is not do", () => {
+  const e = at({ at: "lane", t: 270, scene: "eel", f: { odd: true } }), r = step(e, "why swing the lantern?"); assert.ok(!r.state || r.state.t === e.t);
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "give up on the purse and go to the dock").state?.scene, "collectors");
+  assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), "let's head back to the bar").state.at, "bar"); assert.match(say(at({ at: "dock", t: 245 }), "sneak aboard"), /nothing here yet/);
+});
+
+test("give it a miss", () => {
+  for (const x of ["give the purse a miss and go to the ferry dock", "give up the purse"]) assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), x).state?.scene, "collectors", x); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "give me the purse back").state.scene, "collectors");
+  for (const [x, to] of [["let's leave for the half measure", "bar"], ["let's leave for the ropewalk", "ropewalk"], ["let's head back to the bar", "bar"]]) assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), x).state.at, to, x);
+});
+
+test("and only a demand is a demand", () => {
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "give it a miss, walk past the men with the purse").state?.scene, "collectors"); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "gimme the purse back u creeps").state.scene, "collectors");
+  const s = at({ at: "customs", t: 100, f: { wren: true } }); for (const [x, to] of [["let's leave for the pier", "dock"], ["let's leave for the alley", "ropewalk"]]) assert.equal(step(s, x).state?.at, to, x);
+  assert.equal(step(s, "come on lets get the ferry").ask, "Go to the ferry dock"); assert.match(step(s, "let's go").error, /love to/);
+});
