@@ -306,3 +306,9 @@ test("give it a miss", () => {
   for (const x of ["give the purse a miss and go to the ferry dock", "give up the purse"]) assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), x).state?.scene, "collectors", x); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "give me the purse back").state.scene, "collectors");
   for (const [x, to] of [["let's leave for the half measure", "bar"], ["let's leave for the ropewalk", "ropewalk"], ["let's head back to the bar", "bar"]]) assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), x).state.at, to, x);
 });
+
+test("and only a demand is a demand", () => {
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "give it a miss, walk past the men with the purse").state?.scene, "collectors"); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "gimme the purse back u creeps").state.scene, "collectors");
+  const s = at({ at: "customs", t: 100, f: { wren: true } }); for (const [x, to] of [["let's leave for the pier", "dock"], ["let's leave for the alley", "ropewalk"]]) assert.equal(step(s, x).state?.at, to, x);
+  assert.equal(step(s, "come on lets get the ferry").ask, "Go to the ferry dock"); assert.match(step(s, "let's go").error, /love to/);
+});
