@@ -100,7 +100,7 @@ class Body {
 }
 
 export class Above {
-  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0; this.now = () => performance.now(); this.at0 = 0; this.fingers = new Fingers(() => this.strike(), () => this.drop());
+  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0; this.speed = 1; this.now = () => performance.now(); this.at0 = 0; this.fingers = new Fingers(() => this.strike(), () => this.drop());
     addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !this.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (e.repeat) return; /* a key that was down before all this doesn't count until it is pressed again */ if (k === "hit") this.wants = 0.18; else this.keys.add(k); this.woke(); });
     addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = null; this.fingers.clear(); this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; this.wants = 0; const h = this.hero; if (h?.act === "strike" && !h.hits) h.do("idle"); /* nor a blow that hadn't got there */ }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
   }
@@ -198,7 +198,7 @@ export class Above {
   }
   toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
   // Sets everybody to where they started, for a fight that has to be had again.
-  set(rules) { this.rules = rules || this.rules; this.fixed = null; this.touched = this.begun = false; this.dull = this.astray = this.pause4 = 0; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of [...this.cast]) if (b.late) { b.view.destroy({ children: true }); this.cast.delete(id); } for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = b.up = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.play?.gone?.(); this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.swung = -9; this.peek = null; this.out = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); o.p?.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  set(rules) { this.rules = rules || this.rules; this.speed = 1; this.fixed = null; this.touched = this.begun = false; this.dull = this.astray = this.pause4 = 0; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of [...this.cast]) if (b.late) { b.view.destroy({ children: true }); this.cast.delete(id); } for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = b.up = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.play?.gone?.(); this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.swung = -9; this.peek = null; this.out = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); o.p?.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
   pause() { if (!this.on) return; if (this.pending && !this.done) this.pending = this.last = null; /* you would sooner say something else after all. But down is down */ this.paused = true; this.drop(); this.wants = 0; }
   resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.went = 0; this.play?.breathe?.(); }
   // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
@@ -239,16 +239,16 @@ export class Above {
     // Out where nobody can get at you, and not on your way anywhere: you drift back in.
     const home = h.stun <= 0 && h.act !== "hurt" && this.awake ? this.map.back?.(h.x, h.y) : null; let u = 0, v = 0; if (home) { u = home[0] - h.x; v = home[1] - h.y; const q = len(u, v) || 1; u /= q; v /= q; const off = d && (this.bound(x, y) || (!this.map.out(h.x, h.y) && x * u + y * v < -0.7)); if (!off) this.astray += dt; if (off || this.astray < 0.4) u = v = 0; } else this.astray = 0;
     const led = !!(u || v); this.led = led || d > 0 || h.stun > 0; if (led) { if (d || h.act === "strike" || this.wants > 0) h.go(u * 60, v * 60, dt); else { x = u * 0.9; y = v * 0.9; } }
-    const f = this.play.foe; if (/^(strike|reach|rub|cover|hurt)$/.test(f.act) || /^(draw|bite|lies)$/.test(f.mood)) this.dull = 0; else if (this.awake && h.blink <= 0) this.dull += dt; // how long he has been free to try something, and hasn't
-    if (this.waiting && (this.pause4 -= dt) <= 0) { this.pause4 = 2.4; this.dotted(f); }
+    const f = this.play.foe; if (!f || /^(strike|reach|rub|cover|hurt)$/.test(f.act) || /^(draw|bite|lies)$/.test(f.mood)) this.dull = 0; else if (this.awake && h.blink <= 0) this.dull += dt; // how long he has been free to try something, and hasn't
+    if (f && this.waiting && (this.pause4 -= dt) <= 0) { this.pause4 = 2.4; this.dotted(f); }
     for (const b of this.cast.values()) { b.t += dt; if (b.blink > 0) b.blink -= dt; if (b.slip > 0) b.slip -= dt; if (b.flash > 0) b.flash -= dt; if (b.left > 0 && (b.left -= dt) <= 0) b.do("idle"); if (b.stun > 0) { b.stun -= dt; if (b !== h || !this.map.out(b.x + b.vx * dt * 2, b.y + b.vy * dt * 2)) b.go(b.vx, b.vy, dt); const q = 0.02 ** dt; b.vx *= q; b.vy *= q; } }
     if (h.stun > 0) h.act = "hurt"; else {
       if (h.act === "hurt") h.do("idle"); h.cool = (h.cool || 0) - dt;
       if (this.wants > 0 && h.cool <= 0) { this.wants = 0; h.cool = 0.36; h.do("strike", 0.27); h.i = 0; h.hits = false; this.hacked = this.time - (this.swung ?? -9); this.swung = this.time; if (d) h.face(x, y); this.sound.sfx("swing"); this.onswing?.(); }
       if (h.act === "strike") { const t = h.t; h.i = t < 0.07 ? 0 : t < 0.18 ? 1 : 2; if (h.i === 1 && !h.hits) { h.hits = true; this.swing(h); } if (d) h.go(x * 24, y * 24, dt); }
-      else if (d || led) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
+      else if (d || led) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68 * this.speed, y * 62 * this.speed, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
     }
-    if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
+    if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.play.foe && this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
   }
   // Walking on like this, do you come to a way out? Then nobody turns you round.
   bound(x, y) { const h = this.hero, was = [h.x, h.y]; let yes = false; for (let i = 0; i < 140 && !yes; i++) { const o = this.map.out(h.x, h.y); if (o && x * o[0] + y * o[1] > 0.7) yes = true; else if (h.go(x * 68, y * 62, 1 / 15) < 0.5) break; } [h.x, h.y] = was; return yes; } // the same steps, walls and all, only thought of
@@ -278,6 +278,9 @@ export class Above {
     const s = this.arrow; s.visible = !!b; if (!b) return; const u = Math.cos(way), v = Math.sin(way), d = ((Math.round(((way + Math.PI) / Math.PI) * 4) % 8) + 8) % 8, t = CALM.matches ? 0 : this.time, bob = loud ? Math.abs(Math.sin(t * 16)) * 6 : Math.abs(Math.sin(t * 7)) * 3, up = v < -0.4 ? 20 * -v : 0;
     s.texture = tex(point(d, Math.floor(t * (loud ? 12 : 5)) % 2)); s.position.set(Math.round(b.x + u * (21 + bob)), Math.round(b.y - 7 + v * (15 + bob) - up));
   }
+  // The same arrow for whoever only wants to know the way. d: eighths of a turn, from the right and clockwise.
+  pointer(d, t) { return tex(point(d, CALM.matches ? 0 : Math.floor(t * 5) % 2)); }
+  sees(x, y, edge = 14) { const X = x + this.plan.x, Y = y + this.plan.y - this.y0; return X > edge && X < this.vw - edge && Y > edge + (this.roof || 0) && Y < this.vh - edge; }
   // A blow that came to nothing. After the first there is a word of advice; after some more there is the next.
   waste(n = 1) { this.wasted += n; if (this.wasted >= (this.said ? 3 : 1)) { this.wasted = 0; this.quietly = 0; this.onhint?.(this.said++); } }
   // You are on your way out of it, by so much (0 to 1): it shows before it counts.

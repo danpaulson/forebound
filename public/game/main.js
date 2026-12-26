@@ -9,7 +9,7 @@ import { map, places } from "../art/map.js";
 import { ending } from "../art/endings.js";
 import { Sound } from "../art/sound.js";
 import bar from "../art/rooms/bar.js"; import dock from "../art/rooms/dock.js"; import customs from "../art/rooms/customs.js"; import ropewalk from "../art/rooms/ropewalk.js";
-import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Round, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js"; import customstop from "../art/top/customs.js"; import lanetop from "../art/top/lane.js"; import { sheet as eeltop } from "../art/top/eel.js";
+import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Round, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import { journey, mapFrom, lands, homeOf } from "./travel.js"; import ropetop from "../art/top/ropewalk.js"; import customstop from "../art/top/customs.js"; import lanetop from "../art/top/lane.js"; import { sheet as eeltop } from "../art/top/eel.js";
 import lane from "../art/rooms/lane.js"; import wall from "../art/rooms/wall.js"; import office from "../art/rooms/office.js";
 
 const heroes = {}, HERO = (r, c, shirt) => (heroes[r + c + !!shirt] ||= drawHero(r, c, shirt)); // drawn once: the chip keeps every picture it is given
@@ -182,9 +182,9 @@ const fighters = () => { const f = game.stage.f, w = game.stage.who, o = { hero:
   if (f.free) o.friend = { sheet: TOP(f.coat ? "wrencoat" : "wren"), at: game.stage.scene === "eel" ? { x: 150, y: 196 } : { x: 206, y: 226 } }; return o; };
 const thumbs = () => matchMedia("(pointer:coarse)").matches; let hush = 0; const how = (text, sec) => { const h = $("how"), L = LINES[game?.stage.scene]; clearTimeout(hush); if (!L) return; h.textContent = text || L[thumbs() ? "thumbs" : "keys"]; h.className = ""; h.first = !text; if (text && sec) hush = setTimeout(() => (above.live && above.fresh ? how() : (h.className = "said")), sec * 1000); }; // how to walk and hit is there until they have walked, and again when they have stopped for long
 above.onwalk = () => { if ($("how").first) { clearTimeout(hush); hush = setTimeout(() => ($("how").className = "said"), 1500); } }; above.onrest = () => how(); above.onnote = (text) => how(text, 5); above.onleaving = () => how(LINES[game.stage.scene].leave, 3); above.onhint = (n) => { const more = LINES[game.stage.scene].more; how(more[Math.min(n, more.length - 1)], 5); };
-const wait4 = () => { above.pause(); if (above.on && document.body.classList.contains("play")) how(thumbs() ? `${LINES[game.stage.scene].wait} while you type. Tap the picture.` : `${LINES[game.stage.scene].wait} while you type. Click the picture to go on.`); };
+const wait4 = () => { if (trip) return $("said").blur(); /* out in the street there is nobody to say it to */ above.pause(); if (above.on && document.body.classList.contains("play")) how(thumbs() ? `${LINES[game.stage.scene].wait} while you type. Tap the picture.` : `${LINES[game.stage.scene].wait} while you type. Click the picture to go on.`); };
 // What the thumbs cover of the picture, when they lie on it.
-const clearOf = () => { if (!world.zoom) return; const box = (id) => $(id).getBoundingClientRect(), s = box("stage"), k = world.dpr / world.zoom, p = box("pad"), q = box("hit"); above.edges = document.body.classList.contains("wide") && p.width ? { l: (p.right - s.left) * k, r: (s.right - q.left) * k, b: 56 * k } : document.body.classList.contains("wide") ? { b: 40 * k } : null; /* and the line of advice lies along the bottom */ };
+const clearOf = () => { if (!world.zoom) return; const box = (id) => $(id).getBoundingClientRect(), s = box("stage"), k = world.dpr / world.zoom, p = box("pad"), q = box("hit"); above.edges = document.body.classList.contains("wide") && p.width ? { l: (p.right - s.left) * k, r: q.width ? (s.right - q.left) * k : 0, b: 56 * k } : document.body.classList.contains("wide") ? { b: 40 * k } : null; /* and the line of advice lies along the bottom */ };
 addEventListener("resize", () => setTimeout(() => above.on && clearOf(), 60));
 async function brawl() {
   const F = game.stage.scene, b = document.body.classList; panel.replaceChildren(); edge(); b.add("play"); $("list").textContent = "Do it in words"; how(); clearOf();
@@ -196,7 +196,7 @@ async function brawl() {
 round.join(above); const decided = () => ({ label: game.stage.fight?.[round.line.split(" ").pop()], spot: null });
 const deliver = async () => { while (busy) await wait(60); return move(round.line, decided(), "decided"); }; // it can wait for a picture, but it goes
 above.onend = (key) => { if (key !== "leave") return deliver(); const o = game.stage.options.find((x) => x.label === LEAVE); if (!o || busy) return above.resume(); move(String(o.n), o, "left"); };
-const words = () => { if (above.done) document.activeElement?.blur?.(); if (busy || round.state !== "playing" || !above.on || !game || game.ending) return; sound.sfx("pick"); inWords = true; show(...idle()); $("list").textContent = "Back to it"; };
+const words = () => { if (trip) return trip(); if (above.done) document.activeElement?.blur?.(); if (busy || round.state !== "playing" || !above.on || !game || game.ending) return; sound.sfx("pick"); inWords = true; show(...idle()); $("list").textContent = "Back to it"; };
 { // the thumbs
   const pad = $("pad"), top = canvasOf(knob()), hit = $("hit"); pad.append(canvasOf(dial()), top); hit.append(canvasOf(boss()), canvasOf(boss(true))); for (const c of [...pad.children, ...hit.children]) c.className = ""; let id = null;
   const at = (e, fresh) => { const b = pad.getBoundingClientRect(), r = b.width / 2, x = e.clientX - b.left - r, y = e.clientY - b.top - r, d = Math.hypot(x, y), k = Math.min(1, (r * 0.52) / (d || 1)); top.style.transform = `translate(${x * k}px,${y * k}px)`; d > r * 0.16 ? above.stick(x / d, y / d, fresh) : above.stick(0, 0, fresh); }, off = () => { id = null; top.style.transform = ""; above.stick(0, 0); };
@@ -207,8 +207,21 @@ const words = () => { if (above.done) document.activeElement?.blur?.(); if (busy
   $("stage").addEventListener("pointerdown", () => { if (above.on) said.blur(); }, true);
 }
 
+// ---------- from one place to the next ----------
+// The server has said where you are and what time it is; the streets between are yours to walk, or not. Nothing in them is kept, and closing the page in the middle of them loses nothing.
+const hour = (m) => `${((Math.floor(m / 60) + 6) % 12) + 1}:${String(Math.floor(m) % 60).padStart(2, "0")}`; let trip = null; // set while you are out there: ends it
+async function travel(from, to, w, s) {
+  if (!hero || store.get("walk") === "no" || !DOORS_OF(from) || !DOORS_OF(to)) return; if (up) await swap(null); const all = fighters(), who = { hero: { sheet: all.hero.sheet, at: homeOf(from) } }, b = document.body.classList, name = (p) => PLACE[p].replace(/^The /, "the "); if (w.f.free && world.actors.has("friend")) who.friend = { sheet: TOP(w.f.coat ? "wrencoat" : "wren"), at: homeOf(from, 1) };
+  const say = (t, first) => { const h = $("how"); clearTimeout(hush); h.textContent = t; h.className = ""; h.first = !!first; }, walk = () => say(`${thumbs() ? "Left thumb walks." : "Arrow keys walk, or hold the mouse down."} It's this way to ${name(to)}.`, true);
+  let there, early = false; const done = new Promise((r) => (there = r)); $("said").blur(); quiet(); panel.replaceChildren(); trip = () => { if (early) return; early = true; sound.sfx("pick"); there(); if (above.turned) above.turned.sec = Math.min(above.turned.sec, 0.35); }; $("words").textContent = "Be there already"; $("list").textContent = "Be there already"; b.add("play", "trip"); clearOf(); walk(); $("where").textContent = `To ${name(to)}`; sound.ambience("rain");
+  const told = { there, passed: (k) => ($("clock").textContent = hour(w.minute + (s.minute - w.minute) * k)), other: (p) => say(`That's ${name(p)}. You're on your way to ${name(to)}.`) }, look = { minute: w.minute, late: w.minute >= 240, f: w.f, room: "town" };
+  try { await above.begin(mapFrom(from), look, who, journey(to, told), 0); await done; if (above.on && early) { world.snap(); above.drop(); let i = 0; for (const c of above.cast.values()) Object.assign(c, homeOf(to, i++)); above.arrow.visible = false; above.follow(0, true); await world.dissolve(0.35); } } catch (e) { console.warn("The way there:", e); if (above.on) above.close(); world.scene.visible = true; }
+  finally { trip = null; b.remove("play", "trip"); $("words").textContent = "Do it in words"; if (above.on) above.map.eye = lands(to); }
+}
+const DOORS_OF = (p) => Object.hasOwn(places, p);
+
 // While nobody is in a hurry: paint the scene that is likely to come next.
-const ahead = () => { const g = game; (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { if (game === g && !g.ending && !document.hidden) shots.guess(g.stage.room, lookFor(g), shown); }, { timeout: 4000 }); };
+const ahead = () => { const g = game; (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { if (game === g && !g.ending && !document.hidden) { shots.guess(g.stage.room, lookFor(g), shown); if (g.stage.options.some((o) => o.place)) mapFrom("bar").paint({ minute: g.stage.minute, late: g.stage.minute >= 240, f: g.stage.f, room: "town" }); } }, { timeout: 4000 }); };
 const marks = () => world.mark(game.stage.scene && game.stage.scene !== "box" ? null : [...new Set(game.stage.options.map((o) => o.spot).filter(Boolean)), ...(game.stage.options.some((o) => o.place) ? ["exit"] : [])]);
 
 // ---------- who is where ----------
@@ -358,9 +371,10 @@ function openMap() {
   if (busy) return; const m = $("map"), s = game.stage; chart ||= map(); const w = Math.min(innerWidth * 0.98, (innerHeight - 110) * (320 / 180), 960), c = canvasOf(chart); c.className = "";
   const box = el("div", { id: "chart" }, c); box.style.width = w + "px"; box.style.height = (w * 180) / 320 + "px";
   for (const [id, p] of Object.entries(places)) { const o = s.options.find((x) => x.place === id), b = el("button", { type: "button", className: o ? "" : "here", disabled: !o, onclick: () => { m.hidden = true; choose(o); } }, el("span", { textContent: PLACE[id].replace(/^The /, "") }), el("small", { textContent: o ? `${o.minutes} min` : "you're here" })); b.style.left = (p.x / 320) * 100 + "%"; b.style.top = (p.y / 180) * 100 + (w < 560 ? 6 : 2) + "%"; box.append(b); }
-  m.replaceChildren(box, el("button", { type: "button", className: "opt", style: "width:auto", textContent: "Stay here", onclick: () => { m.hidden = true; } })); m.hidden = false; born = performance.now(); sound.sfx("paper"); if (keys) m.querySelector("button:not(:disabled)")?.focus();
+  const foot = () => (store.get("walk") === "no" ? "Straight there" : "On foot"), way = el("button", { type: "button", className: "opt", style: "width:auto", textContent: `How: ${foot()}`, onclick: () => { store.set("walk", store.get("walk") === "no" ? null : "no"); way.textContent = `How: ${foot()}`; sound.sfx("pick"); } });
+  m.replaceChildren(box, way, el("button", { type: "button", className: "opt", style: "width:auto", textContent: "Stay here", onclick: () => { m.hidden = true; } })); m.hidden = false; born = performance.now(); sound.sfx("paper"); if (keys) m.querySelector("button:not(:disabled)")?.focus();
 }
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("map").hidden = true; if (above.on && inWords && !busy) { inWords = false; brawl(); } else if (!busy && game && !game.ending && open()) quiet(); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { if (trip) return trip(); $("map").hidden = true; if (above.on && inWords && !busy) { inWords = false; brawl(); } else if (!busy && game && !game.ending && open()) quiet(); } });
 const open = () => !game.stage.scene || !up && !!game.stage.things?.length; // there's something behind the choices to get at
 
 const VOICE = { away: "away", nell: "nell", barman: "barman", wren: "wren", warder: "warder", marrow: "marrow", left: null, right: null, odd: "odd", handle: "girl", foreman: "foreman", gate: "odd", collectors: "tall", wreck: null };
@@ -406,7 +420,7 @@ async function act(was, d, o, how, words) {
   const visit = o.spot === "marrow" && s.room === "ropewalk" && !/Break/.test(o.label) ? "office" : null;
   if (visit) { sound.sfx("door"); await swap(first, () => { world.set(office, lookOf({ room: "office", minute: w.minute })); cast(); hud(); }); sound.music("office"); if (!up) await walkTo("marrow"); await tell(beats, "marrow", true); await enter("ropewalk", spotXYin("ropewalk", "marrow")); return; }
   if (/paper|deed|bond|Burn/i.test(o.label)) sound.sfx("paper"); if (/Dig/.test(o.label)) { hero.pose = "dig"; sound.sfx("dig"); await wait(1300); } if (/crank/i.test(o.label)) { world.actors.get("odd") && (world.actors.get("odd").pose = "crank"); sound.sfx("crank"); await wait(1300); }
-  if (o.place) sound.sfx("door");
+  if (o.place) sound.sfx("door"); if (o.place && s.room !== w.room && s.room === o.place) { await travel(w.room, s.room, w, s); sound.sfx("door"); }
   const changed = s.room !== w.room || (s.scene === "gang" && w.scene !== "gang" && w.scene !== "words"), pre = changed && !o.place && s.scene !== "box" && s.scene !== "gang" && s.scene !== "nellwalk";
   if (pre && s.room === "dock" && w.room === "wall") { // the end of the wall is the dock: Nell walks out onto it
     const k = beats.findIndex((b) => !b.shot && /^At the dock/.test(b.text)); if (k > 0) { await tell(beats.slice(0, k), who || "nell", true); await enter(s.room); const n = world.actors.get("nell"); if (n) { const { x, y } = n; n.x = Math.min(376, hero.x + 20); n.y = 146; n.speed = 90; n.walk(x, y); aim(n, hero); } await tell(beats.slice(k), "nell"); return; }
@@ -491,7 +505,7 @@ async function play(at) {
 }
 $("bar").onsubmit = (e) => { e.preventDefault(); const i = $("said"), x = i.value.trim(); if (!x || busy || !game || game.ending) return; i.typed = true; move(x); }; $("said").oninput = () => { if ($("no").textContent) refuse(""); };
 $("more").onclick = () => panel.scrollBy({ top: panel.clientHeight * 0.75, behavior: CALM.matches ? "auto" : "smooth" });
-$("list").onclick = () => { if (turnTo) return turnTo(); if (above.on && !busy) { if (document.body.classList.contains("play")) return words(); inWords = false; return void brawl(); } if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && open()) quiet(); else show(...idle()); } };
+$("list").onclick = () => { if (trip) return trip(); if (turnTo) return turnTo(); if (above.on && !busy) { if (document.body.classList.contains("play")) return words(); inWords = false; return void brawl(); } if (!busy && game && !game.ending) { if (panel.childElementCount && !panel.classList.contains("quiet") && document.body.classList.contains("wide") && open()) quiet(); else show(...idle()); } };
 $("mute").onclick = () => { sound.unlock(); sound.setMuted(!sound.muted); store.set("mute", sound.muted ? "1" : null); $("mute").textContent = sound.muted ? "Muted" : "Sound"; $("mute").setAttribute("aria-pressed", String(sound.muted)); };
 document.addEventListener("visibilitychange", () => (document.hidden ? sound.suspend() : sound.resume()));
 
