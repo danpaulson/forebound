@@ -128,7 +128,7 @@ There's a light on in the kitchen at the side, and the window's steamed right up
       if (f.free) return f.free === "force" ? "The customs house has a lamp in every window now. You stay on the far side of the street." : /bond|oath|forged/.test(f.free) ? "The warder sees you through the door, and finds something to look at in his supper." : "One lit door, and the warder still at his supper with his back to an empty cell. You stay on the far side of the street.";
       return f.wren ? "The same grating at the foot of the same wall. Wren's hand comes up through it and waves, sarcastically." : "A square building with one lit door and one warder in it. Along the foot of the wall there are gratings, and somebody behind one of them is whistling a song you know. You only ever heard one person get it wrong that way.";
     case "ropewalk":
-      if (f.rope) return (s.t < 150 ? "Tar, and the lamp in Marrow's window." : "Tar, and no lamp. Marrow's window is dark.") + (f.purse || f.beaten ? "" : " The two men are on the same two walls.");
+      if (f.rope) return (s.t < 150 ? "Tar, and the lamp in Marrow's window." : "Tar, and the one lamp over the alley. Marrow's window is dark.") + (f.purse || f.beaten ? "" : " The two men are on the same two walls.");
       f.rope = true;
       return "A long covered alley that smells of tar. " + (s.t < 150 ? "At the far end there's a lamp in an upstairs window and a brass plate: C. MARROW, ADVANCES." : "Marrow's window is dark. The brass plate says ADVANCES and nothing else is.")
         + (f.purse || f.beaten ? "" : " Two men are leaning on opposite walls with the whole width of the alley between them, which means you'd have to walk through the conversation.");
@@ -219,12 +219,13 @@ Nell puts her pails down. "He cried," she says. "He had two helpings and then he
 "She's been practising on me," Wren tells you. "It's five words. I've counted."${f.pursed ? "\n\nNell gets the purse out, counts the fare, and holds on to it." : f.purse ? "\n\nYou give Nell the purse with the N on it. She doesn't ask. She counts out the fare and holds on to it." : ""}`;
 }
 const free = (s, how) => { s.f.free = how; s.f.wren = true; s.f.out = true; };
+const AGED = [`"You did get old," says Wren. "I was only saying it."`, `"I'd been making you taller," says Wren.`, `"You've still got that face," says Wren. "Like somebody waiting to be told off."`];
 // The first time you've seen each other. Until now it's been a grating.
 const LAMP = `[[out]]
 
 Round the corner, under the first lamp, Wren stops and has a look at you. It's the first time there's been nothing in the way.
 
-"You did get old," says Wren. "I was only saying it."
+@@
 
 Then Wren looks at the coat, and doesn't say anything about the coat.
 
@@ -381,7 +382,7 @@ The whistling stops. "You got old," Wren says from the dark.
 
 ${NOTICE_W[s.is[2]]}
 
-It's the debt, the one from four years ago. Marrow bought it, added to it, and last week he called it in, and Wren's is the name at the bottom. "I'm on tonight's ferry. Not the nice part. Two years at the salt works, or ten, they weren't clear. If the bond gets burned they have to let me go, and Marrow keeps it in a box on the Ropewalk." A pause. "I didn't write so you'd feel bad." Another pause. "I did, a bit."
+It's the debt, the one from four years ago. Marrow bought it, added to it, and last week he called it in, and Wren's is the name at the bottom. "I'm on tonight's ferry. Not the nice part. Two years at the salt works, or ten, they weren't clear. If the bond gets burned they have to let me go, and Marrow keeps it in a box on the Ropewalk."${f.bond === "have" ? " You've got your hand on it, in your pocket. You don't say so yet." : ""} A pause. "I didn't write so you'd feel bad." Another pause. "I did, a bit."
 
 You know about the name at the bottom. The lender wanted one, somebody who'd still be in town, and Wren was asleep, so you wrote Wren's, and then your own underneath, as the witness. You were going to send the sixty back by spring. You did have it once, all sixty. You bought a coat.
 
@@ -512,9 +513,7 @@ There are two drawers on one spindle. You can see how it works, and you can see 
       f.odd = true;
       return [10, `His name is Odd, and he's kept the sluice for forty years. "Tide's at twenty past midnight," he says. "Gate's stuck open. There's half a wrecked boat jammed in it, and something living in the boat. Clear that, crank it down, and this street has a dry night. Don't, and it's four feet of water in thirty-one houses, and it comes in fast." He points at the handle hanging in the hut. "I can crank. I can't dig. I've told the council. The council's Marrow."
 
-He puts two fingers in his mouth and blows, and it's mostly air. "That used to fetch the whole street," he says. "There's a call. Everybody down here knows it. You want teeth for it, though, and there's a note in it goes where you don't expect."
-
-A girl of about six is sitting on the nearest step, putting a hat on a cat.`];
+He puts two fingers in his mouth and blows, and it's mostly air. "That used to fetch the whole street," he says. "There's a call. Everybody down here knows it. You want teeth for it, though, and there's a note in it goes where you don't expect."${f.did_girl || f.did_cat || f.eel ? "" : "\n\nA girl of about six is sitting on the nearest step, putting a hat on a cat."}`];
     });
     if (f.odd && !f.lane) {
       if (!f.oddword) add("Tell Odd you'll see it done", "promise odd", [0, 0], () => {
@@ -649,6 +648,8 @@ You say you're sorry.
 "No," he says. "No, it turns out it's just the words." He gets his ticket out, and looks round for somewhere to put it, and puts it in your hand. Then he picks up the case and goes back up the road, a bit faster than you'd have thought.`];
     });
   }
+  // You said eleven, and it isn't yet.
+  if (s.at === "bar" && f.nell === 2 && f.nellword && !f.walked && !f.sent && !f.nellAway && s.t >= 180 && s.t < 225) add("Sit with Nell until eleven", "sit wait nell eleven stay with", [240 - s.t, 240 - s.t], () => [240 - s.t, `You sit down next to her. Neither of you says much. She tells you the names of the people in the letters, in case it comes up. At eleven she gets down off her stool, and does up her coat, one button at a time, from the bottom.`]);
   return out;
 }
 
@@ -1033,13 +1034,13 @@ const SPOTS = [
 // Who came out of it how, in a line each, for the last screen.
 export function fates(s) {
   if (!s.over) return undefined; const f = s.f, out = [];
-  out.push(["You", s.over === "taken" ? "Three years at the salt works." : f.end === "board" ? "On the far bank." : f.coat ? "In Underlow, in your shirtsleeves." : "In Underlow. It's the first time you've missed that boat."]);
+  out.push(["You", s.over === "taken" ? "Three years at the salt works." : f.end === "board" ? "On the far bank." : f.coat ? "In Underlow, in your shirtsleeves." : f.lane === "dry" ? "In Underlow. People on Low Lane have started nodding at you." : f.free ? "In Underlow. It's the first time you've missed that boat." : "In Underlow. There's another boat on Friday."]);
   out.push(["Wren", s.over === "taken" ? "Out. Writes every month." : s.over === "low" ? "Out, and walking home with you." : s.over === "four" ? "Out, and wants some toast." : f.wrenAboard ? (f.end === "board" ? "Over the water, with you." : "Over the water, on your ticket.")
     : f.free === "bond" ? "Out for good." : f.free === "oath" ? "Back inside at dawn, keeping your word for you." : f.free || (f.sent && !f.spoiled && f.end === "missed") ? "Out for three days." : "At the salt works."]);
   out.push(["Nell", f.nellAboard ? "Over the water. He knows about the house." : f.deed === "given" || f.torn ? "Home, in her own kitchen." : f.spoiled ? "Went home, wherever that is." : f.nell === 2 ? "Still at the bar. Just a half." : "You never found out what was wrong."]);
   out.push(["Low Lane", f.lane === "dry" ? "Dry." : f.lane ? "Under water, with nobody in it." : "Under water."]);
   if (f.bond && f.deed && s.over !== "taken") out.push(["Marrow", "Two empty drawers, and a small square hole."]);
-  if (f.know) out.push(["The name on the bond", f.truth && f.lied ? "You said it. You didn't say about the coat." : f.coatsaid ? "You said it, and the coat as well." : f.words === "I signed your name." || s.over === "taken" ? "You said it." : f.words ? `You wrote "${f.words}"` : "You never said it to Wren."]);
+  if (f.know) out.push(["The name on the bond", f.truth && f.lied ? "You said it. You didn't say about the coat." : f.coatsaid ? "You said it, and the coat as well." : f.words === "I signed your name." || s.over === "taken" ? "You said it." : f.words ? `You wrote "${f.words}"` : f.did_later ? "You tried. Wren said later." : "You never said it to Wren."]);
   return out.map(([who, text]) => ({ who, text }));
 }
 export function stage(s) {
@@ -1132,6 +1133,7 @@ It's a while before either of you says anything else.
   }
   if (FIGHTING[s.scene] && !/who's talking/.test(low) && /\b(talk\w*|speak\w*|reason with|apologi[sz]e|calm down|peace|negotiat\w*|surrender|give up|(put|drop) (it|(the|that|your) whistle)( back)?( down)?)\b/.test(low) && !list.some((ch) => /\b(talk|speak|tell|sing|say)\b/i.test(ch.label) && !/who's talking/.test(ch.label))) return { collectors: "They've done their talking. It was mostly the tall one. Say which one you do want.", warder: "You've had the talking part. He's got the whistle in his mouth. Say which one you do want.", eel: "It's an eel. Say which one you do want." }[s.scene];
   if (s.scene === "gang" && !/\bdon't|\bnot\b/.test(low)) { const g = gangway(s, raw, low, list); if (g) return g; }
+  const mean = plainMeaning(s, raw, low, list, asking); if (mean) return mean;
   // Your own pocket.
   if (/\b(read|look at|check|open|unfold|examine|see)\b.*\b(my|the|wren'?s|this) (letter|note)\b/.test(low) && !/\b(pot|jug|mantel\w*|lid|ring)\b/.test(low) && (!s.scene || s.scene === "nellwalk")) return own(raw, 0, () => `[[letter]]\n\n"Customs house. Before midnight." You've read it often enough that it's coming apart at the fold.`);
   if (/\bmy hat\b/.test(low) && s.is[1] === "wizard" && !FIGHTING[s.scene]) return own(raw, 0, () => "It's got a point, and some stars on it, and a brim that lets in water on the left. You take it off, and look at it, and put it on again. You feel taller.");
@@ -1198,7 +1200,7 @@ It's a while before either of you says anything else.
   }
   if (!sure) { const x = thing(s, low, to); if (x) return touch(s, raw, x, verbOf(low)); const b = plainAct(s, low); if (b) return own(raw, 0, () => { s.touched = ""; if (Array.isArray(b)) { s.n ||= {}; const n = s.n.bare || 0; s.n.bare = n + 1; return b[Math.min(n, b.length - 1)]; } const [, id, v] = b.match(/^@(\w+) (\w+)$/) || []; s.touched = ""; return id && named(s, id) ? handle(s, named(s, id), v) : b; }); }
   if (!sure && !s.scene && (!top || top[2] < 0.3)) { const no = missing(s, low); if (no) return own(raw, 0, () => absent(s, no)); }
-  if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. ${list.length > 1 ? "Say a few words of the one you mean." : `What there is: ${list[0].label}.`}` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
+  if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. ${list.length > 1 ? "Say a few words of the one you mean." : `What there is: ${list[0].label}.`}` : LOST[low.length % LOST.length];
   if (scored[1] && scored[1][0] === top[0] && /^(talk|speak|chat)\b/.test(low)) { const a = scored.find((x) => x[0] === top[0] && /^(Ask|Tell|Sit)/.test(x[1].label)); if (a) return a[1]; }
   if (scored[1] && scored[1][0] === top[0]) {
     const tie = list.filter((ch) => scored.some((x) => x[0] === top[0] && x[1] === ch)).map((ch) => `"${ch.label.replace(/ \(.*/, "").replace(/"/g, "")}"`);
@@ -1232,6 +1234,51 @@ const NOTICE_B = {
   wizard: `He looks at your hat. "No magic at the tables," he says. "It gets in the beer."`, paladin: `Then he catches sight of your badge. "It's watered," he says. "I'd sooner you heard it off me."`, rogue: "All the time he's talking, he's moving the tin with the money in it along the shelf. He isn't rude about it.",
   warrior: "He looks at your knuckles, and puts the good glasses up a shelf.", shaman: "He leaves a bit of room at the bar on both sides of you, for whoever you've brought.", ranger: `"Wipe your feet," he says. You have. "Again," he says.`,
 };
+// Things people say in a sentence that a list of words gets wrong. Each is about one thing, in one place. (The fifth blind player.)
+const LOST = ["You think about that, and can't see how you'd start. Try it in other words, or say what's in front of you.", "You turn that over, and it's the same on the other side. You can't see how it goes. Fewer words might do it.", "You can't see how you'd do that, or it might be the way you put it. Try it again, shorter.", "You start to, and then you can't see how it ends. Say it another way."];
+function plainMeaning(s, raw, low, list, asking) {
+  if (/\b(don't|do not|not|never|won't|if)\b/.test(low)) return null;
+  const f = s.f, at = s.at, elf = s.is[0] === "wood elf", has = (re) => re.test(low), option = (re) => list.find((ch) => re.test(ch.label));
+  const say = (x, k) => own(raw, 0, () => { s.touched = ""; if (!Array.isArray(x)) return x; s.n ||= {}; const n = s.n[k] || 0; s.n[k] = n + 1; return x[Math.min(n, x.length - 1)]; });
+  if (s.scene === "eel" && has(/\b(light|lantern|lamp)\b/) && has(/\b(throw|swing|wave|move|point|chuck)\b/)) return option(/^Swing the lantern/) || null;
+  if (s.scene === "box" && has(/\b(customs|ferry|dock|bar|pub|half measure|low lane|ropewalk|outside|house|away|home)\b/) && has(/\b(go|goto|head|walk|run|back|get out|leave)\b/) && !has(/\b(drawer|left|right|deed|bond|pull|open|take)\b/)) return option(/^Leave them both/) ? `You're still in Marrow's office. If you mean "Leave them both", say yes.` : null;
+  if (s.scene) return null;
+  if (has(/^(what'?s|what is|do you know) my name\b/)) return say(`${s.name}. It's on the front of the letter, in Wren's writing.`);
+  if (has(/^(what'?s|what is|how'?s|how is) the weather\b|^(is|was) it (still )?raining\b|^(nice|lovely|horrible|awful|terrible|bad) (weather|night|evening)\b|^weather$/)) return say(at === "bar" ? [`"It's coming down sideways," says the barman. He means the rain. "It'll be coming up, later." He means the rest of it.`, `"Same again," says the barman, listening to it.`] : ["It's raining. It was raining when you got here, and it's got better at it.", "It's still at it."], "weather");
+  if (at === "bar") {
+    if (f.nell === 1 && has(/^(nell,? )?(are|r) (you|u) (ok|okay|all ?right)\b|^(nell,? )?(what'?s|what is) (wrong|the matter|up)\b/)) return option(/^Ask Nell what's really wrong/) || null;
+    if (has(/\b(throw|pour|chuck|tip)\b.*\b(beer|drink|half|ale|pint)\b.*\bfire\b/)) return say(["You tip the end of a half over it. It hisses, and goes on burning. \"That's the most use anybody's had out of that,\" says the barman.", "\"It's had enough,\" says the barman."], "beerfire");
+  }
+  if (at === "customs") {
+    if (f.bond === "have" && has(/^((i|i'll|just|please|ok|then|now|let's) )*burn (it|this|that|the bond|the paper|wren'?s bond)\b/) && !has(/\b(down|nell|deed|customs|door|roof|place)\b/)) return option(/^Burn the bond/) || null;
+    if (f.wren && !f.free && !(f.sent && !f.spoiled) && !asking && has(/\b(let'?s|we|come on|cmon)\b/) && has(/\b(ferry|dock|boat|pub|bar|go|leave)\b/) && !has(/\bburn|fight|drain|roof|front\b/)) { const to = has(/\b(ferry|dock|boat)\b/) ? "Go to the ferry dock" : null; return `"I'd love to," says Wren, and rattles the grating.${to ? ` If you mean "${to}", say yes.` : ""}`; }
+    if (elf && has(/\b(climb|go|get) (on|up|onto|up on|up to)?\b.*\broof\b/)) { const up = option(/^Get Wren.*roof/); if (up) return /\bwren\b/.test(low) ? up : `If you mean "${up.label}", say yes.`; return say("It's thirty foot of ivy. To you, that's a staircase. You ought to find out which window first."); }
+  }
+  if (elf && /^(lane|ropewalk|dock)$/.test(at) && has(/\bclimb\b.*\broof\b|\b(go|get) (up )?on(to)? the roof\b/)) return say(["You go up it the way other people go up stairs. There's a lot of rain up there, and a very good view of more of it. You come down again.", "You go up again. It hasn't stopped up there either."], "elfroof");
+  if (at === "dock") {
+    if (has(/\b(sneak|stow|smuggle|slip|creep)\b.*\b(on|onto|aboard|board|away)\b/)) return say(s.t < 240 ? "There's nothing here yet to sneak on to." : "There's one plank, and a lamp on it, and a man under the lamp who's been doing this for thirty years. You watch for a while. A rat has a try, and thinks better of it.");
+    if (has(/^(who|who'?s|who is)\b.*\b(that|this|he|she|they|in the|with the)\b/) && has(/\b(coat|hat|scarf|dress|man|woman|person|green|red|purple|orange)\b/) && !has(/\b(my|case|wrong way|sacks?|foreman)\b/)) return say(["Somebody for the ferry. You can tell by the clothes: they've got all their good things on at once.", "Somebody else for the ferry. They nod, in case they know you."], "whoqueue");
+    if (has(/^(can i |could i |i'll |i want to |i'd like to |please )*(buy|get|purchase)\b.*\b(a|another|her|two) (ferry )?tickets?\b/)) return say([`The clerk pulls the blind up two inches. "Sold what I've got," he says. "It's Friday." The blind goes down.`, "The blind doesn't move this time. \"Still Friday,\" it says."], "sold");
+    if (has(/\b(look|watch|see|what'?s)\b.*\b(paddle ?wheel|paddles?|paddle)\b/)) return say(s.t < 240 ? "There's no boat for it to be on, yet." : "It's red, and it's as tall as a house. It turns over a bit, and stops, and turns over a bit. It's like somebody drumming their fingers.");
+  }
+  if (at === "lane") {
+    const inside = has(/\b(eel|monster|creature|beast)\b/) || (has(/\b(living|lives|alive|moved|moving|hiding)\b/) && has(/^(what|who|is|look|see)/) && !has(/\b(you|odd|pim|for a living)\b/)) || has(/^what'?s? (is )?(in|inside) (it|there|the (wreck|boat))\b/);
+    if (inside && !has(/\b(fight|kill|hit|attack|climb|grab|swing|strike|stab|whack|punch|kick)\b/)) {
+      if (f.dug || f.eel) return say("It's gone. It left without looking round, which is more than most people manage.");
+      if (has(/\b(pet|stroke|touch|pat|feed|tickle|cuddle|hug|kiss)\b/)) return say(["You put your hand out over the water. Something comes up to have a look at it, and it's got a lot of small teeth. You take your hand back, and count it.", "You keep them in your pockets."], "peteel");
+      if (has(/\b(talk|speak|say|hello|hi|sing|whistle)\b/)) return say("You say hello. It stops moving, to listen. It isn't a friendly sort of listening.");
+      return say(["You hold your lamp out. Something as thick as your waist goes round the gate chain, and goes on going round it for longer than you'd like. It's an eel. You'd hoped it might be several.", "It's still going round. You haven't found the end of it."], "eel");
+    }
+    if (has(/\b(lend|loan|borrow|give me|gimme|can i have|let me have|have a lend)\b.*\b(handle|crank)\b/) && !f.handle && f.odd) return option(/^Ask Odd for the loan/) || say(f.lane === "dry" || f.dug ? "\"It's wanted here,\" says Odd." : [`"That stays on its hook," says Odd, without turning round, "till there's a gate to put it on."`, `"You've asked," says Odd. "I've not changed."`], "lend");
+    if (!f.hill && !f.up && has(/\b(tell|warn|pim|girl)\b/) && has(/\b(flood\w*|get out|run|leave|drown\w*|uphill|go home|not safe|dangerous)\b/) && has(/\b(pim|girl|kid|child|her)\b/)) return say([`"Mr Odd says when," says Pim. She looks at the water in the channel, and then at the cat. She moves the cat up a step.`, `"I'm on the third step," says Pim. "It's only ever come to two."`], "warnpim");
+  }
+  if (at === "ropewalk") {
+    const out = option(/^Have it out/);
+    if (out && !asking && !has(/\bhat\b/) && ((has(/\b(hit|kick|punch|fight|attack|whack|thump|stamp|break|smash|trip)\b/) && has(/\b(short|tall|one|ones|knee|men|man|them|em|collectors?|creeps?|thugs?|both)\b/)) || (has(/\b(give|gimme|hand|want)\b/) && has(/\bpurse\b/) && !has(/\b(to nell|nell the|nell her)\b/)))) return out;
+    if (f.handle === "have" && !asking && has(/^((i|i'll|let me|just|please|ok|then|now|try to|try) )*(use|try|put)\b.*\b(handle|crank)\b/) && has(/\b(office|marrow'?s?|box|drawers?|lock|door)\b/)) return option(/^(Let yourself into|Break into) Marrow's/) || null;
+  }
+  return null;
+}
 // The gangway, at five to midnight. There's time to look. There isn't time for much else.
 function gangway(s, raw, low, list) {
   const f = s.f, freed = f.free && !f.wrenAboard, nell = f.walked && !f.nellAway && !f.nellAboard, hit = /\b(hit|punch|kick|break|smash|attack|fight|kill|push|shove|throw|cut|snap|pull|slap|strangle|headbutt|steal|grab)\b/.test(low), talk = /\b(talk|speak|ask|tell|say|hello|hug|kiss|hold|wave|thank|goodbye|bye|sorry)\b/.test(low), look = /\b(look|examine|inspect|watch|see|check|what|who|where|x|read|listen|smell|touch)\b/.test(low);
@@ -1444,7 +1491,7 @@ export function step(old, input) {
   const paid = min || (s.touched !== null && s.turn < 1000) || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;
   s.t += paid; s.turn++;
   s.text = text ?? arrive(s);
-  if (s.f.out && !old.f.out && !s.over) s.text += "\n\n" + LAMP;
+  if (s.f.out && !old.f.out && !s.over) s.text += "\n\n" + LAMP.replace("@@", AGED[(s.is.join("").length + s.name.length) % AGED.length]);
   // You were on the dock already when they came along it.
   if (!s.scene && !s.over && s.at === "dock" && s.t >= 270 && s.t < MIDNIGHT && s.f.sent && !s.f.spoiled && !s.f.free) s.text += "\n\n" + pails(s);
   // Anyone still standing on the dock at midnight is there when the ferry loads.
