@@ -323,3 +323,36 @@ test("in the middle of a fight, the answer is about the fight", () => {
   assert.match(step(at({ scene: "warder", at: "customs", f: { ...f } }), "grab the whistle").did, /^Crowd him/); // and what he can do, he still does
   for (const [say, flag] of [["blow out their lamp", "ropelampout"], ["kick the coils at them", "coilsdown"]]) { const s = at({ scene: "collectors", at: "ropewalk", f: { ...f } }), r = step(s, say); assert.ok(!r.error, say); assert.ok(r.state?.f?.[flag] ?? s.f[flag], say); }
 });
+
+test("what you say you have, or will do, isn't taken for a confession, a drink or a long talk", () => {
+  const grate = (f = {}) => at({ at: "customs", t: 215, f: { wren: true, know: true, bond: "have", ...f } });
+  for (const x of ["tell Wren I've got the bond in my pocket", "tell Wren I have the bond"]) { const s = grate(), r = step(s, x); assert.match(plain(r.state.text), /do something with it/, x); assert.equal(r.state.t, s.t, x); assert.ok(!r.state.f.tried && !r.state.f.truth, x); }
+  assert.match(plain(step(grate(), "tell wren I signed the bond").state.text), /name on the bond/);
+  assert.equal(step(grate(), "fight Corry").state.scene, "warder");
+  { const s = at({ at: "customs", t: 10 }), r = step(s, "fight Corry"); assert.match(plain(r.state.text), /want a reason/); assert.equal(r.state.scene, s.scene); }
+  { const s = at({ scene: "yourgo", at: "dock", t: 280, f: { nell: 2, know: true, wren: true, walked: true } }), r = step(s, "tell Wren I signed the bond"); assert.match(r.error, /for Wren/); assert.ok(!s.f.told); assert.ok(step(s, "I signed Wren's name").state?.f.told); }
+  { const s = at({ at: "lane", t: 20 }), r = step(s, "ask Odd what lives in the boat"); assert.equal(r.state.t, 20); assert.ok(!r.state.f.odd); assert.match(step(s, "ask odd about the boat").ask, /^Ask the old man/); assert.equal(step(s, "ask Odd what's wrong with the gate").state.f.odd, true); }
+  assert.match(say(at({ f: { nell: 2 } }), "tell her I'll get her money back"), /Ropewalk/); assert.match(say(at(), "buy her a drink"), /another half/);
+  { const s = at({ at: "ropewalk", t: 10 }); assert.match(step(s, "ask Marrow about the bond").ask, /^Go up and see Marrow/); assert.match(say(s, "look at his legs"), /left knee/); }
+});
+
+test("too late with Nell beside you, she isn't looking for you; left there hours ago, she is", () => {
+  const f = { nell: 2, purse: true, pursed: true, walked: true, nellAboard: true, know: true };
+  const late = step(at({ scene: "yourgo", at: "dock", t: 300, f: { ...f } }), "Tell her about the name on the bond").state; assert.equal(late.f.end, "missed"); assert.match(late.text, /went on ahead of you/); assert.doesNotMatch(late.text, /looking along the dock/);
+  const back = step(at({ at: "ropewalk", t: 295, f: { ...f } }), "Go to the ferry dock").state; assert.equal(back.f.end, "missed"); assert.match(back.text, /looking along the dock/);
+});
+
+test("and those answers keep to the person you named", () => {
+  const c = at({ at: "customs", t: 215, f: { wren: true, know: true, bond: "have" } });
+  assert.notEqual(step(c, "ask the guard what the charge is").state?.scene, "warder"); assert.doesNotMatch(say(c, "tell Corry I have the bond"), /do something with it/);
+  const lane = at({ at: "lane", t: 200, f: { odd: true, hill: true, lane: "woken" } }); for (const x of ["ask Odd what lives in the boat", "ask Pim what's in the boat"]) assert.doesNotMatch(say(lane, x), /stopped looking/, x);
+  assert.doesNotMatch(say(at({ at: "lane", t: 20 }), "ask Pim what's in the boat"), /stopped looking/);
+  assert.doesNotMatch(say(at({ f: { nell: 2 } }), "tell Wren I'll get the money"), /You don't know me/);
+  assert.doesNotMatch(say(at({ at: "lane", t: 60, f: { odd: true } }), "ask Odd what he did for a living before the wreck"), /stopped looking/);
+  for (const x of ["tell Marrow about the name on the bond", "tell Marrow I did sign it", "tell Marrow I'm guilty", "tell Marrow I did that", "speak to Marrow and admit I'm guilty", "talk to Marrow about why I did it"]) assert.doesNotMatch(say(at({ at: "ropewalk", t: 60, f: { marrow: "no", know: true } }), x), /doing his sums|with his sums/, x);
+  for (const x of ["jump past the guard", "kick the warder's supper"]) assert.notEqual(step(c, x).state?.scene, "warder", x);
+  for (const x of ["tell the jailer I have the bond", "tell Wren I haven't got the bond", "have I got the bond?"]) assert.doesNotMatch(say(c, x), /do something with it/, x);
+  assert.doesNotMatch(say(at({ f: { nell: 2 } }), "tell the bartender I'll get the money"), /You don't know me/); assert.doesNotMatch(say(at({ at: "lane", t: 200, f: { odd: true, dug: true } }), "ask Odd what's in the wreck"), /stopped looking/);
+  assert.doesNotMatch(say(at({ at: "ropewalk", t: 200, f: { wren: true, free: "bond" } }), "look at Wren's legs"), /tall one's got/);
+  const r = at({ at: "ropewalk", t: 20 }); assert.equal(step(r, "trip the one who limps").state.scene, "collectors"); assert.ok(!/upstairs/.test(say(r, "talk to Marrow's men")));
+});
