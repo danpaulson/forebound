@@ -180,11 +180,11 @@ export function might(s) {
 }
 function odds(s, name) {
   const d = might(s) - FIGHTS[name].need;
-  if (d > 1) return "You'd win this however you went about it. That isn't the same as being able to afford it.";
-  if (d === 1) return "You'd win this unless you did something stupid.";
+  if (d > 1) return "You've had worse than this before breakfast. That isn't the same as being able to afford it.";
+  if (d === 1) return "You ought to win this, if you don't do anything stupid.";
   if (d === 0) return "It's about even. It'll come down to how you go in.";
   if (d === -1) return "They're better than you. There may be one good way in.";
-  return "You'd lose this, however clever you were.";
+  return "You oughtn't to win this, however clever you are.";
 }
 
 // Work on Low Lane only counts if it is finished before the water comes.
@@ -658,7 +658,7 @@ You say you're sorry.
 // Fought with your own hands, from above, in the picture: how it went is how it went. The page says "by hand: won good",
 // with the move that did it (good, mid or bad), "won hurt" if you were knocked about, or "lost". Who you are is in the hearts.
 const HEARTS = (s, name) => Math.min(5, Math.max(2, 3 + might(s) - FIGHTS[name].need));
-const BEATEN = { collectors: "You do your best, and there are two of them. The tall one goes on talking the whole way through.", warder: "You do your best. He's got a good arm on him, for a man who sits down all night, and then he finds the whistle.", eel: "You do your best. There turns out to be more of it than you'd counted." };
+const BEATEN = { collectors: "You do your best. They do this for a living, and they've been doing it longer than you've been having the evening.", warder: "You do your best. He's got a good arm on him, for a man who sits down all night, and then he finds the whistle.", eel: "You do your best. There turns out to be more of it than you'd counted." };
 function byHand(s, input) {
   const F = FIGHTS[s.scene], m = F && String(input).trim().match(/^by hand: (won|won hurt|lost) (good|mid|bad)$/i); if (!m) return null;
   const how = m[1].toLowerCase(), move = F[m[2].toLowerCase()];
