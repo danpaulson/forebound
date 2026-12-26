@@ -251,7 +251,7 @@ export class Above {
     if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
   }
   // Walking on like this, do you come to a way out? Then nobody turns you round.
-  bound(x, y) { const h = this.hero; for (let s = 0; s <= 200; s += 4) { const X = h.x + x * s, Y = h.y + y * s, o = this.map.out(X, Y); if (o) return x * o[0] + y * o[1] > 0.7; if (s && !this.clear(X, Y, h.r)) return false; } return false; }
+  bound(x, y) { const h = this.hero; for (let s = 0; s <= 200; s += 4) { const X = h.x + x * s, Y = h.y + y * s, o = this.map.out(X, Y); if (o && x * o[0] + y * o[1] > 0.7) return true; if (s && !this.clear(X, Y, h.r)) return false; } return false; }
   way(b) { return b.dir === "side" ? [b.flip ? -1 : 1, 0] : b.dir === "back" ? [0, -1] : [0, 1]; }
   // The blow itself: what it reaches, now or when it gets there.
   // Nothing lands, on anybody, while nobody is playing; so a blow and what comes of it are never apart.
