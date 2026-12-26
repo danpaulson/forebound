@@ -314,3 +314,29 @@ test("the third whistle has lost it, from that moment and whatever you say next"
   for (let n = 0; n < 60 * 60 && a.play.toots < 3; n++) { a.woke(); a.hero.y = 185; a.hero.x = w.x < 224 ? w.x + 60 : w.x - 60; a.tick(1 / 60); }
   assert.deepEqual(told, ["by hand: lost bad"], "before they have got to you"); assert.equal(a.live, true); a.pause(); f.run(1); a.resume(); f.run(4, () => a.woke()); assert.deepEqual(f.sent, ["by hand: lost bad"]); a.set(); assert.equal(a.fixed, null); f.close();
 });
+
+const FOE = { eel: "eel", warder: "warder", collectors: "short" };
+test("while somebody is pressing anything, something is tried about every three seconds, wherever they are", async () => {
+  for (const [scene, spots] of [["eel", [[30, 160], [100, 200], [120, 140], [200, 200], [294, 192]]], ["warder", [[30, 280], [100, 200], [155, 266], [206, 240], [340, 262], [400, 160]]], ["collectors", [[188, 260], [224, 300], [262, 240], [300, 238], [310, 200], [150, 184]]]]) for (const [x, y] of spots) for (const hearts of [1, 5]) for (const aim of [false, true]) {
+    Math.random = () => 0.5; const f = await set(scene, { hearts: 5 }); await f.start(); const a = f.a, b = a.cast.get(FOE[scene]); f.h.x = x; f.h.y = y; a.woke(); a.knocks = 5 - hearts; let gap = 0, most = 0, next = 0;
+    for (let t = 0; t < 20 && a.live; t += 1 / 60) { if (hearts > 1) a.knocks = 0; a.marks.n = 5; if (t >= next) { next = t + 0.5; if (aim) f.h.look(b); a.strike(); } a.tick(1 / 60); gap = /^(strike|reach|hurt|rub|cover)$/.test(b.act) || /^(draw|bite|lies)$/.test(b.mood) || f.h.blink > 0 ? 0 : gap + 1 / 60; most = Math.max(most, gap); }
+    assert.ok(most < 3.5, `${scene} from ${x},${y} with ${hearts}: nothing for ${most.toFixed(1)} s`); f.close(); }
+});
+test("nobody runs after somebody who is leaving, and leaving still takes no longer", async () => {
+  for (const [scene, x, y, u, v] of [["eel", 130, 170, -1, 0], ["warder", 100, 200, -1, 0], ["collectors", 224, 285, 0, 1]]) { Math.random = () => 0.5; const f = await set(scene); await f.start(); f.h.x = x; f.h.y = y; let t = 0; for (; t < 5 && !f.sent.length; t += 1 / 60) { f.a.stick(u, v, true); f.a.tick(1 / 60); } assert.deepEqual(f.sent, ["leave"], scene); assert.ok(t < 3, `${scene}: ${t.toFixed(1)} s`); f.close(); }
+});
+test("with one heart left and nobody playing he waits, and it looks like waiting", async () => {
+  for (const scene of ["eel", "warder", "collectors"]) { Math.random = () => 0.5; const f = await set(scene, { hearts: 1 }); await f.start(); const a = f.a, b = a.cast.get(FOE[scene]), kinds = new Set(), acts = new Set(); a.woke(); f.h.blink = 3.4; f.run(3.2); assert.equal(a.waiting, true); f.run(12, (t) => { for (const q of a.things) if (q.over === b) kinds.add(q.kind); acts.add(b.act); });
+    assert.ok(kinds.has(19), scene + ": the three dots"); assert.ok(!acts.has("strike"), scene); assert.deepEqual([a.knocks, f.sent.length], [0, 0]); const dx = f.h.x - b.x, dy = f.h.y - b.y, [fx, fy] = a.way(b); assert.ok(fx * dx + fy * dy > 0, scene + ": he looks at you"); if (scene === "collectors") assert.ok(acts.has("block"), "and taps his club"); if (scene !== "eel") assert.equal(b.dir, "side", scene + ": and you see his face");
+    a.woke(); f.run(0.1); assert.equal(a.waiting, false); assert.ok(!a.things.some((q) => q.kind === 19), "no more dots"); f.close(); }
+});
+test("how to walk is there until they have walked, and again when they have stopped for long", async () => {
+  const f = await set("eel"); await f.start(); const a = f.a, said = []; a.onwalk = () => said.push("walk"); a.onrest = () => said.push("rest"); f.run(20); a.strike(); f.run(1); assert.equal(a.fresh, true); assert.deepEqual(said, []); key("ArrowLeft"); f.run(0.6); up("ArrowLeft"); assert.deepEqual(said, ["walk"]); assert.equal(a.fresh, false); f.run(5); assert.deepEqual(said, ["walk"]); f.run(2); assert.deepEqual(said, ["walk", "rest"]); assert.equal(a.fresh, true); f.close();
+});
+test("whoever is down is in front of whoever put them there", async () => {
+  for (const scene of ["warder", "collectors"]) { const f = await set(scene, { hearts: 1 }); await f.start(); const a = f.a, b = a.cast.get(FOE[scene]); a.woke(); b.x = f.h.x; b.y = f.h.y + 8; a.knock(b); f.run(0.3); assert.equal(f.h.act, "down"); assert.ok(f.h.view.zIndex > b.view.zIndex, scene); f.close(); }
+});
+test("he stays down while the picture tips back", async () => {
+  const f = await set("warder"); await f.start(); const a = f.a, b = a.cast.get("warder"), actor = { x: 187, y: 129, flip: true, scale: () => 1 }; f.world.actors.set("warder", actor); a.woke(); b.flip = false; a.marks.n = 1; a.lose(b); a.finish(true, "good", b); assert.equal(b.act, "down"); const seen = []; a.turn = async () => { seen.push(b.act, actor.flip); };
+  CALM.matches = false; try { await a.leave(() => {}); } finally { CALM.matches = true; } assert.deepEqual(seen, ["down", false]); f.world.actors.delete("warder"); f.close();
+});

@@ -57,6 +57,7 @@ const speech = (i) => art("talk" + (i % 3), () => { // nobody has to read it. Th
   const p = new Pix(25, 17); p.rect(1, 0, 23, 13, C.ink).rect(0, 1, 25, 11, C.ink).rect(1, 1, 23, 11, C.stone5).rect(1, 1, 23, 1, C.white).poly([[7, 12], [13, 12], [8, 17]], C.ink).poly([[8, 11], [12, 11], [9, 15]], C.stone5);
   const rows = [[3, 9, 5, 3], [6, 4, 8], [2, 7, 3, 5]][i % 3], next = [[5, 6, 4], [3, 8, 5], [9, 4]][i % 3]; [[rows, 4], [next, 8]].forEach(([r, y]) => { let x = 3; for (const w of r) { if (x + w > 23) break; p.rect(x, y, w, 2, C.stone1); x += w + 2; } }); return p; });
 const heart = (full) => art("heart" + full, () => new Pix(11, 10).art(0, 0, [".kkk...kkk.", "kaaak.kaaak", "kbwaakaaack", "kbaaaaaaack", "kbaaaaaaack", ".kbaaaaack.", "..kbaaack..", "...kback...", "....kck....", ".....k....."], full ? { k: C.ink, a: C.red2, b: C.red3, w: C.white, c: C.red1 } : { k: C.ink, a: C.night1, b: C.night1, w: C.night1, c: C.night0 }));
+const dots = (n) => art("dots" + n, () => { const p = new Pix(19, 13); p.rect(1, 0, 17, 9, C.ink).rect(0, 1, 19, 7, C.ink).rect(1, 1, 17, 7, C.white).poly([[7, 8], [12, 8], [9, 13]], C.ink).poly([[8, 7], [11, 7], [9, 11]], C.white); for (let i = 0; i < n; i++) p.rect(4 + i * 4, 4, 2, 2, C.ink); return p; }); // well?
 const dizzy = (i) => art("dizzy" + i, () => { const p = new Pix(25, 11); for (let k = 0; k < 3; k++) { const a = ((k + i / 4) * Math.PI * 2) / 3, x = Math.round(12 + Math.cos(a) * 10), y = Math.round(5 + Math.sin(a) * 3); p.px(x, y, C.lamp4).px(x - 1, y, C.lamp3).px(x + 1, y, C.lamp3).px(x, y - 1, C.lamp3).px(x, y + 1, C.lamp3); } return p; });
 const rings = (i, big) => art("rings" + i + !!big, () => { const p = new Pix(57, 57), R = (big ? 9 : 5) + i * (big ? 6 : 3); for (let a = 0; a < 200; a++) { const t = (a / 200) * 6.283; if (Math.sin(t * 4) > (big ? -0.5 : 0.2)) p.px(28 + Math.cos(t) * R, 28 + Math.sin(t) * R, i > 1 ? C.lamp2 : C.lamp4); } return p; }); // a noise
 const peep = () => art("peep", () => { const p = new Pix(21, 18); p.rect(1, 0, 19, 14, C.ink).rect(0, 1, 21, 12, C.ink).rect(1, 1, 19, 12, C.white).poly([[7, 13], [13, 13], [10, 18]], C.ink).poly([[8, 12], [12, 12], [10, 16]], C.white); return p.oval(7, 8, 4, 4, C.red1).oval(7, 8, 1, 1, C.white).rect(7, 4, 10, 3, C.red1).rect(12, 4, 2, 1, C.white); }); // what he is thinking of
@@ -89,7 +90,7 @@ class Body {
     return moved; }
   draw() {
     const f = this.frame(), foot = f.foot || this.sheet.foot; this.a.own.add(f); const side = this.dir === "side" || this.act === "down"; this.body.texture = tex(f); this.body.anchor.set(foot[0] / f.w, foot[1] / f.h); this.body.scale.x = side && this.flip ? -1 : 1;
-    this.view.position.set(Math.round(this.x), Math.round(this.y)); const foe = this.a.play?.foe; this.view.zIndex = foe && foe !== this && this !== this.a.hero && this.y >= foe.y && Math.abs(this.x - foe.x) < 26 ? foe.y - 1 : this.y; this.body.y = -Math.round(this.up || 0); this.view.alpha = this.blink > 0 && Math.floor(this.blink * 14) % 2 ? 0.35 : 1; this.light(f);
+    this.view.position.set(Math.round(this.x), Math.round(this.y)); const foe = this.a.play?.foe; this.view.zIndex = foe && foe !== this && this !== this.a.hero && this.y >= foe.y && Math.abs(this.x - foe.x) < 26 ? foe.y - 1 : this === this.a.hero && this.act === "down" ? Math.max(this.y, (foe?.root?.y || 0) + 5, ...[...this.a.cast.values()].map((b) => b.y)) + 1 /* whoever is down is seen to be */ : this.y; this.body.y = -Math.round(this.up || 0); this.view.alpha = this.blink > 0 && Math.floor(this.blink * 14) % 2 ? 0.35 : 1; this.light(f);
   }
   light(p) {
     let sum = 0, best = 0, from = null; for (const l of this.a.lamps) { if (l.up) continue; const q = 1 - len(l.x - this.x, (l.y - this.y) * 0.9) / (l.r * 1.5 + 18); if (q <= 0) continue; const k = q * (l.a ?? 0.5) * 2.4 * (l.now ?? 1); sum += k; if (k > best) { best = k; from = l; } }
@@ -105,7 +106,13 @@ export class Above {
   }
   get open() { return this.on && !this.paused && (this.state === "play" || this.state === "turn"); } // may be steered, or soon
   get live() { return this.on && this.state === "play" && !this.paused; }
-  woke() { this.at0 = this.now(); this.touched = true; }
+  woke() { this.at0 = this.now(); this.touched = this.begun = true; }
+  // How much of a hurry somebody is in who has had nothing to show for it: from 0 to 1.
+  get itch() { return this.parting ? 0 : clamp((this.dull - 1.7) / 0.7); } // and nobody runs after somebody who is on his way out
+  // They have begun, and have stopped: whoever it is stands there and waits, and looks it.
+  get waiting() { return !!this.begun && !this.awake; }
+  // Has not walked since it began, or since they stopped for long.
+  get fresh() { return !(this.went > 0.35); }
   // Nobody comes at a player who isn't playing. Three seconds without a key, a thumb or a tap, or the window gone, and they hold off: no blow lands, nothing is counted, and nothing is decided.
   // By the clock on the wall: the fight's own time runs slow when the pictures do.
   // Somebody who stands still is let be for a moment, and then it goes on; but nobody who has put it down loses by that: the last heart is safe until they are back.
@@ -171,7 +178,7 @@ export class Above {
       const e = ease(up ? t : 1 - t), M = this.camera(e); U.uA.set([q.vx, q.vy, q.down, q.f]); U.uB.set([q.k, q.c, q.cx, q.far]); U.uD.set([side.width, side.height, MARGIN, this.map.h]); U.uS.set([0, this.y0, w.zoom]); sheet.position.set(0, this.y0); sheet.width = this.vw; sheet.height = this.vh;
       const T = inv([M.X, M.d, M.o.map((v, i) => v + M.h[i] * q.wall)]); U.uC.set([q.half, q.wall, T.det > 0 ? 1 : 0, this.map.w]); U.uMix = clamp((e - 0.2) / 0.55);
       for (const [k, m] of [["G", inv([M.X, M.d, M.o])], ["F", inv([M.X, M.h, M.o])], ["W", inv([M.d, M.h, M.o.map((v, i) => v - M.X[i] * q.half)])], ["T", T]]) m.rows.forEach((r, i) => U["u" + k + i].set(r)); u.update();
-      for (const o of list) { const s = seat(o.id, e), p = s && this.project(M, s.x, s.y); o.c.visible = !!s; if (!s) continue; const fr = o.b.act === "down" && !o.b.root && e > 0.45 ? o.b.sheet.down[0] : o.b.sheet.tilt[Math.round(e * 5)], foot = o.b.sheet.foot, k = s.size + (1 - s.size) * e; this.own.add(fr); o.p.texture = tex(fr); o.p.anchor.set(foot[0] / fr.w, foot[1] / fr.h); o.c.scale.set(k); o.p.scale.x = s.flip && e < 0.7 ? -1 : 1; o.c.position.set(Math.round(p.x), Math.round(p.y)); o.c.zIndex = p.y; o.c.alpha = s.alpha ?? 1; o.p.tint = mix(this.dusk, 0xfffaf0, 0.8); }
+      for (const o of list) { const s = seat(o.id, e), p = s && this.project(M, s.x, s.y); o.c.visible = !!s; if (!s) continue; const low = o.b.act === "down" && !o.b.root, fr = low ? o.b.sheet.down[0] : o.b.sheet.tilt[Math.round(e * 5)], foot = o.b.sheet.foot, k = s.size + (1 - s.size) * e; this.own.add(fr); o.p.texture = tex(fr); o.p.anchor.set(foot[0] / fr.w, foot[1] / fr.h); o.c.scale.set(k); o.p.scale.x = (low ? o.b.flip : s.flip && e < 0.7) ? -1 : 1; o.c.position.set(Math.round(p.x), Math.round(p.y)); o.c.zIndex = p.y; o.c.alpha = s.alpha ?? 1; o.p.tint = mix(this.dusk, 0xfffaf0, 0.8); }
       for (const o of over) { const p = this.project(M, o.x, o.y, 70); o.c.position.set(Math.round(p.x), Math.round(p.y)); o.c.scale.set(Math.min(3, (1 - e) * 1 + e / (p.w || 1))); }
     };
     await new Promise((done) => { this.turned = { t: 0, draw, done, sec: TURN * (up ? 1 : 0.85) }; draw(0); }); this.turned = null;
@@ -185,20 +192,20 @@ export class Above {
     const w = this.world, from = {}; for (const [id, o] of Object.entries(who)) { const a = w.actors.get(o.was || id); from[id] = a ? { ...this.toMap0(map, a.x, a.y), size: a.scale(), flip: a.flip } : { ...o.at, size: 0.9 }; }
     const at = (id) => who[id].at || (id === "hero" && map.inside ? { ...from[id], x: Math.max(from[id].x, map.inside) } : from[id]); this.home = Object.fromEntries(Object.keys(who).map((id) => [id, { x: at(id).x, y: at(id).y }])); if (CALM.matches) w.snap(); else w.skip();
     this.build(map, look, Object.fromEntries(Object.entries(who).map(([id, o]) => [id, { sheet: o.sheet, ...at(id) }]))); this.on = true; this.who = who; this.sideX = w.scene.x; this.paused = false; this.drop(); this.stale = false; this.fit();
-    for (const b of this.cast.values()) if (b !== this.hero) b.look(this.hero); this.set(rules);
+    for (const b of this.cast.values()) if (b !== this.hero) b.look(this.hero); this.went = 0; this.set(rules);
     if (CALM.matches) { w.scene.visible = false; w.dissolve(); } else await this.turn(true, (id, e) => { const a = from[id], b = at(id), k = ease(clamp((e - 0.25) / 0.75)); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: a.size, flip: a.flip }; });
     if (!this.on) return; this.plan.visible = true; w.scene.visible = false; this.state = "play"; this.wants = 0;
   }
   toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
   // Sets everybody to where they started, for a fight that has to be had again.
-  set(rules) { this.rules = rules || this.rules; this.fixed = null; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of [...this.cast]) if (b.late) { b.view.destroy({ children: true }); this.cast.delete(id); } for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = b.up = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.play?.gone?.(); this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.swung = -9; this.peek = null; this.out = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); o.p?.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  set(rules) { this.rules = rules || this.rules; this.fixed = null; this.touched = this.begun = false; this.dull = this.astray = this.pause4 = 0; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of [...this.cast]) if (b.late) { b.view.destroy({ children: true }); this.cast.delete(id); } for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = b.up = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.play?.gone?.(); this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.swung = -9; this.peek = null; this.out = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); o.p?.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
   pause() { if (!this.on) return; if (this.pending && !this.done) this.pending = this.last = null; /* you would sooner say something else after all. But down is down */ this.paused = true; this.drop(); this.wants = 0; }
-  resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
+  resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.went = 0; this.play?.breathe?.(); }
   // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
   async leave(change) {
     const w = this.world; if (CALM.matches) { w.snap(); this.close(); change(); return w.dissolve(); }
     this.state = "turn"; this.row.visible = false; const was = new Map([...this.cast].map(([id, b]) => [id, { x: (b.root || b).x, y: (b.root || b).y }])); change(); w.scene.visible = false; this.sideX = w.scene.x;
-    const to = new Map([...this.cast.keys()].map((id) => { const a = w.actors.get(this.who[id]?.was || id); return [id, a && { ...this.toMap(a.x, a.y), size: a.scale(), flip: a.flip }]; }));
+    const to = new Map([...this.cast.keys()].map((id) => { const a = w.actors.get(this.who[id]?.was || id), b = this.cast.get(id); if (a && b.act === "down" && !b.root) a.flip = b.flip; /* and lies the same way round */ return [id, a && { ...this.toMap(a.x, a.y), size: a.scale(), flip: a.flip }]; }));
     await this.turn(false, (id, e) => { const a = was.get(id), b = to.get(id), k = ease(clamp((1 - e) * 1.2)); return b ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: b.size, flip: b.flip } : e > 0.55 ? { ...a, size: 0.9, alpha: clamp((e - 0.55) / 0.3) } : null; });
     this.close();
   }
@@ -228,12 +235,18 @@ export class Above {
     const h = this.hero, k = this.keys; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
     let x = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), y = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0); if (this.pad) [x, y] = this.pad; else if (this.held?.t > 0.2) { x = this.held.x - h.x; y = this.held.y - h.y; if (len(x, y) < 5) x = y = 0; }
     const d = len(x, y); if (d) { x /= d; y /= d; }
+    if (d && h.stun <= 0) { const was = this.fresh; this.went += dt; if (was && !this.fresh) this.onwalk?.(); } else if (!this.fresh && this.now() - this.at0 > 6000) { this.went = 0; this.onrest?.(); }
+    // Out where nobody can get at you, and not on your way anywhere: you drift back in.
+    const home = h.stun <= 0 && h.act !== "hurt" && this.awake ? this.map.back?.(h.x, h.y) : null; let u = 0, v = 0; if (home) { u = home[0] - h.x; v = home[1] - h.y; const q = len(u, v) || 1, o = this.map.out(h.x, h.y); u /= q; v /= q; const off = d && (o ? x * o[0] + y * o[1] > 0.7 : x * u + y * v < -0.7); if (!off) this.astray += dt; if (off || this.astray < 0.4) u = v = 0; } else this.astray = 0;
+    const led = !!(u || v); this.led = led || d > 0 || h.stun > 0; if (led) { if (d || h.act === "strike" || this.wants > 0) h.go(u * 60, v * 60, dt); else { x = u * 0.9; y = v * 0.9; } }
+    const f = this.play.foe; if (/^(strike|reach|rub|cover|hurt)$/.test(f.act) || /^(draw|bite|lies)$/.test(f.mood)) this.dull = 0; else if (this.awake && h.blink <= 0) this.dull += dt; // how long he has been free to try something, and hasn't
+    if (this.waiting && (this.pause4 -= dt) <= 0) { this.pause4 = 2.4; this.dotted(f); }
     for (const b of this.cast.values()) { b.t += dt; if (b.blink > 0) b.blink -= dt; if (b.slip > 0) b.slip -= dt; if (b.flash > 0) b.flash -= dt; if (b.left > 0 && (b.left -= dt) <= 0) b.do("idle"); if (b.stun > 0) { b.stun -= dt; if (b !== h || !this.map.out(b.x + b.vx * dt * 2, b.y + b.vy * dt * 2)) b.go(b.vx, b.vy, dt); const q = 0.02 ** dt; b.vx *= q; b.vy *= q; } }
     if (h.stun > 0) h.act = "hurt"; else {
       if (h.act === "hurt") h.do("idle"); h.cool = (h.cool || 0) - dt;
       if (this.wants > 0 && h.cool <= 0) { this.wants = 0; h.cool = 0.36; h.do("strike", 0.27); h.i = 0; h.hits = false; this.hacked = this.time - (this.swung ?? -9); this.swung = this.time; if (d) h.face(x, y); this.sound.sfx("swing"); this.onswing?.(); }
       if (h.act === "strike") { const t = h.t; h.i = t < 0.07 ? 0 : t < 0.18 ? 1 : 2; if (h.i === 1 && !h.hits) { h.hits = true; this.swing(h); } if (d) h.go(x * 24, y * 24, dt); }
-      else if (d) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
+      else if (d || led) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
     }
     if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
   }
@@ -246,14 +259,16 @@ export class Above {
     const s = new Sprite(tex(fly())); s.anchor.set(0.5); s.rotation = Math.atan2(y, x); this.people.addChild(s); this.things.push({ s, x: b.x + x * 10, y: b.y + y * 6, t: 0, tick: (o, dt) => { if (this.state === "play" && !(this.live && this.awake)) return true; /* it hangs there until you are back */ o.x += x * 230 * dt; o.y += y * 230 * dt; o.t += dt; s.position.set(Math.round(o.x), Math.round(o.y - 9)); s.zIndex = o.y + 1; if (this.live && this.play.struck(o.x - x * 8, o.y - y * 8, x, y, 13, true)) return false; if (!this.clear(o.x, o.y, 1)) { this.spark(o.x, o.y - 9); return false; } return o.t < 0.34; } });
   }
   apart() { // nobody stands on anybody
-    const all = [...this.cast.values()].filter((b) => !b.ghost && !(b.slip > 0)); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.3, d = len(dx, dy) || 1, gap = 15 - d; if (gap <= 0) continue; const mine = a === this.hero ? 0.12 : 0.5, U = (dx / d) * gap, V = ((dy / d) * gap) / 1.3, u = U * mine, v = V * mine, u2 = U * (1 - mine), v2 = V * (1 - mine); /* it's the others who give way */ if (this.clear(a.x - u, a.y - v, a.r, a)) { a.x -= u; a.y -= v; } if (this.clear(b.x + u2, b.y + v2, b.r, b)) { b.x += u2; b.y += v2; } }
+    const all = [...this.cast.values()].filter((b) => !b.ghost && !(b.slip > 0)); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.3, d = len(dx, dy) || 1, gap = 15 - d; if (gap <= 0) continue; const mine = a === this.hero ? (this.led ? 0.12 : 0) : 0.5, U = (dx / d) * gap, V = ((dy / d) * gap) / 1.3, u = U * mine, v = V * mine, u2 = U * (1 - mine), v2 = V * (1 - mine); /* it's the others who give way */ if (this.clear(a.x - u, a.y - v, a.r, a)) { a.x -= u; a.y -= v; } if (this.clear(b.x + u2, b.y + v2, b.r, b)) { b.x += u2; b.y += v2; } }
+    // Nor in front of you for long, where nobody could see you for him.
+    const h = this.hero; for (const b of all) if (b !== h && b.stun <= 0 && /^(idle|walk|talk|block)$/.test(b.act) && b.y > h.y + 2 && b.y - h.y < 30 && Math.abs(b.x - h.x) < 15) b.go((b.x < h.x ? -1 : 1) * 40, 0, this.dt || 0);
   }
   shove(b, x, y, force, sec) { const d = len(x, y) || 1; b.vx = (x / d) * force; b.vy = (y / d) * force; b.stun = sec; }
   // You have been hit. When there are no hearts left, that is that.
-  knock(from) { const h = this.hero; if (h.blink > 0 || !this.live || !this.awake) return false; h.face(from.x - h.x, from.y - h.y); const u = h.x - from.x, v = h.y - from.y, q = len(u, v) || 1, o = this.map.open; const at = this.map.door, home = at && h.x < at.x + at.w + 6 && h.y > at.y - 1 && h.y <= at.y + at.h + 1; if (o && !home && !this.clear(h.x + (u / q) * 26, h.y + (v / q) * 26, h.r, h)) { this.shove(h, o[0] - h.x, o[1] - h.y, 230, 0.42); h.slip = 0.45; } else this.shove(h, u, v, 190, 0.42); /* with your back to a wall it is out into the open, past him: nobody is kept in a corner */ h.act = "hurt"; h.blink = 1.7; this.knocks++; if (!this.said) this.waste(); this.freeze = 0.07; this.spark(h.x, h.y - 12, true); this.sound.sfx("thump"); this.world.shake(0.22); this.count(); this.reel(h, 1.1); if (this.knocks >= this.hearts) this.play.beaten(); return true; }
+  knock(from) { const h = this.hero; if (h.blink > 0 || !this.live || !this.awake) return false; h.face(from.x - h.x, from.y - h.y); const u = h.x - from.x, v = h.y - from.y, q = len(u, v) || 1, o = this.map.open; const at = this.map.door, home = at && h.x < at.x + at.w + 6 && h.y > at.y - 1 && h.y <= at.y + at.h + 1; if (o && !home && !this.clear(h.x + (u / q) * 26, h.y + (v / q) * 26, h.r, h)) { this.shove(h, o[0] - h.x, o[1] - h.y, 230, 0.42); h.slip = 0.45; } else this.shove(h, u, v, 190, 0.42); /* with your back to a wall it is out into the open, past him: nobody is kept in a corner */ h.act = "hurt"; h.blink = 1.7; this.knocks++; this.dull = 0; if (!this.said) this.waste(); this.freeze = 0.07; this.spark(h.x, h.y - 12, true); this.sound.sfx("thump"); this.world.shake(0.22); this.count(); this.reel(h, 1.1); if (this.knocks >= this.hearts) this.play.beaten(); return true; }
   // What the one who matters can still take, over his head.
   mark(b, n) { this.marks = { b, n, of: n, t: 0, view: new Container() }; for (let i = 0; i < n; i++) { const s = new Sprite(tex(pip(true))); s.x = i * 7 - Math.round(n * 3.5); this.marks.view.addChild(s); } this.bits.addChild(this.marks.view); }
-  lose(b) { const m = this.marks; m.n--; m.t = 0.8; this.quietly = 0; this.said = 0; this.wasted = -1; this.spark(b.x, b.y - 6, true); this.dust(b.x, b.y); this.sound.sfx("fight_hit"); this.sound.sfx("thump"); this.world.shake(0.2); b.flash = 0.1; return m.n; }
+  lose(b) { const m = this.marks; this.dull = 0; m.n--; m.t = 0.8; this.quietly = 0; this.said = 0; this.wasted = -1; this.spark(b.x, b.y - 6, true); this.dust(b.x, b.y); this.sound.sfx("fight_hit"); this.sound.sfx("thump"); this.world.shake(0.2); b.flash = 0.1; return m.n; }
   // Somebody who wasn't in it to begin with. They are gone again when it is set up afresh.
   join(id, sheet, x, y) { const b = new Body(this, id, sheet, x, y); b.ghost = b.late = true; this.cast.set(id, b); return b; }
   // Which way to come at somebody, while it is any use: an arrow beside him, on the side it has to be. loud: he has just been hit from another one.
@@ -265,6 +280,7 @@ export class Above {
   waste(n = 1) { this.wasted += n; if (this.wasted >= (this.said ? 3 : 1)) { this.wasted = 0; this.quietly = 0; this.onhint?.(this.said++); } }
   // You are on your way out of it, by so much (0 to 1): it shows before it counts.
   going(k, way) {
+    this.parting = k > 0.12;
     const s = (this.exit ||= (() => { const c = new Sprite(); c.anchor.set(0.5); this.bits.addChild(c); return c; })()); s.visible = k > 0.12; if (!s.visible) return; const h = this.hero, i = Math.min(3, Math.floor(k * 4)), [u, v] = way;
     s.texture = tex(chevrons(i)); s.rotation = Math.atan2(v, u); s.position.set(Math.round(h.x + u * 4), Math.round(h.y - 46 + v * 3)); /* over your head, where no thumb is */ if (k > 0.2 && !this.warned) { this.warned = true; this.onleaving?.(); }
   }
@@ -300,7 +316,10 @@ export class Above {
       for (const o of this.cast.values()) { const t = o === b ? (o.up || 0) + 6 : 0, w = o === b ? 9 : 13; if (o.act !== "down" && Math.abs(o.x - x) < w + p.w / 2 && y > o.y - t - 36 && y - p.h < o.y - t) c += o === b ? 60 : 120; } if (c < least - 0.5) { least = c; best = [x, y]; } }
     s.x = Math.round(best[0]); s.y = Math.round(best[1]);
   }
-  alarm(b, sec = 0.6) { this.tell(bang(), b, sec); /* it is up until the blow comes */ } thinks(b, sec) { return this.tell(peep(), b, sec); } quiet(b) { for (const t of this.things) if (t.over === b) t.t = 99; } speak(b, i, sec) { return this.tell(speech(i), b, sec); }
+  // Where somebody who waits for you waits: beside you, where you can see his face and he can see yours.
+  beside(b, r) { const h = this.hero, k = b.x < h.x ? -1 : 1; for (const s of [k, -k]) if (this.clear(h.x + s * r, h.y, b.r, b)) return [h.x + s * r, h.y]; return null; }
+  dotted(b) { for (const t of this.things) if (t.over === b) return; const s = this.tell(dots(1), b, 1.7), q = this.things.at(-1), tick = q.tick; q.tick = (o, dt) => { s.texture = tex(dots(Math.min(3, 1 + Math.floor(o.t / 0.35)))); return tick(o, dt) && this.waiting; }; }
+  alarm(b, sec = 0.6) { this.dull = 0; this.tell(bang(), b, sec); /* it is up until the blow comes */ } thinks(b, sec) { this.dull = 0; return this.tell(peep(), b, sec); } quiet(b) { for (const t of this.things) if (t.over === b) t.t = 99; } speak(b, i, sec) { return this.tell(speech(i), b, sec); }
   effects(dt) { if (!dt) return; const now = this.things; this.things = []; /* what these leave behind them goes in here */ const left = now.filter((t) => { const on = t.tick(t, dt); if (!on) t.s.destroy(); return on; }); this.things = left.concat(this.things); }
   weather(dt) {
     const m = this.map, few = this.world.fx < 1; for (const [i, d] of this.drops.entries()) {

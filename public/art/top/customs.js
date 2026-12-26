@@ -71,5 +71,5 @@ export default {
   eye: { vx: 160, vy: 80, down: 50, half: 9999, f: 300, k: 0.865, c: 0.533, wall: 86, cx: CX, far: FAR },
   lights: () => [{ x: DOOR.x, y: FAR - 14, r: 40, c: "#f09a33", a: 0.42, up: true }, { x: DOOR.x, y: FAR + 14, r: 60, c: "#f09a33", a: 0.24 }, { x: POST.x, y: POST.y, r: 78, c: "#ffcb62", a: 0.32, flicker: true }, { x: POST.x, y: POST.y - 39, r: 22, c: "#ffcb62", a: 0.6, flicker: true, up: true }],
   solid: [[0, 0, W, FAR + 6], [POST.x - 4, POST.y - 5, 9, 7], [279, FAR + 134, 14, 9], [175, FAR + 134, 14, 9], [71, FAR + 134, 14, 9]],
-  rainy: () => false, home: { x: DOOR.x, y: FAR + 30 }, out: (x, y) => (x < 84 ? [-1, 0] : x > 366 ? [1, 0] : y > 270 ? [0, 1] : null),
+  rainy: () => false, home: { x: DOOR.x, y: FAR + 30 }, back: (x, y) => (x < 114 || x > 346 || y > 266 ? [Math.max(120, Math.min(340, x)), Math.min(260, y)] : null), out: (x, y) => (x < 84 ? [-1, 0] : x > 366 ? [1, 0] : y > 270 ? [0, 1] : null),
 };

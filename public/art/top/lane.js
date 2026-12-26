@@ -82,5 +82,5 @@ export default {
   eye: { vx: 200, vy: 60, down: 52, half: 9999, f: 260, k: 0.9, c: 0.533, wall: 50, cx: CX, far: FAR },
   lights: (look) => [{ x: POST.x, y: POST.y, r: 80, c: "#ffcb62", a: 0.3, flicker: true }, { x: POST.x, y: POST.y - 39, r: 22, c: "#ffcb62", a: 0.6, flicker: true, up: true }, { x: HUT.x + 24, y: HUT.y - 18, r: 22, c: "#ffcb62", a: 0.5, flicker: true, up: true }, { x: HUT.x + 24, y: HUT.y + 8, r: 44, c: "#f09a33", a: 0.22 }, ...HOUSES.filter((h) => lit(h, look)).map((h) => ({ x: h.N + 5, y: FAR - 12, r: 24, c: "#f09a33", a: 0.4, up: true }))],
   solid: [[0, 0, W, FAR + 8], [HUT.x - 2, FAR, HUT.w + 4, HUT.y - FAR + 2], [POST.x - 4, POST.y - 5, 9, 7], [76, FAR, 17, 15], [183, FAR, 18, 14], [PIT.x - 2, FAR, PIT.w + 4, STEPS.y - FAR], [STEPS.x + STEPS.w, STEPS.y, PIT.w, STEPS.h], [PIT.x - 2, STEPS.y + STEPS.h, PIT.w + 4, H], [PIT.x + PIT.w, FAR, W, H], [0, KERB - 1, W, H]],
-  rainy: (x, y) => y > KERB + 8 || y < 28, out: (x) => (x < 92 ? [-1, 0] : null),
+  rainy: (x, y) => y > KERB + 8 || y < 28, back: (x, y) => (x < 124 ? [132, y] : null), out: (x) => (x < 92 ? [-1, 0] : null),
 };
