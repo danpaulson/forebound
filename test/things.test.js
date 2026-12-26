@@ -188,3 +188,10 @@ test("and what Codex found in that", () => {
   const crank = step(at({ at: "lane", t: 200, f: { odd: true, hill: true, dug: true, eel: true, lane: "woken" } }), "help odd crank the gate"); assert.match(crank.did || crank.ask, /crank the gate/);
   assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true } }), "show wren the deed"), /haven't got/);
 });
+
+test("and in that", () => {
+  assert.notEqual(step(at({ at: "dock", t: 290 }), "ask him why he won't get on the ferry").state?.scene, "gang"); assert.equal(step(at({ at: "dock", t: 295 }), "ok get on the boat now").state.scene, "gang");
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; }; assert.ok(cost({ t: 280, f: { nell: 2 } }, "Ask Nell about her son's dinner") < 10); assert.equal(cost({ t: 20 }, "buy a pie"), 10); assert.equal(cost({ t: 20 }, "i want something to eat"), 10);
+  assert.match(step(at({ at: "lane" }), "what's wrong with the gate").did, /^Ask the old man/);
+  assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true } }), "break the chain"), /gone aboard/);
+});
