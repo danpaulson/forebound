@@ -237,7 +237,7 @@ export class Above {
     const d = len(x, y); if (d) { x /= d; y /= d; }
     if (d && h.stun <= 0) { const was = this.fresh; this.went += dt; if (was && !this.fresh) this.onwalk?.(); } else if (!this.fresh && this.now() - this.at0 > 6000) { this.went = 0; this.onrest?.(); }
     // Out where nobody can get at you, and not on your way anywhere: you drift back in.
-    const home = h.stun <= 0 && h.act !== "hurt" && this.awake ? this.map.back?.(h.x, h.y) : null; let u = 0, v = 0; if (home) { u = home[0] - h.x; v = home[1] - h.y; const q = len(u, v) || 1, o = this.map.out(h.x, h.y); u /= q; v /= q; const off = d && (o ? x * o[0] + y * o[1] > 0.7 : x * u + y * v < -0.7); if (!off) this.astray += dt; if (off || this.astray < 0.4) u = v = 0; } else this.astray = 0;
+    const home = h.stun <= 0 && h.act !== "hurt" && this.awake ? this.map.back?.(h.x, h.y) : null; let u = 0, v = 0; if (home) { u = home[0] - h.x; v = home[1] - h.y; const q = len(u, v) || 1; u /= q; v /= q; const off = d && (this.bound(x, y) || (!this.map.out(h.x, h.y) && x * u + y * v < -0.7)); if (!off) this.astray += dt; if (off || this.astray < 0.4) u = v = 0; } else this.astray = 0;
     const led = !!(u || v); this.led = led || d > 0 || h.stun > 0; if (led) { if (d || h.act === "strike" || this.wants > 0) h.go(u * 60, v * 60, dt); else { x = u * 0.9; y = v * 0.9; } }
     const f = this.play.foe; if (/^(strike|reach|rub|cover|hurt)$/.test(f.act) || /^(draw|bite|lies)$/.test(f.mood)) this.dull = 0; else if (this.awake && h.blink <= 0) this.dull += dt; // how long he has been free to try something, and hasn't
     if (this.waiting && (this.pause4 -= dt) <= 0) { this.pause4 = 2.4; this.dotted(f); }
@@ -250,6 +250,8 @@ export class Above {
     }
     if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
   }
+  // Walking on like this, do you come to a way out? Then nobody turns you round.
+  bound(x, y) { const h = this.hero; for (let s = 0; s <= 200; s += 4) { const X = h.x + x * s, Y = h.y + y * s, o = this.map.out(X, Y); if (o) return x * o[0] + y * o[1] > 0.7; if (s && !this.clear(X, Y, h.r)) return false; } return false; }
   way(b) { return b.dir === "side" ? [b.flip ? -1 : 1, 0] : b.dir === "back" ? [0, -1] : [0, 1]; }
   // The blow itself: what it reaches, now or when it gets there.
   // Nothing lands, on anybody, while nobody is playing; so a blow and what comes of it are never apart.

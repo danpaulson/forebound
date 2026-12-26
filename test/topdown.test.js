@@ -325,6 +325,10 @@ test("while somebody is pressing anything, something is tried about every three 
 test("nobody runs after somebody who is leaving, and leaving still takes no longer", async () => {
   for (const [scene, x, y, u, v] of [["eel", 130, 170, -1, 0], ["warder", 100, 200, -1, 0], ["collectors", 224, 285, 0, 1]]) { Math.random = () => 0.5; const f = await set(scene); await f.start(); f.h.x = x; f.h.y = y; let t = 0; for (; t < 5 && !f.sent.length; t += 1 / 60) { f.a.stick(u, v, true); f.a.tick(1 / 60); } assert.deepEqual(f.sent, ["leave"], scene); assert.ok(t < 3, `${scene}: ${t.toFixed(1)} s`); f.close(); }
 });
+test("whoever is on the way out is not turned round before they get there", async () => {
+  Math.random = () => 0.5; const f = await set("collectors"); await f.start(); calm(f); f.run(1.55, () => f.a.stick(0, 1, true)); const y = f.h.y; assert.ok(y > 270, `down the lane: ${y}`);
+  for (let t = 0; t < 6 && !f.sent.length; t += 1 / 60) { f.a.stick(1, 0, true); f.a.tick(1 / 60); assert.ok(Math.abs(f.h.y - y) < 3, `pulled to ${f.h.y} from ${y}`); } assert.deepEqual(f.sent, ["leave"]); f.close();
+});
 test("with one heart left and nobody playing he waits, and it looks like waiting", async () => {
   for (const scene of ["eel", "warder", "collectors"]) { Math.random = () => 0.5; const f = await set(scene, { hearts: 1 }); await f.start(); const a = f.a, b = a.cast.get(FOE[scene]), kinds = new Set(), acts = new Set(); a.woke(); f.h.blink = 3.4; f.run(3.2); assert.equal(a.waiting, true); f.run(12, (t) => { for (const q of a.things) if (q.over === b) kinds.add(q.kind); acts.add(b.act); });
     assert.ok(kinds.has(19), scene + ": the three dots"); assert.ok(!acts.has("strike"), scene); assert.deepEqual([a.knocks, f.sent.length], [0, 0]); const dx = f.h.x - b.x, dy = f.h.y - b.y, [fx, fy] = a.way(b); assert.ok(fx * dx + fy * dy > 0, scene + ": he looks at you"); if (scene === "collectors") assert.ok(acts.has("block"), "and taps his club"); if (scene !== "eel") assert.equal(b.dir, "side", scene + ": and you see his face");
