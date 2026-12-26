@@ -260,7 +260,7 @@ const BODY = { queue: "queue1", collectors: "tall" }, FOLK = /^(nell|barman|fore
 const GANG = { nell: ["Nell", /\bNell\b/], wren: ["Wren", /\bWren\b/], marrow: ["Marrow", /\bMarrow\b/], queue: ["the queue"], chain: ["the chain", /\bchain\b/], ferry: ["the ferry", /\bferry\b|\blet it go\b/] };
 const GROUP = (id) => (id === "friend" ? "wren" : /^(queue\d|away)$/.test(id) ? "queue" : /^bonded/.test(id) ? "chain" : id);
 function standing(x, y) { // whoever is nearest the finger, of those it is on
-  let best = null, far = 1e9; for (const a of world.actors.values()) { const h = GROUP(a.id) === "queue" ? 10 : a.half + 4, d = Math.abs(a.x - x); if (a.id !== "hero" && GANG[GROUP(a.id)] && d <= h && y <= a.y + 5 && y >= a.y - 56 && d < far) { best = GROUP(a.id); far = d; } }
+  let best = null, far = 1e9; for (const a of world.actors.values()) { const h = GROUP(a.id) === "queue" ? 10 : a.half + 4, d = Math.abs(a.x - x), pen = a.id === "marrow" && x > a.x ? 12 : 0; /* his arm is out */ if (a.id !== "hero" && GANG[GROUP(a.id)] && d <= h + pen && y <= a.y + 5 && y >= a.y - 56 && d < far) { best = GROUP(a.id); far = d; } }
   const f = world.spots.ferry?.box; return best || (f && !world.hidden.has("ferry") && x >= f[0] && x < f[0] + f[2] && y >= f[1] && y < f[1] + f[3] ? "ferry" : null);
 }
 const WORN = { "ropewalk.hat": ["tall", 0, -58], "wall.lantern": ["nell", 10, -19] }; // what somebody has on them: whose, and how far from their feet
@@ -326,7 +326,7 @@ async function choose(o) {
   await move(String(o.n), o);
 }
 // A refusal goes right over the box, which keeps what was typed. A question isn't a refusal: it comes with its answers.
-const answers = (d) => (Array.isArray(d?.asks) ? d.asks.map((x) => [x, x]) : d?.ask ? [["Yes", "yes"]] : []).filter(([, x]) => typeof x === "string" && x);
+const answers = (d) => (Array.isArray(d?.asks) ? d.asks.map((x) => [x, x]) : d?.ask ? [["Yes", d.ask]] : []).filter(([, x]) => typeof x === "string" && x);
 const refuse = (text, d) => { const n = $("no"), i = $("said"), a = text ? answers(d) : [];
   n.replaceChildren(...(text ? [el("span", { textContent: a.length > 1 && !wideNow() ? "Which do you mean?" : text })] : []), /* the buttons say the rest, and a keyboard leaves no room to say it twice */ ...a.map(([label, words]) => el("button", { type: "button", textContent: label, onmousedown: (e) => e.preventDefault(), onclick: () => { if (!busy && !turnTo && game && !game.ending) move(words); } })));
   n.classList.toggle("ask", !!a.length); $("bar").classList.toggle("no", !!text); document.body.style.setProperty("--no", text ? n.offsetHeight + "px" : "0px"); if (text && i.value) { i.focus({ preventScroll: true }); i.select(); } edge(); };

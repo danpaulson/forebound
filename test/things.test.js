@@ -237,3 +237,13 @@ test("sleep for the rest of the night", () => {
   assert.equal(cost({ at: "customs", t: 280, f: { wren: true, know: true, pen: true, bond: "have" } }, "tell me who signed it"), 0);
   assert.match(say(at({ t: 20 }), "read the note in the blue pot"), /NOT YET/);
 });
+
+test("what a button sends does what the button says", () => {
+  const cell = at({ at: "customs", t: 280, f: { wren: true, know: true, pen: true, bond: "have" } });
+  for (const x of ["wren, tell me who signed it", "please ask wren who signed it"]) { const r = step(cell, x); assert.ok(!r.state || (r.state.t === cell.t && !r.state.f.tried), x); }
+  let seen = 0; const look = (s) => { const L = choices(s).map((c) => c.label); for (const x of [...new Set(L.flatMap((l) => l.toLowerCase().match(/[a-z']{4,}/g) || [])), "lie about the coat"]) { const r = step(s, x); for (const a of [r.ask, ...(r.asks || [])].filter(Boolean)) { seen++; const d = step(s, a); assert.ok(d.state && d.did.replace(/ \(.*/, "").replace(/"/g, "").startsWith(a.replace(/"/g, "").replace(/ \(.*/, "")), `${s.at}/${s.scene} ${x}: ${a} => ${d.did || d.error}`); } if (/^Do you mean "/.test(r.error || "")) assert.ok(r.asks, r.error); } };
+  for (const race of RACES) for (const cls of CLASSES) for (const o of [{ t: 20 }, { t: 100, f: { nell: 2, wren: true, know: true } }, { t: 180, f: { nell: 2, wren: true, marrow: true, pen: true, purse: true, deed: "have" } }]) for (const place of ["bar", "customs", "ropewalk", "lane", "dock"]) look(at({ ...o, at: place }, { race, cls }));
+  for (const f of [{ wren: true, pen: true, nell: 2, walked: true }, { free: "drain", wren: true, pen: true, nell: 2, walked: true }]) look(at({ at: "dock", t: 300, scene: "gang", f }));
+  for (const scene of ["words", "sixty"]) { const s = at({ at: "dock", t: 300, scene, f: { free: "drain", wren: true, wrenAboard: true } }); if (choices(s).length) look(s); }
+  assert.ok(seen > 50, String(seen));
+});

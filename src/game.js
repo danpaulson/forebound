@@ -1065,8 +1065,10 @@ export function pick(s, input) {
   const plain = settle(s, input, false); if (typeof plain !== "string" && offered && plain.label === got.label) return got;
   return `If you mean "${offered ? got.label : fixed(input).replace(/"/g, "")}", say yes.`;
 }
+const unquoted = (x) => String(x).replace(/ \(.*/, "").replace(/["“”]/g, "").trim().toLowerCase(); // a button leaves the quotation marks off
 function settle(s, input, guess = true) {
-  const got = understand(s, input, guess), low = (s.scene === "words" ? String(input).trim() : fixed(input, guess)).toLowerCase(); if (typeof got === "string" || !got.label) return got;
+  const got = understand(s, input, guess); if (got?.label && unquoted(got.label) === unquoted(input)) return got;
+  const low = (s.scene === "words" ? String(input).trim() : fixed(input, guess)).toLowerCase(); if (typeof got === "string" || !got.label) return got;
   const list = choices(s), last = FINAL.find(([label]) => label.test(got.label)), at = list.findIndex((ch) => ch.label === got.label);
   if (at >= 0 && !last && !/^#?\d{1,2}[.)]?$/.test(low) && ![got.label, got.label.replace(/ \(.*/, "")].some((l) => l.toLowerCase() === low) && ((got.range[1] >= 5 && !/^Wait/.test(got.label) && ALOUD.test(low)) || (dear(s, got) && !means(got, low)))) return `If you mean "${got.label.replace(/ \(.*/, "")}", say yes.`;
   if (!last || at < 0 || s.scene === "words" || /^#?\d{1,2}[.)]?$/.test(low) || low === got.label.toLowerCase() || plainly(last, low)) return got;
@@ -1106,7 +1108,7 @@ It's a while before either of you says anything else.
   }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
-  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours").replace(/^((i|i'd|i'll|let me|let's|just|please|can|could|want to|like to|going to|and|then) )*(take|have|get|grab|steal) (a|another) (\w+ ){0,2}(look|peek|peep|glance|gander)\b/, "look"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed);
+  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours").replace(/^((i|i'd|i'll|let me|let's|just|please|can|could|want to|like to|going to|and|then) )*(take|have|get|grab|steal) (a|another) (\w+ ){0,2}(look|peek|peep|glance|gander)\b/, "look"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed || unquoted(ch.label) === unquoted(raw));
   if (exact) return exact;
   const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
   const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];
@@ -1196,11 +1198,11 @@ It's a while before either of you says anything else.
   if (!top || top[0] < 1 || (!sure && top[2] < 0.3)) return s.scene ? `That isn't something you can do just now. ${list.length > 1 ? "Say a few words of the one you mean." : `What there is: ${list[0].label}.`}` : "You think about that, and can't see how you'd start. Try it in other words, or pick from the list.";
   if (scored[1] && scored[1][0] === top[0] && /^(talk|speak|chat)\b/.test(low)) { const a = scored.find((x) => x[0] === top[0] && /^(Ask|Tell|Sit)/.test(x[1].label)); if (a) return a[1]; }
   if (scored[1] && scored[1][0] === top[0]) {
-    const tie = list.filter((ch) => scored.some((x) => x[0] === top[0] && x[1] === ch)).map((ch) => `"${ch.label.replace(/ \(.*/, "")}"`);
+    const tie = list.filter((ch) => scored.some((x) => x[0] === top[0] && x[1] === ch)).map((ch) => `"${ch.label.replace(/ \(.*/, "").replace(/"/g, "")}"`);
     return tie.length > 3 ? "That could be several things. Say a bit more of the one you mean." : `Do you mean ${tie.slice(0, -1).join(", ")} or ${tie.at(-1)}?`;
   }
   // A question is never an action, unless asking is the action.
-  if ((asking || /^ask\b|\b(tell|show) (me|us)\b/.test(low)) && /^Tell Wren about/.test(top[1].label)) return `You're the one who knows that. If you mean "${top[1].label}", say yes.`;
+  if ((asking || /\bask\b|\b(tell|show) (me|us)\b/.test(low)) && /^Tell Wren about/.test(top[1].label)) return `You're the one who knows that. If you mean "${top[1].label}", say yes.`;
   if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
   // Half an hour or more is only spent by saying what you'd do, not by mentioning something that's in it.
   const long = !s.scene && LONG.find((x) => x[0].test(top[1].label)); if (long && (!long[1].test(low) || /^(check|think|wonder|see|consider|count|find out)\b|\bif\b/.test(low))) return `That's a long job. If you mean "${top[1].label.replace(/ \(.*/, "")}", say yes.`;
