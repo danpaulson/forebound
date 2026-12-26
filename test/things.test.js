@@ -301,3 +301,8 @@ test("why is not do", () => {
   assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "give up on the purse and go to the dock").state?.scene, "collectors");
   assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), "let's head back to the bar").state.at, "bar"); assert.match(say(at({ at: "dock", t: 245 }), "sneak aboard"), /nothing here yet/);
 });
+
+test("give it a miss", () => {
+  for (const x of ["give the purse a miss and go to the ferry dock", "give up the purse"]) assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), x).state?.scene, "collectors", x); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "give me the purse back").state.scene, "collectors");
+  for (const [x, to] of [["let's leave for the half measure", "bar"], ["let's leave for the ropewalk", "ropewalk"], ["let's head back to the bar", "bar"]]) assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), x).state.at, to, x);
+});
