@@ -1,6 +1,7 @@
 // The customs house from above, for when it comes to blows. The same street as rooms/customs.js, measured off that picture: the house along the top with
 // its one lit door and its gratings, the pavement, the kerb, the drain, the street lamp on the right and the sea behind the wall.
 import { Pix, C, M, fill, tone, warmth, hash, noise, clamp, planksV, blocks, slates, halo, win, lampPost, ring } from "../harbour.js";
+import { tilted } from "../rooms/bar.js";
 
 const W = 448, H = 304, CX = 224, FAR = 112, L = 124, R = 286, KERB = FAR + 40, ROAD = FAR + 54; // the house stands on x L..R
 const at = (x) => Math.round(CX + (x - 160) * 0.865), DOOR = { x: at(186), w: 23 }, COLS = [70, 104, 138].map(at), LAST = at(216), WREN = COLS[1], POST = { x: 306, y: FAR + 34 };
@@ -43,7 +44,7 @@ function house(p, look, lamps) {
   // the door, and the room he was having his supper in
   const l = DOOR.x - (DOOR.w >> 1); p.rect(l - 4, FAR - 33, DOOR.w + 8, 33, C.ink).rect(l - 3, FAR - 32, DOOR.w + 6, 32, C.wood4).rect(l - 3, FAR - 32, DOOR.w + 6, 1, C.wood5);
   fill(p, l, FAR - 29, DOOR.w, 29, (x, y) => [C.wood2, C.lamp0, C.lamp1, C.lamp2, C.lamp3, C.lamp4][clamp(Math.floor(5.6 - Math.hypot(x - DOOR.x + 3, (y - FAR + 21) * 1.1) / 4.6 + hash(x, y) * 0.8), 0, 5)]); p.rect(l, FAR - 29, 4, 29, C.wood1).rect(l + 4, FAR - 28, 1, 28, C.wood3).rect(l + 14, FAR - 16, 8, 1, C.wood1).rect(l + 15, FAR - 19, 2, 3, C.red1).rect(l + 18, FAR - 19, 2, 3, C.green1);
-  p.rect(DOOR.x - 14, FAR - 44, 28, 9, C.wood0).rect(DOOR.x - 13, FAR - 43, 26, 7, C.sea1).frame(DOOR.x - 13, FAR - 43, 26, 7, C.lamp2); ring(p, DOOR.x - 7, FAR - 40, 2, 2, C.lamp3, C.lamp3); ring(p, DOOR.x + 7, FAR - 40, 2, 2, C.lamp3, C.lamp3); p.line(DOOR.x - 5, FAR - 40, DOOR.x + 5, FAR - 40, C.lamp3);
+  const sign = (p) => { p.rect(DOOR.x - 14, FAR - 44, 28, 9, C.wood0).rect(DOOR.x - 13, FAR - 43, 26, 7, C.sea1).frame(DOOR.x - 13, FAR - 43, 26, 7, C.lamp2); ring(p, DOOR.x - 7, FAR - 40, 2, 2, C.lamp3, C.lamp3); ring(p, DOOR.x + 7, FAR - 40, 2, 2, C.lamp3, C.lamp3); p.line(DOOR.x - 5, FAR - 40, DOOR.x + 5, FAR - 40, C.lamp3); }; if (look.f?.signcrooked) tilted(p, sign, [DOOR.x - 14, FAR - 44, 28, 9], DOOR.x - 12, FAR - 43, 0.27); else sign(p); // on one nail
   for (let i = 0; i < 260; i++) { const y = 40 + hash(i, 1) * (FAR - 40), x = L - 3 + hash(i, 2) * (9 + 7 * noise(y / 9, 3)) - (y < T ? 2 : 0), g = hash(i, 4); p.rect(x, y, 2, 1, g > 0.7 ? C.green3 : g > 0.35 ? C.green2 : C.green1).px(x + 1, y + 1, C.green0); } // ivy
 }
 function round(p, lamps) { // what the house stands between

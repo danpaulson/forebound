@@ -377,19 +377,19 @@ async function move(words, o, how) {
   if (busy || round.state !== (how === "decided" ? "decided" : "playing")) return false; hold(true); refuse(""); touching = null; if (tapped && words !== `look at ${tapped.name}`) tapped = null; if (hero?.pose === "turned" && !tapped) hero.pose = "idle"; world.mark(null); let told = false; panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true)); const was = game;
   try {
     const d = how === "decided" ? await round.settle() : await round.say(words);
-    if (how === "decided") { refuse(""); if ((!d.text || d.error) && above.on) above.set(); } // a no: then it is all still to do
+    if (d.text) refuse(""); if (how === "decided" && (!d.text || d.error) && above.on) above.set(); // a no: then it is all still to do
     if (!d.text) throw new Error(d.error);
     if (d.error) return again(d.error, d, how); told = true; const i = $("said"); i.value = ""; if (!wideNow()) i.blur();
-    o ||= was.stage.options.find((x) => x.label === d.did) || {}; await act(was, d, o, how);
+    o ||= was.stage.options.find((x) => x.label === d.did) || {}; await act(was, d, o, how, words);
   } catch (e) { if (!/Too fast|Failed to fetch/.test(e.message)) console.warn(e); if (up !== base) await swap(base).catch(() => {}); const why = /Too fast/.test(e.message) ? e.message : LOST; if (told) { hold(false); rest(); if (wideNow()) show(...idle()); refuse(why); return true; } return again(why, null, how); }
   tapped = null; hold(false); if (!game.ending) rest(); return true;
 }
 // Plays out what the server says happened.
-async function act(was, d, o, how) {
+async function act(was, d, o, how, words) {
   const w = was.stage, s = (game = d).stage, F = w.scene, same = !o.place && s.room === w.room && s.scene === w.scene && s.minute === w.minute && s.hurt === w.hurt, diff = news(w.f, s.f), by = s.touched && !o.place && s.room === w.room && world.room.id === s.room ? s.touched : null; let who = VOICE[o.spot] || null;
   // Something typed in the middle of a fight, and the fight is still on: the words, and then on from where it stood.
   if (above.on && w.fight && s.fight && s.scene === F && s.room === w.room && !d.ending) { hud(); diff.forEach(heard); if (diff.length || s.minute !== w.minute) { world.snap(); world.paint(lookOf()); above.dress(lookOf()); await world.dissolve(0.45); } return tell(beatsOf(d).map((b) => ({ ...b, shot: null })), who); }
-  const went = outcome(d, o.label, F); if (/collectors|warder|eel/.test(F || "") && went && !(same && !diff.length) && !/better of it/.test(o.label)) { if (above.on) { const lost = went === "lost"; if (how === "decided") mashed = true; /* they went down before anybody was asked */ else await above.verdict(lost, { collectors: ["short", "tall"], warder: ["warder"], eel: ["eel"] }[F], true); const t = world.actors.get("tall"); if (t && above.cast.get("tall")?.sheet === above.who.tall?.bare) t.sheet = PEOPLE.tallbare; if (!lost) for (const k of ["tall", "short"]) if (world.actors.get(k)) world.actors.get(k).pose = "hurt"; } else await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
+  const went = outcome(d, o.label, F) || (how === "decided" && F && s.scene !== F ? (/: lost/.test(words) ? "lost" : "won") : null); if (/collectors|warder|eel/.test(F || "") && went && !(same && !diff.length) && !/better of it/.test(o.label)) { if (above.on) { const lost = went === "lost"; if (how === "decided") mashed = true; /* they went down before anybody was asked */ else await above.verdict(lost, { collectors: ["short", "tall"], warder: ["warder"], eel: ["eel"] }[F], true); const t = world.actors.get("tall"); if (t && above.cast.get("tall")?.sheet === above.who.tall?.bare) t.sheet = PEOPLE.tallbare; if (!lost) for (const k of ["tall", "short", "warder", "eel"]) { const a = world.actors.get(k); if (a) a.sheet.extra?.hurt ? (a.pose = "hurt") : (a.view.alpha = 0.25); } } else await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
   if (d.ending) return finale(w, d, o);
   const beats = beatsOf(d), first = beats[0].shot;
   if (w.f.away === 1 && s.f.away === 2) who = "away";

@@ -591,6 +591,7 @@ function make(name, as) {
     case "warder": { const lan = item("lantern"), F = { fl: [-0.75, 0], nl: [0.7, 0], drop: 2 };
       const whistle = (p, x, y) => p.rect(x + 1, y - 1, 3, 2, C.lamp4);
       return sheet(L, { fight: [side(L, { ...F, na: [30, 110], fa: [95, 95], farItem: lan }), side(L, { ...F, fl: [-1.1, 0, 0.5], nl: [1, 0], lean: 4, drop: 4, na: [85, 92], fa: [-20, 10], item: lan, talk: 1 }), side(L, { ...F, lean: 0, na: (J) => ({ to: [J.shX + 8, J.shY - 2], way: -1 }), item: whistle, fa: [70, 50], farItem: lan })],
+        hurt: [side(L, { drop: 5, lean: 5, head: [1, 2], fl: [-0.9, 0], nl: [0.7, 0], na: [40, 20], fa: [50, 20], blink: 1 })],
         supper: [0, 1].map((f) => sit(L, { h: 14, na: f ? reach(9, 0) : reach(12, 9), fa: reach(12, 11), item: (p, x, y) => p.line(x, y, x + 3, y - 2, C.stone5).px(x + 4, y - 2, C.white), after: (p, J) => { const x = Math.round(J.hipX) + 7, y = Math.round(J.hipY) - 4; p.rect(x, y, 10, 1, C.stone5).rect(x + 1, y + 1, 8, 1, C.stone3).rect(x + 2, y - 2, 5, 2, C.wood4).px(x + 3, y - 3, C.wood5).px(x + 7, y - 1, C.green3); } })) },
       { side: { na: [4, 12], item: lan }, front: { items: [null, lan] }, back: { items: [lan, null] }, idlePose: { items: [null, lan] }, swing: 0.7 }); }
     case "tall": { const g = (al, ar, q = {}) => front(L, { al, ar, turn: 1, ...q });
