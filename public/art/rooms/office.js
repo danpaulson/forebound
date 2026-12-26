@@ -79,7 +79,7 @@ export default {
     paint(p, 0, 0, 320, 124, wall, L, (x, y) => (noise(x, y, 40, 30) - 0.5) * 0.1 + (y < 12 ? -0.1 : 0) - 0.02 + (x % 12 === 0 ? -0.04 : 0));
     paint(p, 0, 9, 320, 4, wood, L, (x, y) => (y === 9 ? 0.18 : -0.02)); p.rect(0, 13, 320, 1, C.ink);
     paint(p, 0, 90, 150, 34, wood, L, (x, y) => (x % 18 === 0 ? -0.16 : x % 18 === 1 ? 0.08 : -0.03) + (y === 90 ? 0.24 : y === 92 ? -0.14 : 0) + upgrain(x, y)); paint(p, 0, 119, 320, 5, wood, L, (x, y) => (y === 119 ? 0.14 : -0.1));
-    this.window(p, S); this.door(p, S); this.plan(p, S);
+    this.window(p, S); this.door(p, S, look); this.plan(p, S);
     // ledgers in a low case under the window, all one height
     paint(p, 50, 98, 52, 27, wood, L, 0.08); p.rect(52, 101, 48, 21, C.ink); for (let i = 0; i < 12; i++) { const X = 53 + i * 4; if (i === 7) continue; const c = dark ? [C.night1, C.night2] : i % 5 === 2 ? [C.red0, C.red1] : [C.sea1, C.sea2]; p.rect(X, 104, 3, 18, c[0]).rect(X, 104, 1, 18, c[1]).rect(X, 107, 3, 1, dark ? C.night3 : C.wood4).rect(X, 117, 3, 1, dark ? C.night2 : C.wood3); }
     // the wall of other people's paper
@@ -117,11 +117,15 @@ export default {
     paint(p, x - 4, y, 3, h, wood, L, 0.12); paint(p, x + w + 1, y, 3, h, wood, L, 0.06); paint(p, x - 6, y + h + 1, w + 12, 3, wood, L, (X, Y) => (Y === y + h + 1 ? 0.3 : 0));
     if (dark) p.rect(x - 5, y + h + 1, w + 10, 1, C.mist);
   },
-  door(p, { L, wood, paper, dark }) {
+  door(p, { L, wood, paper, dark }, look) {
     // a licence in a frame, hung dead level
     paint(p, 13, 30, 24, 20, wood, L, 0.14); paint(p, 15, 32, 20, 16, paper, L, 0.1); for (const [i, n] of [[0, 10], [1, 14], [2, 14], [3, 8]]) p.rect(25 - n / 2, 35 + i * 3, n, 1, dark ? C.night1 : C.stone1); p.rect(30, 43, 3, 3, dark ? C.plum1 : C.red1);
     paint(p, 8, 64, 34, 61, wood, L, 0.12); p.rect(11, 67, 28, 58, C.ink); paint(p, 12, 68, 26, 57, wood, L, (x, y) => upgrain(x, y) + 0.03);
     for (const [y, h] of [[73, 18], [96, 24]]) for (const x of [15, 27]) { paint(p, x, y, 9, h, wood, L, -0.1); paint(p, x, y, 9, 1, wood, L, -0.24); paint(p, x, y + h, 10, 1, wood, L, 0.18); }
+    if (look.scene === "box" && look.f.free) { // open, with somebody in it: the landing, and what light comes up the stairs
+      p.rect(12, 68, 26, 57, C.lamp0); p.dither(17, 68, 21, 57, C.wood3, (x, y) => (y - 60) / 90); p.dither(17, 84, 21, 41, C.lamp1, (x, y) => (y - 84) / 70); for (let i = 0; i < 4; i++) p.rect(20 + i * 5, 108, 1, 17, C.wood0); p.rect(18, 107, 20, 1, C.wood0);
+      for (let y = 68; y < 125; y++) p.rect(12, y, 5, 1, tone(wood, L(14, y) + 0.16 + (y % 24 === 0 ? -0.2 : 0), 14, y)).px(17, y, C.ink); p.px(15, 97, C.foam); return;
+    }
     p.rect(34, 95, 3, 4, dark ? C.night4 : C.lamp2).px(34, 95, dark ? C.foam : C.lamp4);
   },
   plan(p, { L, paper, dark }) { // Low Lane, plot by plot; the ones he holds are red

@@ -138,7 +138,7 @@ export class World {
   // The thing under a finger, of those that may be touched now. Some come in several pieces: which one, too.
   thingAt(x, y, ok) {
     let best = null, area = 1e9;
-    for (const [id, t] of Object.entries(this.room?.things || {})) { if (!t.box || !ok(id)) continue; for (const box of [t.box, ...(t.also || [])]) { const [bx, by, bw, bh] = box, m = 3; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = { id, box }; area = bw * bh; } } }
+    for (const [id, t] of Object.entries(this.things || {})) { if (!t.box || !ok(id)) continue; for (const box of [t.box, ...(t.also || [])]) { const [bx, by, bw, bh] = box, m = 3; if (x >= bx - m && y >= by - m && x < bx + bw + m && y < by + bh + m && bw * bh < area) { best = { id, box }; area = bw * bh; } } }
     return best;
   }
   look(now) { // the camera
@@ -227,7 +227,7 @@ export class World {
   paint(look, still) {
     const room = this.room; for (const c of [this.backs, this.shine, this.fronts, this.lights, this.marks]) c.removeChildren().forEach((x) => x.destroy({ children: true })); this.storm.end(); drop();
     for (const m of this.mids || []) m.destroy(); this.mids = [];
-    this.boat = null; this.hands = null; this.minute = look.minute;
+    this.boat = null; this.hands = null; this.minute = look.minute; this.things = { ...room.things, ...room.moved?.(look) }; // what can be looked at, where it is now
     const keep = (p) => (own.add(p), p), out = still ? null : OUT[room.id], k = worse(look.minute), back = keep(new Pix(room.w, H).put(room.back(look), 0, 0)), near = out && tide(room.id, back, look.minute); this.backs.addChild(new Sprite(tex(back)));
     const wash = (p, x, y, n) => { const s = new Sprite(tex(keep(p))), f = this.tides[n]; s.position.set(x, y); f.resources.tide.uniforms.uRows = p.h; if (!CALM.matches && this.fx) s.filters = [f]; return s; }, wb = room.water;
     if (wb) {

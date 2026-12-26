@@ -534,6 +534,7 @@ const LOOK = {
   away: { b: BODY.human, skin: R.skin, hair: R.silver, style: "short", beard: "tache", ears: "round", brow: C.stone3, top: R.blue, arm: R.blue, legs: R.dark, boots: R.black, hat: strawHat(R.plum), skirt: { r: R.blue, len: 0.6, flare: 0.8, open: true }, over: buttons(C.stone4, 3) }, // the man looking the wrong way
   queue4: { b: BODY.slim, skin: R.brown, hair: R.leather, style: "bun", ears: "round", lip: C.red1, top: R.fire, arm: R.fire, legs: R.dark, boots: R.leather, skirt: { r: R.leather, len: 0.8, flare: 1.8 }, collar: muffler(R.linen) },
 };
+LOOK.nellwall = LOOK.nell; // out on the harbour wall, with a lantern
 const T = THING, item = (n, a = 0, ...z) => (p, x, y, L) => T[n](p, x, y, a, L, ...z);
 const down = (dx = 0, dy = 0, k = 0.86) => (J, sx, sy) => ({ to: [sx + dx, sy + 14 * k + dy], way: Math.sign(sx - J.shX) });
 const to = (dx, dy, way) => (J, sx, sy) => ({ to: [J.shX + dx, J.shY + dy], way: way ?? (Math.abs(dx) > Math.abs(sx - J.shX) + 2 ? -1 : 1) * Math.sign(sx - J.shX) });
@@ -570,6 +571,7 @@ function eel() { // as thick as your waist
 function make(name) {
   const L = LOOK[name], b = L?.b;
   switch (name) {
+    case "nellwall": { const lan = item("lantern"); return sheet(L, {}, { swing: 0.7, side: { na: reach(9, 8), item: lan }, front: { ar: to(8, 7), items: [null, lan] }, idlePose: { ar: to(8, 7), items: [null, lan] } }); }
     case "nell": {
       const s = { h: 20, na: reach(10, 11), item: item("half") }, sip = { ...s, na: reach(8, 3), head: [0, 0] };
       const pr = (al, ar, q) => front(L, { al, ar, ...q });
@@ -601,7 +603,7 @@ function make(name) {
       return sheet(L, { lean: [side(L, { ...bad, lean: -3, hx: 0, fl: [2, 0, 0, 1], nl: [9, 2, 0.9, 1], na: [20, 80], fa: [24, 84], after: knee })], stand, fight: [side(L, { ...bad, na: [40, 130], fa: [60, 120], after: knee }), side(L, { ...bad, lean: 3, na: [84, 90], fa: [40, 120], after: knee })],
         hurt: [side(L, { drop: 5, lean: 5, head: [1, 2], fl: [-0.9, 0], nl: [0.7, 0], na: [40, 20], fa: [50, 20], blink: 1, talk: 1 })] }, { idle, sideAt: (i) => (i <= 2 ? { lean: 2.6, dy: 1 } : { lean: 0 }) }); }
     case "marrow": { const d = (q) => cut(front(L, { drop: 9, al: to(-5, 15), ar: to(5, 15), turn: 0, ...q }), G - b.leg + 9 + 1);
-      return sheet(L, { desk: [d({}), d({ breath: 0, blink: 1 }), d({ talk: 1, ar: to(9, 10) }), d({ al: to(-2, 13), ar: to(2, 13) })] }, { swing: 0.6, idlePose: { al: to(-3, 12), ar: to(3, 12) } }); }
+      return sheet(L, { desk: [d({}), d({ breath: 0, blink: 1 }), d({ talk: 1, ar: to(9, 10) }), d({ al: to(-2, 13), ar: to(2, 13) })], pen: [{}, { breath: 1 }, { breath: 1, blink: 1 }, {}].map((q) => front(L, { turn: 1, al: to(-4, 13), ar: to(15, 4), after: (p, J, h) => { const [x, y] = h[1].map(Math.round); p.rect(x - 1, y - 1, 3, 3, C.skin3); for (let i = 0; i < 9; i++) p.rect(x + 1 + (i >> 1), y - 1 - i, 3, 1, C.red2).px(x + 2 + (i >> 1), y - 1 - i, C.red3); p.rect(x, y + 1, 2, 2, C.lamp3).px(x, y + 3, C.lamp4); }, ...q })) }, { swing: 0.6, idlePose: { al: to(-3, 12), ar: to(3, 12) } }); }
     case "odd": { const h = item("hook", 180), grip = { fa: reach(9, 6), farItem: h }, fr = { ar: (J, sx, sy) => ({ to: [sx + 5, sy + 7], way: -1 }), items: [null, h] };
       const cr = (a) => { const [u, v] = dir(a); return side(L, { fl: [-0.8, 0], nl: [0.6, 0], drop: 2, lean: 3 + u * 1.5, na: { to: [CX + 13 + u * 5, G - 21 + v * 5], way: -1 }, fa: { to: [CX + 13 + u * 5, G - 20 + v * 5], way: -1 }, after: (p, J, hs) => { p.line(CX + 14, G - 20, hs.n[0] + 1, hs.n[1], C.stone4).line(CX + 14, G - 19, hs.n[0] + 1, hs.n[1] + 1, C.stone2).rect(CX + 13, G - 21, 3, 3, C.stone5); p.rect(hs.n[0], hs.n[1] - 1, 3, 2, C.skin3); } }); };
       return sheet(L, { crank: [180, 90, 0, 270].map(cr), sit: [sit(L, { h: 10 })] }, { side: grip, front: fr, back: { al: (J, sx, sy) => ({ to: [sx - 5, sy + 7], way: 1 }), items: [h, null] }, idlePose: fr }); }

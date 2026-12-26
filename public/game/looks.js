@@ -15,6 +15,7 @@ export const LOOKS = {
   roof: ["Ivy, slates, a chimney stack. Somebody lighter than most could manage it."],
   drain: ["There's always a drain."],
   marrow: ["C. MARROW, ADVANCES. The plate's been polished so often that the C is nearly gone.", "The stairs have been swept. In this street."],
+  supper: ["He's having the fish. He has lined the bones up along the edge of the plate."],
   left: ["The left drawer. The tag says WREN."], right: ["The right drawer. There's a blue thread round what's in it."],
   collectors: ["Two men with nothing to do, doing it carefully.", "One of them never stops talking. It's the other one you should be looking at."],
   odd: ["Seventy-four, in oilskins older than you are.", "He's talking to the gate. It isn't going well."],

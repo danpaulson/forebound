@@ -226,3 +226,14 @@ test("a question never owns up, and the rest of it is not a rest", () => {
   const hill = { at: "lane", f: { odd: true, hill: true, lane: "woken", lanewalk: true } }; assert.doesNotMatch(say(at(hill), "push the chain"), /the cat/); const h = step(at(hill), "take the handle"); assert.doesNotMatch(h.error || h.state.text, /says Odd/);
   assert.match(step(at(cell), "who signed it?").ask || "", /^Tell Wren|^$/);
 });
+
+test("you can look at Marrow having his supper", () => {
+  for (const marrow of [true, false]) for (const x of ["look at marrow", "look at the neat man"]) { const s = at({ t: 160, f: { marrow } }), r = step(s, x); assert.match(r.state.text, /bones/, x); assert.equal(r.state.t, s.t); }
+});
+
+test("sleep for the rest of the night", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(cost({ at: "dock", t: 270 }, "sleep for the rest of the night") >= 30); assert.equal(cost({ t: 20 }, "have a rest"), 30);
+  assert.equal(cost({ at: "customs", t: 280, f: { wren: true, know: true, pen: true, bond: "have" } }, "tell me who signed it"), 0);
+  assert.match(say(at({ t: 20 }), "read the note in the blue pot"), /NOT YET/);
+});

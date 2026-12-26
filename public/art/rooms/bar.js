@@ -254,7 +254,7 @@ export default {
   spots: {
     exit: { x: 26, y: 156, box: [8, 60, 36, 72] }, fire: { x: 100, y: 157, box: [102, 76, 52, 52] }, nell: { x: 142, y: 158, box: [150, 100, 32, 50] },
     barman: { x: 236, y: 157, box: [222, 62, 32, 44] }, clock: { x: 214, y: 160, box: [218, 18, 40, 40] },
-    marrow: { x: 96, y: 160, box: [44, 82, 34, 48] }, // only while he's in: main.js, cast()
+    marrow: { x: 96, y: 160, box: [44, 82, 21, 48] }, // up to the candle, which is a thing of its own. Only while he's in: main.js, cast()
   },
   // What can be looked at. x, y: where you stand for it. box: what you tap, and also: more of the same.
   things: {
@@ -264,6 +264,8 @@ export default {
     bottles: { x: 204, y: 157, box: [184, 56, 36, 28], also: [[220, 68, 36, 16], [256, 56, 50, 28]] }, mugs: { x: 196, y: 157, box: [184, 44, 34, 12], also: [[258, 44, 48, 12]] }, lamps: { x: 206, y: 160, box: [196, 22, 20, 18], also: [[274, 22, 20, 18]] },
     pumps: { x: 271, y: 157, box: [259, 82, 26, 20] }, cloth: { x: 218, y: 157, box: [210, 91, 15, 13] }, counter: { x: 236, y: 157, box: [178, 98, 132, 36] }, stools: { x: 232, y: 157, box: [206, 126, 17, 24], also: [[244, 126, 17, 24], [280, 126, 17, 24]] },
   },
+  // At eleven he puts the stools up on the counter.
+  moved: (look) => (look.late ? { stools: { x: 232, y: 157, box: [206, 126, 17, 24], also: [[194, 82, 16, 21], [290, 82, 16, 21]] } } : {}),
   people: { nell: { x: 165, y: 146, sit: true, flip: false }, barman: { x: 238, y: 109, flip: true }, marrow: { x: 60, y: 125 } },
   smoke: [],
 };

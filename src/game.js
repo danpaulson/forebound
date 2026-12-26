@@ -1200,7 +1200,7 @@ It's a while before either of you says anything else.
     return tie.length > 3 ? "That could be several things. Say a bit more of the one you mean." : `Do you mean ${tie.slice(0, -1).join(", ")} or ${tie.at(-1)}?`;
   }
   // A question is never an action, unless asking is the action.
-  if ((asking || /^ask\b/.test(low)) && /^Tell Wren about/.test(top[1].label)) return `You're the one who knows that. If you mean "${top[1].label}", say yes.`;
+  if ((asking || /^ask\b|\b(tell|show) (me|us)\b/.test(low)) && /^Tell Wren about/.test(top[1].label)) return `You're the one who knows that. If you mean "${top[1].label}", say yes.`;
   if (asking && !/^(Ask|Tell|Sit|Say|Go to the grating)/.test(top[1].label)) return "That's a question, and there's nobody here who'd answer it. Say what you'd like to do.";
   // Half an hour or more is only spent by saying what you'd do, not by mentioning something that's in it.
   const long = !s.scene && LONG.find((x) => x[0].test(top[1].label)); if (long && (!long[1].test(low) || /^(check|think|wonder|see|consider|count|find out)\b|\bif\b/.test(low))) return `That's a long job. If you mean "${top[1].label.replace(/ \(.*/, "")}", say yes.`;
@@ -1234,7 +1234,7 @@ function gangway(s, raw, low, list) {
   const bare = low.replace(/^(the|a) /, "").replace(/[.?! ]+$/, ""), names = (re) => re.test(low) && (hit || talk || look || new RegExp(`^(?:${re.source})$`).test(bare));
   const say = (x) => own(raw, 0, () => { s.touched = ""; return x; }), taking = /\b(sign|take|use|give)\b/.test(low);
   if (names(/\bmarrow\b/) && !(taking && !hit)) return say(!PEN(s) && f.penseen ? "He's screwing the top back on his ink. He doesn't look put out. He looks like a man moving something from one column to another." : !PEN(s) ? "He isn't out here. He doesn't come down for things he's already been paid for." : hit ? `You get as far as making a fist. "There are eleven people watching," says Marrow, "and I know what every one of them owes."` : talk ? `"It's a very simple question," says Marrow. "I find people prefer that."` : "He's by the end bollard, with his lantern on it, and his coat done up to the top. He looks at his watch, and then at the pen, as if the two of them had an arrangement.");
-  if (names(/\b(pen|paper)\b/) && !taking && !hit && PEN(s)) return say("It's a white quill, cut that evening. He's brought his own ink. The paper's got a line at the bottom of it, and he's put a small cross, to show you where.");
+  if (names(/\b(pen|paper)\b/) && !taking && !hit && PEN(s)) return say("It's red, with a brass nib, and it's had a drink already. He's brought his own ink. The paper's got a line at the bottom of it, and he's put a small cross, to show you where.");
   if (names(/\b(chain|cuffs?|bonded hands|prisoners?)\b/) && !/\bplace\b/.test(low)) return say(f.free ? "It's gone aboard, with six people on it and a cuff done up round nothing. You can still hear it, over the paddles." : hit ? "You get both hands on it. The man at the front turns round and shakes his head. It's an old chain, and better people than you have pulled on it." : "Seven people, and one chain. They've all learned to start off on the same foot.");
   if (names(/\bnell\b/) && !/\bticket\b/.test(low)) return say(f.nellAboard ? "She's up by the rail, with her back to you. Her lips are moving. She's practising." : !nell ? "You look along the queue again. There isn't any silver hair in it." : talk ? `"Go on, then," says Nell. "Whichever it is."` : "Both her hands are held in front of her, where a bag would be. She's counting the people in the queue. She keeps getting to the same number.");
   if (names(/\bwren\b/) && !/\b(ticket|place|chain|truth|sign\w*|forged|name|coat|bond|confess|lied|did it)\b/.test(low)) return say(f.wrenAboard ? "Wren's at the top of the plank, facing this way." : freed ? (/\b(hug|kiss|hold)\b/.test(low) ? `You do. The whole queue looks at the ferry. "All right," says Wren, into your collar. "All right."` : talk ? `"Don't ask me," says Wren. "I've been in a cell. I'd get on anything."` : "Wren's got the collar turned up, and is reading the side of the ferry, all the way along, as if there'd be questions.") : talk ? "Wren's lips move. It might be your name. It might be the song." : "Fifth along. Wren isn't looking at you, and it's taking some effort.");
@@ -1361,7 +1361,7 @@ function tries(s, low, to, also = () => true) {
   s.said = low; s.to = to; s.canwork = s.at === "dock" && !s.scene && choices(s).some((ch) => /^(Unload|Play|Write letters)/.test(ch.label)); const t = TRY.find((x) => also(x) && x.re.test(low) && (!x.when || x.when(s)) && (!x.first || x.say(s, null, [], ""))); delete s.said; delete s.to; delete s.canwork; return t;
 }
 const SEE = {
-  bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/ },
+  bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/, supper: /marrow|neat man/ },
   dock: { away: /man\b.*(way|back|case|hat|road)|wrong way|stranger/, board: /board|notice|list/, foreman: /foreman|salt|sack/, window: /window|clerk|ticket/, ferry: /ferry|boat|ship/, queue: /queue|people/ },
   customs: { wren: /wren|grating|cell|bars/, warder: /warder|guard|corry/, roof: /roof|ivy|chimney/, drain: /drain/ },
   ropewalk: { marrow: /marrow|window|plate|stair|office/, collectors: /men|man|collector/ },
@@ -1374,6 +1374,7 @@ function look(s, low) {
   if (id === "nell" && (f.sent || f.walked)) return "There's just the stool.";
   if (id === "wren" && (f.free || (f.sent && !f.spoiled && s.t >= f.sent + 60))) return "It's dark on the other side of the grating, and there's nobody in the dark.";
   if (id === "collectors" && (f.purse || f.beaten)) return "They've found somewhere else to lean.";
+  if (id === "supper") { if (s.t < 150 || s.t >= 215) return "He isn't in here. The table by the window's got nobody at it."; f.sawsupper = (f.sawsupper || 0) + 1; return f.sawsupper > 1 ? "He's turned the plate a little, so as to get at the other side." : "He's having the fish. He's lined the bones up along the edge of the plate, longest first, and he's got a napkin in his collar without a mark on it."; }
   if (id === "wreck" && f.dug) return "It's in pieces, up the street, being firewood.";
   if (id === "handle" && f.handle && f.handle !== "back") return "There's a hook, and there's nothing on it.";
   if (id === "gate" && f.lane === "dry") return "It's down. There's a dark line on the wall above it where the sea has got to, and it's still climbing.";
