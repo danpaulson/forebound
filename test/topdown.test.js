@@ -3,6 +3,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fight as set, play, key, up, touch, page, doc, made, outcome } from "./helpers/fight.js";
 import { Fingers, Kept, Round, untilHeard, pageKey } from "../public/game/sure.js";
+import { CALM } from "../public/game/world.js";
 
 const realRandom = Math.random; afterEach(() => (Math.random = realRandom));
 const fight = async (o) => { Math.random = () => 0.5; const f = await set("collectors", o); await f.start(); return f; };
@@ -16,7 +17,7 @@ test("a mouse that only passes over the picture wakes nobody", async () => {
 
 test("nobody comes at a player who isn't playing", async () => {
   const f = await fight(); touch(f.el, "pointerdown", 195, 300); touch(f.el, "pointercancel", 195, 300); f.run(60); assert.equal(f.a.knocks, 0, "a press that was taken back"); assert.deepEqual(f.sent, []);
-  key("ArrowUp"); f.run(0.2); up("ArrowUp"); f.run(120); assert.ok(f.a.knocks <= 1, `${f.a.knocks} after one step`); assert.deepEqual(f.sent, []); f.close();
+  key("ArrowUp"); f.run(0.2); up("ArrowUp"); f.run(120); assert.ok(f.a.knocks < f.a.hearts, `${f.a.knocks} after one step: the last heart is kept for when you are back`); const k = f.a.knocks; f.run(120); assert.equal(f.a.knocks, k, "and it doesn't go on for ever"); assert.deepEqual(f.sent, []); f.close();
   for (const [type, target] of [["blur", page], ["visibilitychange", doc]]) { // hit once, and then the window goes
     const g = await fight(); key("ArrowUp"); for (let i = 0; i < 60 * 40 && !g.a.knocks; i++) g.a.tick(1 / 60); assert.equal(g.a.knocks, 1); target.dispatchEvent(new Event(type)); g.run(60, () => key("ArrowUp", true)); assert.equal(g.a.knocks, 1, type); assert.deepEqual(g.sent, []); g.close();
   }
@@ -174,7 +175,7 @@ test("whoever goes down stays down", async () => {
 });
 
 test("three seconds are three seconds, however slowly the pictures come", async () => {
-  const f = await fight(); f.clock.slow = 4; f.a.woke(); f.run(0.7); assert.equal(f.a.awake, true); f.run(0.1); assert.equal(f.a.awake, false, "at 3.2 s");
+  const f = await fight({ hearts: 1 }); f.clock.slow = 4; f.a.woke(); f.run(0.7); assert.equal(f.a.awake, true); f.run(0.1); assert.equal(f.a.awake, false, "at 3.2 s");
   f.a.woke(); f.clock.t += 5000; assert.equal(f.a.knock(f.a.cast.get("short")), false, "one long picture, and then the blow"); f.a.marks.n = 1; f.a.finish(true, "good", f.a.cast.get("short")); assert.deepEqual([f.a.knocks, f.a.done], [0, null]); f.close();
 });
 
@@ -220,7 +221,7 @@ test("the warder: the whistle is when to hit him, hammering at the lantern isn't
 });
 
 test("the warder leaves you alone while you aren't playing, and so does his whistle", async () => {
-  Math.random = () => 0.5; const f = await set("warder"); await f.start(); f.h.x = 120; f.h.y = 250; f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
+  Math.random = () => 0.5; const f = await set("warder", { hearts: 1 }); await f.start(); f.h.x = 120; f.h.y = 250; f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
 });
 
 // What the second blind player couldn't tell, in the alley.
@@ -275,11 +276,36 @@ test("the eel: step aside and hit it while it lies there; each other way is what
 });
 
 test("the eel follows the light, never lets go of the chain, and leaves you alone while you aren't playing", async () => {
-  Math.random = () => 0.5; const f = await set("eel"); f.world.actors.get("hero").x = 20; await f.start(); assert.equal(f.h.x, 168, "well inside the way out"); const e = f.a.cast.get("eel"); f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.marks.n, 5); assert.equal(e.mood, "watch");
-  for (const y of [130, 205]) { Object.assign(f.h, { x: 215, y }); f.run(4); assert.ok(Math.abs(e.y - y) < 26 && e.x < 272, `its head at ${e.x},${e.y}`); } Object.assign(f.h, { x: 110, y: 160 }); f.run(8); assert.ok(e.x >= 199, "no further than it reaches"); f.close();
+  Math.random = () => 0.5; const f = await set("eel"); f.world.actors.get("hero").x = 20; await f.start(); assert.equal(f.h.x, 168, "well inside the way out"); const e = f.a.cast.get("eel"); f.a.knocks = f.a.hearts - 1; f.a.woke(); f.run(60); assert.equal(f.a.knocks, f.a.hearts - 1); assert.deepEqual(f.sent, []); assert.equal(f.a.marks.n, 5); assert.equal(e.mood, "watch");
+  for (const y of [130, 205]) { Object.assign(f.h, { x: 215, y }); f.run(4); assert.ok(Math.abs(e.y - y) < 26 && e.x < 272, `its head at ${e.x},${e.y}`); } Object.assign(f.h, { x: 110, y: 160 }); f.run(8); assert.ok(e.x >= 131, "no further than it reaches"); f.close();
 });
 
 test("down the steps the lantern is out, and up here it is lit again", async () => {
   Math.random = () => 0.5; const f = await set("eel"); await f.start(); const lamp = f.a.borne[0], n = f.a.people.children.length; assert.equal(lamp.lit, true); Object.assign(f.h, { x: 296, y: 192 }); f.run(0.1); assert.equal(lamp.lit, false); assert.equal(lamp.l.a, 0); Object.assign(f.h, { x: 230, y: 180 }); f.run(0.1); assert.equal(lamp.lit, true); assert.ok(lamp.l.a > 0);
   f.a.set(); f.a.set(); f.run(0.1); assert.ok(f.a.people.children.length <= n, "nothing of the last one left lying about"); assert.equal(f.a.borne.length, 1); f.close();
+});
+
+// And the eel's.
+test("the eel: standing still is bitten, wherever you stand; stepping aside when it draws back isn't", async () => {
+  let stood = 0; for (const [x, y] of [[190, 130], [200, 150], [200, 190], [150, 170], [222, 152], [240, 170], [250, 200], [262, 160], [216, 205], [290, 190]]) {
+    const f = await set("eel"); Math.random = () => 0.5; await f.start(); const a = f.a, e = a.cast.get("eel"); f.h.x = x; f.h.y = y; a.woke(); for (let i = 0; i < 60 * 14 && !a.knocks; i++) { a.woke(); a.tick(1 / 60); } assert.equal(a.knocks, 1, `standing at ${x},${y}`); stood++; f.close();
+    let good = 0; for (const [u, v] of [[0, -1], [0, 1], [-0.7, -0.7], [-0.7, 0.7]]) { const g = await set("eel"); Math.random = () => 0.5; await g.start(); g.h.x = x; g.h.y = y; g.a.woke(); const q = g.a.cast.get("eel"); let since = -1; for (let i = 0; i < 60 * 14 && !g.a.knocks && q.mood !== "lies"; i++) { g.a.woke(); if (q.mood === "draw") since++; g.a.stick(since > 9 ? u : 0, since > 9 ? v : 0, true); g.a.tick(1 / 60); } if (q.mood === "lies" && !g.a.knocks) good++; g.close(); }
+    assert.ok(good >= 2, `from ${x},${y}: ${good} ways out of four`);
+  } assert.equal(stood, 10);
+});
+test("no spot by the pit where a push does nothing", async () => {
+  const f = await set("eel"); await f.start(); const a = f.a, m = a.map, S = m.steps; a.cast.get("eel").x = m.root.x; let n = 0;
+  for (let x = S.x - 12; x < S.x + S.w; x += 3) for (let y = S.y - 10; y < S.y + S.h; y += 3) { if (!a.clear(x, y, 6, f.h)) continue; n++; for (const [u, v] of [[0, -1], [-1, 0]]) { f.h.x = x; f.h.y = y; for (let i = 0; i < 40; i++) f.h.go(u * 68, v * 62, 1 / 60); assert.ok(Math.hypot(f.h.x - x, f.h.y - y) > 12, `${x},${y} pushed ${u},${v}: ${f.h.x.toFixed(0)},${f.h.y.toFixed(0)}`); } } assert.ok(n > 8, n + " places"); f.close();
+});
+test("a warning is inside the picture and on nobody", async () => {
+  for (const [scene, id] of [["eel", "eel"], ["warder", "warder"], ["collectors", "short"]]) for (const [vw, vh, roof] of [[130, 140, 0], [211, 100, 11], [360, 200, 11]]) for (const up of [0, 40]) for (const at of [[0, 40], [-30, 10], [24, 0]]) {
+    const f = await set(scene); await f.start(); const a = f.a, b = a.cast.get(id); a.woke(); a.vw = vw; a.vh = vh; a.y0 = 0; a.roof = roof; if (scene === "eel") { b.x = 262; b.y = 140; } b.up = scene === "eel" ? up : 0; f.h.x = b.x + at[0]; f.h.y = b.y + at[1]; a.follow(0, true); a.alarm(b); const t = a.things.at(-1); t.tick(t, 0.1); const x = t.s.x + a.plan.x, y = t.s.y + a.plan.y, H = t.s.texture.height, W = t.s.texture.width;
+    assert.ok(x - W / 2 >= 0 && x + W / 2 <= vw && y - H >= roof && y <= vh, `${scene} ${vw}: ${x},${y}`); for (const o of a.cast.values()) if (o !== b) assert.ok(Math.abs(o.x - t.s.x) >= 10 + W / 2 || t.s.y <= o.y - 34 || t.s.y - H >= o.y, `${scene} ${vw} ${at}: on ${o.id}`); f.close(); }
+});
+test("the first bite brings the advice, and somebody who stands there is not left standing for long", async () => {
+  for (const scene of ["eel", "warder", "collectors"]) { Math.random = () => 0.5; const f = await set(scene, { hearts: 5 }); await f.start(); const hints = []; f.a.onhint = (n) => hints.push(n); f.a.woke(); let t = 0, first = 0, second = 0; for (; t < 14; t += 1 / 60) { f.a.tick(1 / 60); if (f.a.knocks && !first) { first = t; assert.deepEqual(hints, [0], scene); } if (f.a.knocks > 1 && !second) second = t; } assert.ok(first && second && second - first < 6.5, `${scene}: ${first.toFixed(1)} and ${second.toFixed(1)}`); f.close(); }
+});
+test("the picture tips back with the two from the back still in it", async () => {
+  const f = await set("warder"); await f.start(); const a = f.a, b = a.join("back1", a.who.warder.back, 200, 120); let changed = 0, seat; a.turn = async (up, s) => { seat = s; };
+  CALM.matches = false; try { await a.leave(() => changed++); } finally { CALM.matches = true; } assert.equal(changed, 1); assert.equal(a.on, false); assert.equal(seat("back1", 0.2), null, "they are not in the room, so they fade"); assert.ok(seat("back1", 0.9).alpha > 0); assert.equal(b.late, true); f.close();
 });

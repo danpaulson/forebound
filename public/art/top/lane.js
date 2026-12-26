@@ -77,7 +77,7 @@ function paint(look) {
   return { floor: p, props, over: [] };
 }
 export default {
-  id: "lane", w: W, h: H, far: FAR, inside: 168, /* you begin at least so far from the way out */ paint, root: { x: MID - 11, y: 158 }, steps: STEPS, pit: PIT, odd: { x: 262, y: HUT.y + 8 },
+  id: "lane", slide: 34, /* off the planks and round the corner of the pit */ w: W, h: H, far: FAR, inside: 168, /* you begin at least so far from the way out */ paint, root: { x: MID - 11, y: 158 }, steps: STEPS, pit: PIT, odd: { x: 262, y: HUT.y + 8 },
   // how the side-on picture was looked at (see the turn in game/topdown.js). A street again: nothing on the left
   eye: { vx: 200, vy: 60, down: 52, half: 9999, f: 260, k: 0.9, c: 0.533, wall: 50, cx: CX, far: FAR },
   lights: (look) => [{ x: POST.x, y: POST.y, r: 80, c: "#ffcb62", a: 0.3, flicker: true }, { x: POST.x, y: POST.y - 39, r: 22, c: "#ffcb62", a: 0.6, flicker: true, up: true }, { x: HUT.x + 24, y: HUT.y - 18, r: 22, c: "#ffcb62", a: 0.5, flicker: true, up: true }, { x: HUT.x + 24, y: HUT.y + 8, r: 44, c: "#f09a33", a: 0.22 }, ...HOUSES.filter((h) => lit(h, look)).map((h) => ({ x: h.N + 5, y: FAR - 12, r: 24, c: "#f09a33", a: 0.4, up: true }))],
