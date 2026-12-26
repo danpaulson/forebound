@@ -21,5 +21,35 @@ export async function untilHeard(send, wait, lost) {
   }
 }
 
+// Whose moment it is. There is one of these for the whole page, and nothing is asked, decided or sent except through it.
+//   playing   nobody is waiting for anything; a fight may go on, and anything may be asked
+//   asking    something ordinary is on its way to the server. The fight stands still until it is answered, so nobody can go down in the meantime
+//   decided   somebody is down. That is what will be sent, and nothing else can be
+//   sending   it is on its way, for as long as it takes
+export class Round {
+  // place(): [the night's address, its turn]. post(words): one try at the server. stop(): the fight stands still.
+  constructor({ box, place, post, wait, lost }) { Object.assign(this, { kept: new Kept(box), place, post, wait, lost, state: "playing", line: null }); }
+  // Has a say in the fight from now on: it stands still while something is asked, and who goes down is written down here first.
+  join(fight) { this.stop = () => fight.pause(); fight.ondecided = (line) => this.decide(line); }
+  // Somebody goes down. False if it isn't the moment for that, and then they don't.
+  decide(line) { if (this.state !== "playing") return false; this.state = "decided"; this.line = line; this.kept.keep(...this.place(), line); return true; }
+  // The page was opened again: is there something left to say from before?
+  back() { if (this.state !== "playing") return null; const line = this.kept.find(...this.place()); if (line) { this.state = "decided"; this.line = line; } return line; }
+  forget() { this.kept.drop(); this.line = null; this.state = "playing"; }
+  // Anything ordinary. Nothing, if it isn't the moment.
+  async say(words) { if (this.state !== "playing") return null; this.state = "asking"; this.stop?.(); try { return await this.post(words); } finally { this.state = "playing"; } }
+  // What was decided. Comes back only with an answer.
+  async settle() { if (this.state !== "decided") return null; this.state = "sending"; const d = await untilHeard(() => this.post(this.line), this.wait, this.lost); this.forget(); return d; }
+}
+
+// Which finger is on a button, when there may be several. Only the one that struck last can take its blow back; what the others do is their own business.
+export class Fingers {
+  constructor(strike, undo) { Object.assign(this, { strike, undo, on: new Map(), last: null }); }
+  // now: strike as it goes down. Otherwise it is a blow when it comes up: until then it may be no press at all.
+  down(id, now) { this.on.set(id, now); if (now) { this.last = id; this.strike(); } }
+  up(id, taken) { if (!this.on.has(id)) return; const now = this.on.get(id); this.on.delete(id); if (taken) { if (now && this.last === id) this.undo(); } else if (!now) { this.last = id; this.strike(); } }
+  clear() { this.on.clear(); this.last = null; }
+}
+
 // What a key does to a page of words: turns it, or nothing, or it isn't one of those keys. One that is still down from before has turned nothing.
 export const pageKey = (e) => (e.key !== " " && e.key !== "Enter" ? null : e.repeat ? "held" : "turn");

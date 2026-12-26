@@ -9,7 +9,7 @@ import { map, places } from "../art/map.js";
 import { ending } from "../art/endings.js";
 import { Sound } from "../art/sound.js";
 import bar from "../art/rooms/bar.js"; import dock from "../art/rooms/dock.js"; import customs from "../art/rooms/customs.js"; import ropewalk from "../art/rooms/ropewalk.js";
-import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Kept, untilHeard, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js";
+import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Round, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js";
 import lane from "../art/rooms/lane.js"; import wall from "../art/rooms/wall.js"; import office from "../art/rooms/office.js";
 
 const heroes = {}, HERO = (r, c, shirt) => (heroes[r + c + !!shirt] ||= drawHero(r, c, shirt)); // drawn once: the chip keeps every picture it is given
@@ -22,7 +22,7 @@ const CALM = matchMedia("(prefers-reduced-motion: reduce)"), wait = (ms) => new 
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 const ask = async (url, opt = {}) => { const r = await fetch(url, { ...opt, headers: { accept: "application/json" } }); return { status: r.status, ...(await r.json()) }; };
 const LOST = "The line dropped. Nothing was lost; try that again.", TRYING = "The line dropped. How it went is kept, and goes as soon as the line is back.";
-const kept = new Kept((() => { try { return sessionStorage; } catch { return null; } })());
+const round = new Round({ box: (() => { try { return sessionStorage; } catch { return null; } })(), place: () => [url, game.turn], post: (words) => ask(`${url}?turn=${game.turn}`, { method: "POST", body: words }), wait: (sec) => soon(sec), lost: () => refuse(TRYING) });
 let game = null, url = null, busy = false, hero = null, seen = {}, turnTo = null, up = null, base = null; // up: the scene on the screen. base: the one that stands in for the room once the night is over
 const shown = new Set();
 
@@ -188,14 +188,15 @@ async function brawl() {
   hold(true); try { await above.begin(FIELD[F], lookOf(), fighters(), BRAWLS[F], game.stage.fight.hearts); } catch (e) { console.warn(e); above.close(); inWords = true; hold(false); return show(...idle()); } above.hero.throws = { ranger: "bow", wizard: "spark" }[game.stage.who.cls]; hold(false); if (document.activeElement === $("said")) wait4();
 }
 // "leave" is the choice it always was. Anything else is how it went, in the words the server knows it by, and the move that did it.
-above.ondecided = (line) => kept.keep(url, game.turn, line); const decided = (line) => ({ label: game.stage.fight?.[line.split(" ").pop()], spot: null, sure: true });
-above.onend = (key) => { const s = game.stage, o = key === "leave" ? s.options.find((x) => x.label === LEAVE) : decided(key); if (!o?.label || busy) return above.resume(); above.mine = true; move(key === "leave" ? String(o.n) : key, o); };
-const words = () => { if (above.done) document.activeElement?.blur?.(); if (busy || above.done || !above.on || !game || game.ending) return; sound.sfx("pick"); inWords = true; show(...idle()); $("list").textContent = "Back to it"; };
+round.join(above); const decided = () => ({ label: game.stage.fight?.[round.line.split(" ").pop()], spot: null });
+const deliver = async () => { while (busy) await wait(60); return move(round.line, decided(), "decided"); }; // it can wait for a picture, but it goes
+above.onend = (key) => { if (key !== "leave") return deliver(); const o = game.stage.options.find((x) => x.label === LEAVE); if (!o || busy) return above.resume(); move(String(o.n), o, "left"); };
+const words = () => { if (above.done) document.activeElement?.blur?.(); if (busy || round.state !== "playing" || !above.on || !game || game.ending) return; sound.sfx("pick"); inWords = true; show(...idle()); $("list").textContent = "Back to it"; };
 { // the thumbs
   const pad = $("pad"), top = canvasOf(knob()), hit = $("hit"); pad.append(canvasOf(dial()), top); hit.append(canvasOf(boss()), canvasOf(boss(true))); for (const c of [...pad.children, ...hit.children]) c.className = ""; let id = null;
   const at = (e, fresh) => { const b = pad.getBoundingClientRect(), r = b.width / 2, x = e.clientX - b.left - r, y = e.clientY - b.top - r, d = Math.hypot(x, y), k = Math.min(1, (r * 0.52) / (d || 1)); top.style.transform = `translate(${x * k}px,${y * k}px)`; d > r * 0.16 ? above.stick(x / d, y / d, fresh) : above.stick(0, 0, fresh); }, off = () => { id = null; top.style.transform = ""; above.stick(0, 0); };
   pad.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} at(e, true); }); pad.addEventListener("pointermove", (e) => { if (e.pointerId === id) at(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(k, (e) => { if (e.pointerId !== id) return; off(); if (k === "pointercancel") above.drop(); });
-  hit.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); hit.classList.add("down"); above.press(); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) hit.addEventListener(k, () => { hit.classList.remove("down"); above.letGo(k === "pointercancel"); }); hit.addEventListener("click", (e) => { if (!e.detail) above.strike(); });
+  hit.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); hit.classList.add("down"); above.press(e.pointerId); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) hit.addEventListener(k, (e) => { if (!above.fingers.on.size || above.fingers.on.has(e.pointerId)) hit.classList.remove("down"); above.letGo(e.pointerId, k === "pointercancel"); }); hit.addEventListener("click", (e) => { if (!e.detail) above.strike(); });
   for (const n of [pad, hit]) n.addEventListener("pointerdown", () => $("said").blur(), true); for (const n of [pad, hit]) for (const k of ["touchstart", "touchmove", "contextmenu"]) n.addEventListener(k, (e) => e.cancelable && e.preventDefault(), { passive: false }); $("words").onclick = words;
   const said = $("said"); said.addEventListener("focus", wait4); said.addEventListener("blur", () => { if (document.body.classList.contains("play") && !busy) { above.resume(); how(); } }); said.addEventListener("keydown", (e) => { if (above.on && /^Arrow(Up|Down)$/.test(e.key) && document.body.classList.contains("play")) { e.preventDefault(); said.blur(); } });
   $("stage").addEventListener("pointerdown", () => { if (above.on) said.blur(); }, true);
@@ -364,27 +365,28 @@ async function choose(o) {
 }
 // A refusal goes right over the box, which keeps what was typed. A question isn't a refusal: it comes with its answers.
 const answers = (d) => (Array.isArray(d?.asks) ? d.asks.map((x) => [x, x]) : d?.ask ? [["Yes", d.ask]] : []).filter(([, x]) => typeof x === "string" && x);
-const refuse = (text, d) => { const n = $("no"), i = $("said"), a = text ? answers(d) : [];
+const refuse = (text, d, how) => { // how: "decided" or "left", when it was said by hand. Then nobody is typing
+  const n = $("no"), i = $("said"), a = text ? answers(d) : [];
   n.replaceChildren(...(text ? [el("span", { textContent: a.length > 1 && !wideNow() ? "Which do you mean?" : text })] : []), /* the buttons say the rest, and a keyboard leaves no room to say it twice */ ...a.map(([label, words]) => el("button", { type: "button", textContent: label, onmousedown: (e) => e.preventDefault(), onclick: () => { if (!busy && !turnTo && game && !game.ending) move(words); } })));
-  n.classList.toggle("ask", !!a.length); $("bar").classList.toggle("no", !!text); document.body.style.setProperty("--no", text ? n.offsetHeight + "px" : "0px"); if (text && i.value && !(above.on && above.mine)) { i.focus({ preventScroll: true }); i.select(); } edge(); };
+  n.classList.toggle("ask", !!a.length); $("bar").classList.toggle("no", !!text); document.body.style.setProperty("--no", text ? n.offsetHeight + "px" : "0px"); if (text && i.value && !how && round.state !== "sending") { i.focus({ preventScroll: true }); i.select(); } edge(); };
 // Until the line is back, or some seconds, or somebody presses something; but not for the presses that were already on their way.
 const soon = (sec) => new Promise((r) => { const go = () => { clearTimeout(t); clearTimeout(u); removeEventListener("online", go); for (const k of ["pointerdown", "keydown"]) removeEventListener(k, go, true); r(); }, t = setTimeout(go, sec * 1000), u = setTimeout(() => { for (const k of ["pointerdown", "keydown"]) addEventListener(k, go, true); }, 1000); addEventListener("online", go); });
-const again = (text, d) => { hold(false); if (panel.querySelector(".opt")) { panel.querySelectorAll("button,input").forEach((b) => (b.disabled = false)); strip(); marks(); born = performance.now(); } else rest(); refuse(text, d); return false; };
-async function move(words, o) {
-  if (busy || (above.on && above.done && !above.mine)) return false; if (above.on && above.state !== "over") above.mine = false; hold(true); refuse(""); touching = null; if (tapped && words !== `look at ${tapped.name}`) tapped = null; if (hero?.pose === "turned" && !tapped) hero.pose = "idle"; world.mark(null); let told = false; panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true)); const was = game;
+const again = (text, d, how) => { hold(false); if (panel.querySelector(".opt")) { panel.querySelectorAll("button,input").forEach((b) => (b.disabled = false)); strip(); marks(); born = performance.now(); } else rest(); refuse(text, d, how); return false; };
+async function move(words, o, how) {
+  if (busy || round.state !== (how === "decided" ? "decided" : "playing")) return false; hold(true); refuse(""); touching = null; if (tapped && words !== `look at ${tapped.name}`) tapped = null; if (hero?.pose === "turned" && !tapped) hero.pose = "idle"; world.mark(null); let told = false; panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true)); const was = game;
   try {
-    const post = () => ask(`${url}?turn=${was.turn}`, { method: "POST", body: words }), d = o?.sure ? await untilHeard(post, soon, () => refuse(TRYING)) : await post();
-    if (o?.sure) { refuse(""); kept.drop(); if ((!d.text || d.error) && above.on) above.set(); } // a no: then it is all still to do
+    const d = how === "decided" ? await round.settle() : await round.say(words);
+    if (how === "decided") { refuse(""); if ((!d.text || d.error) && above.on) above.set(); } // a no: then it is all still to do
     if (!d.text) throw new Error(d.error);
-    if (d.error) return again(d.error, d); told = true; const i = $("said"); i.value = ""; if (!wideNow()) i.blur();
-    o ||= was.stage.options.find((x) => x.label === d.did) || {}; await act(was, d, o);
-  } catch (e) { if (!/Too fast|Failed to fetch/.test(e.message)) console.warn(e); if (up !== base) await swap(base).catch(() => {}); const why = /Too fast/.test(e.message) ? e.message : LOST; if (told) { hold(false); rest(); if (wideNow()) show(...idle()); refuse(why); return true; } return again(why); }
+    if (d.error) return again(d.error, d, how); told = true; const i = $("said"); i.value = ""; if (!wideNow()) i.blur();
+    o ||= was.stage.options.find((x) => x.label === d.did) || {}; await act(was, d, o, how);
+  } catch (e) { if (!/Too fast|Failed to fetch/.test(e.message)) console.warn(e); if (up !== base) await swap(base).catch(() => {}); const why = /Too fast/.test(e.message) ? e.message : LOST; if (told) { hold(false); rest(); if (wideNow()) show(...idle()); refuse(why); return true; } return again(why, null, how); }
   tapped = null; hold(false); if (!game.ending) rest(); return true;
 }
 // Plays out what the server says happened.
-async function act(was, d, o) {
+async function act(was, d, o, how) {
   const w = was.stage, s = (game = d).stage, F = w.scene, same = !o.place && s.room === w.room && s.scene === w.scene && s.minute === w.minute && s.hurt === w.hurt, diff = news(w.f, s.f), by = s.touched && !o.place && s.room === w.room && world.room.id === s.room ? s.touched : null; let who = VOICE[o.spot] || null;
-  const how = outcome(d, o.label); if (/collectors|warder|eel/.test(F || "") && how && !(same && !diff.length) && !/better of it/.test(o.label)) { if (above.on) { const lost = how === "lost"; if (above.mine) mashed = true; /* they went down before anybody was asked */ else await above.verdict(lost, { collectors: ["short", "tall"], warder: ["warder"], eel: ["eel"] }[F], true); const t = world.actors.get("tall"); if (t && above.cast.get("tall")?.sheet === above.who.tall?.bare) t.sheet = PEOPLE.tallbare; if (!lost) for (const k of ["tall", "short"]) if (world.actors.get(k)) world.actors.get(k).pose = "hurt"; } else await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
+  const went = outcome(d, o.label); if (/collectors|warder|eel/.test(F || "") && went && !(same && !diff.length) && !/better of it/.test(o.label)) { if (above.on) { const lost = went === "lost"; if (how === "decided") mashed = true; /* they went down before anybody was asked */ else await above.verdict(lost, { collectors: ["short", "tall"], warder: ["warder"], eel: ["eel"] }[F], true); const t = world.actors.get("tall"); if (t && above.cast.get("tall")?.sheet === above.who.tall?.bare) t.sheet = PEOPLE.tallbare; if (!lost) for (const k of ["tall", "short"]) if (world.actors.get(k)) world.actors.get(k).pose = "hurt"; } else await fight(F, d, o); who = F === "warder" ? "wren" : F === "eel" ? "odd" : null; }
   if (d.ending) return finale(w, d, o);
   const beats = beatsOf(d), first = beats[0].shot;
   if (w.f.away === 1 && s.f.away === 2) who = "away";
@@ -476,7 +478,7 @@ async function play(at) {
   const d = await ask(at).catch(() => null); if (!d?.text) { if (d?.status === 404) { if (store.get("game") === at) store.set("game", null); door(); } show(el("p", { className: "note", textContent: d?.status === 404 ? "There's no game at that address any more." : LOST }), el("a", { href: "/", textContent: "Back to the harbour" })); return; }
   url = at; game = d; if (location.pathname !== at) history.replaceState(null, "", at); if (d.ending) { won(d); location.href = `/w/${d.id}`; return; }
   // After one finished night you know how you got here: only the last of the opening.
-  hold(true); let beats = beatsOf(d); if (!d.stage.minute && (d.turn || 0) < 1 && store.get("endings")) beats = beats.slice(-1); await enter(d.stage.room, null, beats[0].shot); if (d.stage.how && world.boat) { world.boat.alpha = 0; sailed = true; } const line = kept.find(at, d.turn); if (line && field()) { hold(false); strip(); return void (await move(line, decided(line))); } await tell(beats, null); hold(false); rest();
+  hold(true); let beats = beatsOf(d); if (!d.stage.minute && (d.turn || 0) < 1 && store.get("endings")) beats = beats.slice(-1); await enter(d.stage.room, null, beats[0].shot); if (d.stage.how && world.boat) { world.boat.alpha = 0; sailed = true; } if (round.back()) { hold(false); if (field()) { strip(); return void deliver(); } round.forget(); hold(true); } await tell(beats, null); hold(false); rest();
 }
 $("bar").onsubmit = (e) => { e.preventDefault(); const i = $("said"), x = i.value.trim(); if (!x || busy || !game || game.ending) return; i.typed = true; move(x); }; $("said").oninput = () => { if ($("no").textContent) refuse(""); };
 $("more").onclick = () => panel.scrollBy({ top: panel.clientHeight * 0.75, behavior: CALM.matches ? "auto" : "smooth" });
