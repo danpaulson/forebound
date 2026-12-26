@@ -195,3 +195,11 @@ test("and in that", () => {
   assert.match(step(at({ at: "lane" }), "what's wrong with the gate").did, /^Ask the old man/);
   assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true } }), "break the chain"), /gone aboard/);
 });
+
+test("and in that one", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.notEqual(step(at({ at: "dock", t: 290, f: { away: 1 } }), "go on").state?.scene, "gang"); assert.equal(step(at({ at: "dock", t: 295 }), "get aboard").state.scene, "gang");
+  assert.ok(cost({ t: 280, f: { nell: 2 } }, "tell nell i'm hungry") < 10); assert.equal(cost({ t: 20 }, "i'm hungry"), 10);
+  assert.equal(cost({ t: 280, f: { bond: "have" } }, "read the name on the bond"), 0); assert.match(say(at({ t: 20 }), "tell the barman i signed it"), /People do/);
+  assert.match(say(at({}, { cls: "wizard" }), "look at my hat"), /point/);
+});

@@ -21,7 +21,7 @@ function hint(s) {
 }
 
 // Owning up. It costs a few minutes and buys nothing.
-const OWN = /\b(the name (on|in)|sign(ed)?|forged?|confess\w*|guilty|my fault|i did (it|that|sign)|did sign|i lied|truth|own up)\b/, TOOK = /\bi(?:'ve| have|'d| had)?\b(?: \w+){0,3} (sold|sell|took|taken|stole|stolen|gave|given|got|did it|did that|confess)\b|\bi confess\b|\b(my fault|own up|sorry)\b|\bmarrow('s| has) (got )?(it|the|your) ?(handle)?/;
+const OWN = /^(?!.*\b(read|look|check|see|examine|what|who|whose)\b).*\b(the name (on|in)|sign(ed)?|forged?|confess\w*|guilty|my fault|i did (it|that|sign)|did sign|i lied|truth|own up)\b/, TOOK = /\bi(?:'ve| have|'d| had)?\b(?: \w+){0,3} (sold|sell|took|taken|stole|stolen|gave|given|got|did it|did that|confess)\b|\bi confess\b|\b(my fault|own up|sorry)\b|\bmarrow('s| has) (got )?(it|the|your) ?(handle)?/;
 const marrowNear = (s) => s.f.marrow && ((rope(s) && s.t < 150) || has.marrow(s)) && (!s.to || s.to === "marrow");
 
 export const TRY = [
@@ -131,7 +131,7 @@ ${s.f.beaten || s.f.purse ? `"There's a copy with the notary," he says. "` : `"I
   { re: /\b(hug|hold|embrace|comfort)\b/, when: has.nell, min: 5, say: (s) => `You put a hand on her arm. ${Nell(s)} pats it, as if you were the one who needed it.` },
   { re: /\b(hug|kiss|embrace)\b/, say: () => `"No," you're told, but quite nicely.` },
   { re: /\b(buy|get|stand)\b.*\b(her|nell|woman|lady)\b/, when: (s) => bar(s) && has.nell({ ...s, to: null }), min: 5, say: (s) => [`You get her another half. ${Nell(s)} thanks you, and puts it next to the first one. Now there are two of them going flat.`, `"I can't manage the ones I've got," says ${nell(s)}.`], set: "bought" },
-  { re: /^(\w+ )?(\w+ )?(eat|have|buy|get|order|want|like) (\w+ ){0,3}(food|supper|dinner|pie|something to eat|to eat)\b[^?]*$|^(some |a )?(food|supper|dinner|pie)[.!]*$|\b(i'm|i am) hungry\b|^(i )?eat\b.{0,3}$/, when: (s) => bar(s) || dock(s), min: 10, say: () => "You have a pie. It's a pie in the sense that it has sides. You feel better for it, all the same." },
+  { re: /^(\w+ )?(\w+ )?(eat|have|buy|get|order|want|like) (\w+ ){0,3}(food|supper|dinner|pie|something to eat|to eat)\b[^?]*$|^(some |a )?(food|supper|dinner|pie)[.!]*$|^(i'm|i am|im) (so |very |really |a bit )?hungry[.!]*$|^(i )?eat\b.{0,3}$/, when: (s) => bar(s) || dock(s), min: 10, say: () => "You have a pie. It's a pie in the sense that it has sides. You feel better for it, all the same." },
   { re: /\b(drink|beer|ale|half|pint|whisky|order)\b/, when: bar, min: 5, say: () => ["You have a half. It tastes of the pipe. The barman watches the level go down with some satisfaction.", `You have another. "That's the most anybody's drunk in here since Tuesday," says the barman.`] },
   { re: /\b(son|boy|shipyard|foreman)\b/, when: (s) => has.nell(s) && s.f.nell, min: 5, say: () => [`"Tam," says Nell. "He writes every week. He tells me what he's had for his dinner." She gets one of the letters out, and doesn't unfold it, and puts it back.`, `"He's got my nose," says Nell. "I've apologised."`] },
   { re: /\b(talk|ask|speak|chat|say|tell)\b.*\bwren\b|\bwren\b/, when: has.wren, min: 5, say: () => [`"What did you do?" you say. "After I went."\n\n"I had breakfast," says Wren. "Then I noticed."`, `"Do you remember the goose?" says Wren.\n\nYou do. Neither of you says anything for a bit, about the goose.`, `"Ask me something easier," says Wren.`] },
