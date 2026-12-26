@@ -4,8 +4,9 @@
 import { len } from "./topdown.js";
 import { Pix } from "../art/pix.js";
 
-// What an answer says about a fight, if it is the answer to what was sent. A reply that got lost comes back as things stand now, and says nothing about who won.
-export const outcome = (d, sent) => (!d.did || (sent && d.did !== sent) ? null : /\n\nYou lose\./.test(d.text) ? "lost" : "won");
+// What an answer says about a fight, if it is the answer to what was sent. A reply that got lost comes back as things stand now, and says nothing about who won;
+// and nor does anything while that fight is still on.
+export const outcome = (d, sent, scene) => (!d.did || (scene && d.stage?.scene === scene) || (sent && d.did !== sent) ? null : /\n\nYou lose\./.test(d.text) ? "lost" : "won");
 export const LEAVE = "Think better of it";
 
 // A line to begin with, for a keyboard and for thumbs, and then what else there is to say, one at a time, to somebody who is getting nowhere.

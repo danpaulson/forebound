@@ -23,10 +23,10 @@ const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk
 export async function fight(scene = "collectors", { hearts = 3, race = "human", cls = "warrior" } = {}) {
   const nothing = () => {}, sent = [], el = Object.assign(new EventTarget(), { caught: [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 540 }), setPointerCapture(id) { this.caught.push(id); } }), F = SCENES[scene];
   const world = { app: { renderer: { render: nothing } }, root: new Container(), scene: new Container(), actors: new Map([["hero", { ...F.at, flip: false, scale: () => 1 }]]), room: { id: F.room, w: 320 }, el, dpr: 1, zoom: 3, sw: 390, sh: 540, vw: 130, fx: 2, time: 0, shakeT: 0, snap: nothing, skip: nothing, dissolve: nothing, flicker: nothing, forget: (s) => s.clear(), shake: nothing, lamp: () => new Container(), shadowTex: () => Texture.EMPTY, taps: World.prototype.taps, at: () => ({ x: 1, y: 1 }) };
-  const a = new Above(world, { sfx: nothing }); a.listen(el); world.taps(el); a.onend = (k) => { sent.push(k); a.answer?.(k); };
+  const a = new Above(world, { sfx: nothing }); a.listen(el); world.taps(el); const clock = { t: 0, slow: 1 }, tick = a.tick.bind(a); a.now = () => clock.t; a.tick = (dt) => { clock.t += dt * 1000 * clock.slow; tick(dt); }; /* slow: how much longer it takes than the fight thinks */ a.onend = (k) => { sent.push(k); a.answer?.(k); };
   const start = () => a.begin(F.map, { minute: 60, f: {} }, { hero: { sheet: hero(race, cls) }, ...F.who() }, BRAWLS[scene], hearts).then(() => { a.hero.throws = { ranger: "bow", wizard: "spark" }[cls]; });
   const run = (sec, each) => { for (let t = 0; t < sec; t += 1 / 60) { each?.(t); a.tick(1 / 60); } };
-  return { a, el, sent, world, start, run, get h() { return a.hero; }, close() { a.close(); for (const c of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) up(c); } };
+  return { a, clock, el, sent, world, start, run, get h() { return a.hero; }, close() { a.close(); for (const c of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) up(c); } };
 }
 
 // ---------- players ----------
@@ -65,6 +65,6 @@ export async function play(scene, who, seed, o = {}) {
   const was = Math.random, rnd = (Math.random = dice(seed)); try {
     const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i }; }; let t = 0;
     for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); o.each?.(f.a, seen.length); }
-    const r = { how: f.sent[0] || "nothing", t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
+    const r = { how: f.sent[0] || "nothing", foe: f.a.play.foe.act, you: f.h.act, t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
   } finally { Math.random = was; }
 }

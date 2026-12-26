@@ -93,15 +93,16 @@ class Body {
 }
 
 export class Above {
-  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0; this.fingers = new Fingers(() => this.strike(), () => this.drop());
+  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0; this.now = () => performance.now(); this.at0 = 0; this.fingers = new Fingers(() => this.strike(), () => this.drop());
     addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !this.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (e.repeat) return; /* a key that was down before all this doesn't count until it is pressed again */ if (k === "hit") this.wants = 0.18; else this.keys.add(k); this.woke(); });
     addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = null; this.fingers.clear(); this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; this.wants = 0; const h = this.hero; if (h?.act === "strike" && !h.hits) h.do("idle"); /* nor a blow that hadn't got there */ }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
   }
   get open() { return this.on && !this.paused && (this.state === "play" || this.state === "turn"); } // may be steered, or soon
   get live() { return this.on && this.state === "play" && !this.paused; }
-  woke() { this.idle = 0; this.touched = true; }
+  woke() { this.at0 = this.now(); this.touched = true; }
   // Nobody comes at a player who isn't playing. Three seconds without a key, a thumb or a tap, or the window gone, and they hold off: no blow lands, nothing is counted, and nothing is decided.
-  get awake() { return this.touched && this.idle < 3; }
+  // By the clock on the wall: the fight's own time runs slow when the pictures do.
+  get awake() { return this.touched && this.now() - this.at0 < 3000; }
   // the stick: a direction, however far the thumb is from the middle of it
   stick(x, y, fresh) { if (fresh) this.stale = false; this.pad = (x || y) && this.open && !this.stale ? [x, y] : null; if (this.pad) this.woke(); }
   strike() { if (this.live) { this.wants = 0.18; this.woke(); } }
@@ -124,16 +125,20 @@ export class Above {
   // ---------- putting it up ----------
   ready(map, look) { const key = map.id + JSON.stringify([look.minute, look.f]); if (this.kept?.key !== key) this.kept = { key, painted: map.paint(look), bare: map.bare?.(this.world.room, look) }; return this.kept; }
   build(map, look, sheets) {
-    this.map = map; this.look = look; const W = this.world, painted = this.ready(map, look).painted; this.own = new Set(); const keep = (p) => (this.own.add(p), tex(p));
-    this.view = new Container(); this.plan = new Container(); this.under = new Container(); this.people = new Container(); this.people.sortableChildren = true; this.bits = new Container(); this.over = new Container(); this.glow = new Container(); this.rain = new Container();
-    this.plan.addChild(new Sprite(keep(painted.floor)), this.under, this.people, this.bits, this.over, this.glow, this.rain); this.view.addChild(this.plan); W.root.addChild(this.view);
+    this.map = map; const W = this.world; this.own = new Set(); this.view = new Container(); this.plan = new Container(); this.under = new Container(); this.people = new Container(); this.people.sortableChildren = true; this.bits = new Container(); this.over = new Container(); this.glow = new Container(); this.rain = new Container();
+    this.plan.addChild(this.under, this.people, this.bits, this.over, this.glow, this.rain); this.view.addChild(this.plan); W.root.addChild(this.view);
     this.row = new Container(); for (let i = 0; i < this.hearts; i++) { const s = new Sprite(tex(heart(true))); s.full = true; s.x = i * 12; this.row.addChild(s); } this.row.visible = false; this.view.addChild(this.row);
-    this.posts = []; for (const q of painted.props) { const s = new Sprite(keep(q.pix)); s.position.set(Math.round(q.x - q.pix.w / 2), q.y - q.pix.h + 2); s.zIndex = q.flat ? 0 : q.y; this.people.addChild(s); if (q.pix.h > 30) this.posts.push({ s, q }); }
-    for (const q of painted.over) { const s = new Sprite(keep(q.pix)); s.at = q; s.position.set(q.x, q.y); this.over.addChild(s); }
-    this.lamps = map.lights(look).map((l) => ({ ...l })); for (const l of this.lamps) this.glow.addChild(W.lamp(l)); this.dusk = 0x9fb0d6; this.solid = map.solid; this.cast = new Map(); this.things = []; this.drops = [];
-    const flat = (this.flat = RenderTexture.create({ width: map.w, height: map.h, resolution: 1 })); this.over.visible = false; this.shoot(this.plan, flat, 0); this.over.visible = true;
+    this.dusk = 0x9fb0d6; this.solid = map.solid; this.cast = new Map(); this.things = []; this.drops = []; this.flat = RenderTexture.create({ width: map.w, height: map.h, resolution: 1 }); this.dress(look);
     const n = CALM.matches ? 0 : 46; for (let i = 0; i < n; i++) { const s = new Sprite(); s.visible = false; this.rain.addChild(s); this.drops.push({ s, t: -Math.random() * 0.8 }); }
     for (const [id, { sheet, x, y }] of Object.entries(sheets)) this.cast.set(id, new Body(this, id, sheet, x, y)); this.hero = this.cast.get("hero");
+  }
+  // The place itself, and again when something in it has changed: whoever is in it stays where they are.
+  dress(look) {
+    const W = this.world, map = this.map, painted = this.ready(map, look).painted, keep = (p) => (this.own.add(p), tex(p)), mine = [], put = (c, s, i) => { mine.push(s); i === undefined ? c.addChild(s) : c.addChildAt(s, i); return s; }; this.look = look; for (const s of this.scenery || []) s.destroy({ children: true }); this.scenery = mine;
+    put(this.plan, new Sprite(keep(painted.floor)), 0); this.posts = []; for (const q of painted.props) { const s = put(this.people, new Sprite(keep(q.pix))); s.position.set(Math.round(q.x - q.pix.w / 2), q.y - q.pix.h + 2); s.zIndex = q.flat ? 0 : q.y; if (q.pix.h > 30) this.posts.push({ s, q }); }
+    for (const q of painted.over) { const s = put(this.over, new Sprite(keep(q.pix))); s.at = q; s.position.set(q.x, q.y); }
+    this.lamps = map.lights(look).map((l) => ({ ...l })); for (const l of this.lamps) put(this.glow, W.lamp(l)); this.lamps.push(...(this.borne || []).map((o) => o.l)); // and whatever somebody is carrying
+    const off = [this.over, this.bits, this.rain, ...this.people.children, ...this.glow.children].filter((c) => c.visible && !(mine.includes(c) && c.parent !== this.over)); for (const c of off) c.visible = false; const shown = this.plan.visible; this.plan.visible = true; this.shoot(this.plan, this.flat, 0); this.plan.visible = shown; for (const c of off) c.visible = true; // what the camera sees going up and down
   }
   shoot(c, target, x) { const up = c.parent, i = up?.getChildIndex(c), t = new Container(), was = [c.x, c.y]; t.addChild(c); c.position.set(x, 0); this.world.app.renderer.render({ container: t, target, clear: true }); c.position.set(...was); if (up) up.addChildAt(c, i); t.destroy(); }
   still() { // the side-on room with nobody in it, and without what is hanging in the air: that comes past by itself
@@ -174,11 +179,11 @@ export class Above {
     this.build(map, look, Object.fromEntries(Object.entries(who).map(([id, o]) => [id, { sheet: o.sheet, ...at(id) }]))); this.on = true; this.who = who; this.sideX = w.scene.x; this.paused = false; this.drop(); this.stale = false; this.fit();
     for (const b of this.cast.values()) if (b !== this.hero) b.look(this.hero); this.set(rules);
     if (CALM.matches) { w.scene.visible = false; w.dissolve(); } else await this.turn(true, (id, e) => { const a = from[id], b = at(id), k = ease(clamp((e - 0.25) / 0.75)); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: a.size, flip: a.flip }; });
-    if (!this.on) return; this.plan.visible = true; w.scene.visible = false; this.state = "play"; this.wants = 0; this.idle = 0;
+    if (!this.on) return; this.plan.visible = true; w.scene.visible = false; this.state = "play"; this.wants = 0;
   }
   toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
   // Sets everybody to where they started, for a fight that has to be had again.
-  set(rules) { this.rules = rules || this.rules; this.idle = 0; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  set(rules) { this.rules = rules || this.rules; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
   pause() { if (!this.on) return; if (this.pending && !this.done) this.pending = this.last = null; /* you would sooner say something else after all. But down is down */ this.paused = true; this.drop(); this.wants = 0; }
   resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
   // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
@@ -189,7 +194,7 @@ export class Above {
     await this.turn(false, (id, e) => { const a = was.get(id), b = to.get(id), k = ease(clamp((1 - e) * 1.2)); return b ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: b.size, flip: b.flip } : e > 0.55 ? { ...a, size: 0.9, alpha: clamp((e - 0.55) / 0.3) } : null; });
     this.close();
   }
-  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.borne = this.posts = this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
+  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.borne = this.posts = this.scenery = this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
 
   // ---------- every frame ----------
   fit() { if (!this.on) return; const w = this.world, low = document.body?.classList.contains("wide"); /* the clock is over the picture there */ this.vw = w.vw; this.vh = w.sh / w.zoom; this.y0 = -w.root.y / w.zoom; this.row.position.set(Math.round((16 * w.dpr) / w.zoom), Math.round(this.y0 + ((low ? 48 : 12) * w.dpr) / w.zoom)); this.follow(0, true); }
@@ -208,7 +213,7 @@ export class Above {
   }
   pips(dt) { const m = this.marks; if (!m) return; if (m.t > 0) m.t -= dt; m.view.visible = m.b.act !== "down"; m.view.position.set(Math.round(m.b.x), this.topOf(m.b) - 8); m.view.children.forEach((s, i) => (s.texture = tex(pip(i < m.n || (i === m.n && m.t > 0 && Math.floor(m.t * 12) % 2 === 0))))); }
   step(dt) {
-    const h = this.hero, k = this.keys; this.idle += dt; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
+    const h = this.hero, k = this.keys; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
     let x = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), y = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0); if (this.pad) [x, y] = this.pad; else if (this.held?.t > 0.2) { x = this.held.x - h.x; y = this.held.y - h.y; if (len(x, y) < 5) x = y = 0; }
     const d = len(x, y); if (d) { x /= d; y /= d; }
     for (const b of this.cast.values()) { b.t += dt; if (b.blink > 0) b.blink -= dt; if (b.flash > 0) b.flash -= dt; if (b.left > 0 && (b.left -= dt) <= 0) b.do("idle"); if (b.stun > 0) { b.stun -= dt; if (b !== h || !this.map.out(b.x + b.vx * dt * 2, b.y + b.vy * dt * 2)) b.go(b.vx, b.vy, dt); const q = 0.02 ** dt; b.vx *= q; b.vy *= q; } }
@@ -218,7 +223,7 @@ export class Above {
       if (h.act === "strike") { const t = h.t; h.i = t < 0.07 ? 0 : t < 0.18 ? 1 : 2; if (h.i === 1 && !h.hits) { h.hits = true; this.swing(h); } if (d) h.go(x * 24, y * 24, dt); }
       else if (d) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
     }
-    this.play.tick(dt, d ? [x, y] : null); this.apart(); if (this.live && this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
+    if (!this.live) return; /* that was the last blow: whoever is down stays down */ this.play.tick(dt, d ? [x, y] : null); if (!this.live) return; this.apart(); if (this.awake && (this.quietly += dt) > 8) { this.quietly = 0; this.onhint?.(this.said++); }
   }
   way(b) { return b.dir === "side" ? [b.flip ? -1 : 1, 0] : b.dir === "back" ? [0, -1] : [0, 1]; }
   // The blow itself: what it reaches, now or when it gets there.
