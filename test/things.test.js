@@ -281,3 +281,10 @@ test("and what Codex found in the fifth player's round", () => {
   const s = at({ t: 190, f: { nell: 2, nellword: true, marrow: true } }), r = step(s, "sit with nell and talk"); assert.ok(!r.state || r.state.t - s.t < 15); assert.equal(step(s, "sit with nell until eleven").state.t, 240);
   assert.doesNotMatch(say(at({ at: "lane", t: 200, f: { odd: true, hill: true, lane: "woken" } }), "ask odd to lend me the handle") || "", /stays on its hook/);
 });
+
+test("and in the fixes", () => {
+  const far = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.ok(far({ at: "customs", t: 255, f: { wren: true } }, "Wren, can you go over the roof", { race: "wood elf" }) < 15); assert.ok(far({ t: 190, f: { nell: 2, nellword: true, marrow: true } }, "Nell, do we go at eleven?") < 15);
+  assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck") || "", /hold your lamp out/);
+  assert.notEqual(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { past: "soldier" }), "get them to hand over the purse").state?.scene, "collectors"); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "gimme the purse back").state.scene, "collectors");
+});
