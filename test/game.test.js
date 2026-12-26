@@ -245,3 +245,16 @@ test("a long job is only started by saying so", () => {
   assert.match(step({ ...start(H) }, "wait at the ferry dock until 12").error, /aren't there/); for (const x of ["wait at the ferry until 12", "wait at ferry until 12"]) assert.match(step(start(H), x).error, /aren't there/); assert.ok(step({ ...late, at: "bar" }, "can I rest by the fire for 5 minutes?").error); assert.equal(step(late, "wait at the dock until 11:15").state.t, 255);
   for (const x of ["rest for 5min", "rest for 5 min", "rest by the fire for 5 minutes", "rest by the fire until 11:05", "sit by the fire for a couple of minutes", "sit by the fire for a couple minutes", "stay 5m", "wait 5mins"]) assert.equal(step({ ...late, at: "bar" }, x).state.t, 245, x);
 });
+
+test("fought by hand, it goes the way it went", () => {
+  for (const [scene, place] of [["collectors", "ropewalk"], ["warder", "customs"], ["eel", "lane"]]) for (const race of RACES) for (const cls of CLASSES) {
+    const s = { ...start({ name: "K", race, cls, past: "scribe" }), at: place, scene, t: 60, f: { wren: true, odd: true } }, F = stage(s).fight, labels = choices(s).map((c) => c.label);
+    assert.ok(F.hearts >= 2 && F.hearts <= 5); for (const k of ["good", "mid", "bad"]) {
+      assert.ok(labels.includes(F[k]));
+      const won = step(s, `by hand: won ${k}`), hurt = step(s, `by hand: won hurt ${k}`), lost = step(s, `by hand: lost ${k}`);
+      assert.equal(won.did, F[k]); assert.equal(won.state.hurt, 0); assert.ok(won.min <= 50); assert.equal(hurt.state.hurt, 1); assert.equal(hurt.min, 70); assert.equal(lost.state.hurt, 1); assert.equal(lost.min, 90);
+      for (const r of [won, hurt]) { assert.ok(r.state.f.beaten || r.state.f.free === "force" || r.state.f.eel); assert.doesNotMatch(r.state.text, /You lose/); } assert.match(lost.state.text, /You lose/); assert.ok(!lost.state.f.beaten && !lost.state.f.free && !lost.state.f.eel); assert.ok(!lost.state.scene && !stage(lost.state).fight);
+    }
+  }
+  const calm = start({ name: "K", race: "human", cls: "warrior", past: "scribe" }); assert.ok(!stage(calm).fight); assert.ok(!step(calm, "by hand: won good").state?.f.beaten);
+});

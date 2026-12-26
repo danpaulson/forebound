@@ -655,6 +655,20 @@ You say you're sorry.
 
 // ---------- scenes ----------
 
+// Fought with your own hands, from above, in the picture: how it went is how it went. The page says "by hand: won good",
+// with the move that did it (good, mid or bad), "won hurt" if you were knocked about, or "lost". Who you are is in the hearts.
+const HEARTS = (s, name) => Math.min(5, Math.max(2, 3 + might(s) - FIGHTS[name].need));
+const BEATEN = { collectors: "You do your best, and there are two of them. The tall one goes on talking the whole way through.", warder: "You do your best. He's got a good arm on him, for a man who sits down all night, and then he finds the whistle.", eel: "You do your best. There turns out to be more of it than you'd counted." };
+function byHand(s, input) {
+  const F = FIGHTS[s.scene], m = F && String(input).trim().match(/^by hand: (won|won hurt|lost) (good|mid|bad)$/i); if (!m) return null;
+  const how = m[1].toLowerCase(), move = F[m[2].toLowerCase()];
+  return c(move[0], "", [40, 90], () => {
+    s.scene = null;
+    if (how === "lost") { s.hurt++; return [90, `${BEATEN[Object.keys(FIGHTS).find((k) => FIGHTS[k] === F)]}\n\nYou lose.\n\n${F.lose}`]; }
+    if (how === "won hurt") { s.hurt++; return [70, `${move[2]}\n\nYou win it in the end, the long way, and it hurts to breathe in.\n\n${F.win(s)}`]; }
+    return [m[2].toLowerCase() === "good" ? 40 : 50, `${move[2]}${m[2].toLowerCase() === "bad" ? " You turn round in time." : ""}\n\n${F.win(s)}`];
+  });
+}
 function fightChoices(s, name) {
   const F = FIGHTS[name];
   const go = (bonus, text) => () => {
@@ -1051,7 +1065,7 @@ export function stage(s) {
     return { n: i + 1, label: ch.label, cost: cost(ch.range, s, ch).trim(), spot, ...(place ? { place, minutes: ch.range[0] } : {}) };
   });
   const shown = beats(s.text);
-  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, how: s.how || null, ...(s.over ? { fates: fates(s) } : {}), minute: s.t, things: s.over || /^(words|sixty)$/.test(s.scene) || FIGHTING[s.scene] ? [] : around(s), touched: s.touched || null, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
+  return { room, beats: shown, shots: [...new Set(shown.map((b) => b.shot).filter(Boolean))], scene: s.scene, ...(FIGHTS[s.scene] && !s.over ? { fight: { hearts: HEARTS(s, s.scene), good: FIGHTS[s.scene].good[0], mid: FIGHTS[s.scene].mid[0], bad: FIGHTS[s.scene].bad[0] } } : {}), how: s.how || null, ...(s.over ? { fates: fates(s) } : {}), minute: s.t, things: s.over || /^(words|sixty)$/.test(s.scene) || FIGHTING[s.scene] ? [] : around(s), touched: s.touched || null, f: s.f, hurt: s.hurt, tickets: s.tickets, who: { name: s.name, race: s.is[0], cls: s.is[1], past: s.is[2] }, options };
 }
 
 const SMALL = new Set("got now hey oi well ok okay then want can could should would will very some come on going here there mate like im ill lets ll re ve the a an to and of in on at it her his with for you your is i my go get that them so into she he they why keep just please up us we".split(" "));
@@ -1059,6 +1073,7 @@ const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s
 
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
+  const hand = byHand(s, input); if (hand) return hand;
   const got = settle(s, input); if (typeof got === "string" || s.scene === "words" || !got.range) return got;
   // Where a word had to be guessed at, nothing long and nothing final happens until you've said yes to it.
   const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || !!s.scene || /^(Give|Sell|Burn|Pass|Take|Hang|Tell (?!Nell you'll walk)|Knock|Break|Pull|Let|Leave)\b/.test(got.label), offered = list.some((ch) => ch.label === got.label);
