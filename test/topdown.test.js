@@ -309,3 +309,8 @@ test("the picture tips back with the two from the back still in it", async () =>
   const f = await set("warder"); await f.start(); const a = f.a, b = a.join("back1", a.who.warder.back, 200, 120); let changed = 0, seat; a.turn = async (up, s) => { seat = s; };
   CALM.matches = false; try { await a.leave(() => changed++); } finally { CALM.matches = true; } assert.equal(changed, 1); assert.equal(a.on, false); assert.equal(seat("back1", 0.2), null, "they are not in the room, so they fade"); assert.ok(seat("back1", 0.9).alpha > 0); assert.equal(b.late, true); f.close();
 });
+test("the third whistle has lost it, from that moment and whatever you say next", async () => {
+  Math.random = () => 0.5; const f = await set("warder", { hearts: 5 }); await f.start(); const a = f.a, w = a.cast.get("warder"), told = []; a.ondecided = (line) => (told.length ? false : !!told.push(line));
+  for (let n = 0; n < 60 * 60 && a.play.toots < 3; n++) { a.woke(); a.hero.y = 185; a.hero.x = w.x < 224 ? w.x + 60 : w.x - 60; a.tick(1 / 60); }
+  assert.deepEqual(told, ["by hand: lost bad"], "before they have got to you"); assert.equal(a.live, true); a.pause(); f.run(1); a.resume(); f.run(4, () => a.woke()); assert.deepEqual(f.sent, ["by hand: lost bad"]); a.set(); assert.equal(a.fixed, null); f.close();
+});

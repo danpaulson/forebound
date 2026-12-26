@@ -150,6 +150,7 @@ function warder(a) {
   }
   // The third one: here they are.
   function come() {
+    a.doom("bad");
     for (const s of dark) s.visible = false; st("over", 9); a.arrow.visible = false; a.quiet(w); w.do("idle");
     rush = [-1, 1].map((k) => { const b = a.join("back" + k, a.who.warder.back, map.home.x + k * 7, map.eye.far + 10); b.k = k; b.pace = 13; return b; }); a.sound.sfx("door"); a.world.shake(0.2);
   }

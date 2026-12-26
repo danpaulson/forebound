@@ -1078,9 +1078,11 @@ const MIDFIGHT = {
   collectors: { help: "Nobody on the Ropewalk opens a window. That's how they've still got windows.", his: "He's seen that done, and by people who were good at it.", sorry: "The tall one says he's sorry too. He says it very well.", other: "There isn't time for anything clever. One of them talks, and the other one's got a bad knee." },
   eel: { help: `"Not the face," says Odd, from a good way back. "It likes that."`, his: "The eel watches you think about it.", sorry: "It hasn't got ears. You check, as far as anybody can.", other: "There isn't time for anything clever. It goes where the light goes." },
 };
+// Would it change anything besides the clock? Then it is something you did, even in a fight.
+const alters = (s, input) => { const t = structuredClone(s), was = JSON.stringify([t.f, t.at, t.scene, t.hurt, t.tickets]); try { settle(t, input).fn(); } catch { return true; } return JSON.stringify([t.f, t.at, t.scene, t.hurt, t.tickets]) !== was; };
 function midfight(s, input, got) {
   const L = MIDFIGHT[FIGHTS[s.scene] && s.scene], x = String(input).toLowerCase(); if (!L) return null;
-  if (typeof got === "string" ? !/^That isn't something you can do just now/.test(got) : !got?.label || choices(s).some((c) => c.label === got.label) || !/\b(his|him|he|their|them|its|it|eel)\b/.test(x) && !(s.scene === "warder" && /\blantern\b/.test(x))) return null;
+  if (typeof got === "string" ? !/^That isn't something you can do just now/.test(got) : !got?.label || choices(s).some((c) => c.label === got.label) || !/\b(his|him|he|their|them|its|it|eel)\b/.test(x) && !(s.scene === "warder" && /\blantern\b/.test(x)) || (got.fn && alters(s, input))) return null;
   if (/\b(help|call|shout|ask|tell)\b.*\b(wren|odd|nell|somebody|someone|anyone|anybody|help)\b|^help\b/.test(x)) return L.help;
   if (/\b(sorry|surrender|give up|apologi[sz]e|money|pay|bribe|please|peace|sing)\b/.test(x)) return L.sorry;
   if (/\b(dodge|duck|jump|roll|block|parry)\b/.test(x) && !/\bon (its|his)\b/.test(x)) return "That's one for your feet. Keep them moving, and hit when it's missed you.".replace("it's", s.scene === "eel" ? "it's" : "he's");

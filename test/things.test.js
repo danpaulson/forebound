@@ -321,4 +321,5 @@ test("in the middle of a fight, the answer is about the fight", () => {
     ["eel", "lane", [["ask Odd for help", /Not the face/], ["feed it", /watches you/], ["duck", /it's missed you/]]],
   ]) for (const [say, want] of list) { const s = at({ scene, at: place, f: { ...f } }), t0 = s.t, r = step(s, say); assert.match(r.error || "", want, say); assert.equal(s.t, t0); }
   assert.match(step(at({ scene: "warder", at: "customs", f: { ...f } }), "grab the whistle").did, /^Crowd him/); // and what he can do, he still does
+  for (const [say, flag] of [["blow out their lamp", "ropelampout"], ["kick the coils at them", "coilsdown"]]) { const s = at({ scene: "collectors", at: "ropewalk", f: { ...f } }), r = step(s, say); assert.ok(!r.error, say); assert.ok(r.state?.f?.[flag] ?? s.f[flag], say); }
 });
