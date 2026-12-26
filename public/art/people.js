@@ -570,8 +570,8 @@ function eel() { // as thick as your waist
   return { w, h, foot, body: 48, side: swim, front: swim, back: swim, idle: coil, extra: { coil, lunge } };
 }
 
-function make(name) {
-  const L = LOOK[name], b = L?.b;
+function make(name, as) {
+  const L = as || LOOK[name], b = L?.b;
   switch (name) {
     case "nellwall": { const lan = item("lantern"); return sheet(L, {}, { swing: 0.7, side: { na: reach(9, 8), item: lan }, front: { ar: to(8, 7), items: [null, lan] }, idlePose: { ar: to(8, 7), items: [null, lan] } }); }
     case "nell": {
@@ -671,6 +671,7 @@ const TOPS = {
   wren: [null, {}], wrencoat: [null, {}],
 };
 TOPS.tallbare = TOPS.tall; const BARE = { tallbare: { ...LOOK.tall, hat: null } }; // what happens to his hat
+Object.defineProperty(PEOPLE, "tallbare", { configurable: true, get() { const v = make("tall", BARE.tallbare); Object.defineProperty(PEOPLE, "tallbare", { value: v }); return v; } }); // and back in the room he hasn't got it either
 export const TOPPER = () => { const p = new Pix(16, 13); topper(p, "front", 3, 9, 0); return p.outline(C.ink); };
 const tops = {};
 export const TOP = (n) => (tops[n] ||= (() => { const l = BARE[n] || LOOK[n], make = (k) => ({ ...l, b: squat(k)(l.b) }), [arms, o] = TOPS[n] || [null, {}]; return { ...above(make(1), arms, o), tilt: leanings(make) }; })());

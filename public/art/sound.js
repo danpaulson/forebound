@@ -440,6 +440,9 @@ export class Sound {
       case "clack": // or only a stick
         noise(0, 2900, 0.045, 0.16, 900); play("triangle", 0, 610, 0.07, 0.09, { to: 270 }); play("triangle", 0.03, 402, 0.06, 0.05, { to: 190 });
         break;
+      case "clang": // off his iron: nothing came of it
+        ring(0, 1720, 0.16, 0.06); noise(0, 5200, 0.05, 0.1, 2400);
+        break;
       case "fight_win":
         [62, 65, 69, 76, 74].forEach((n, i) => play("pulse", i * 0.096, hz(n), i === 4 ? 0.5 : 0.12, 0.06));
         break;

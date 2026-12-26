@@ -1,0 +1,55 @@
+// A fight from above without a browser: the page is a few stand-ins, the fight is the real one. And people to play it.
+import { setMaxListeners } from "node:events";
+const page = new EventTarget(), doc = new EventTarget(); setMaxListeners(0, page, doc); export const made = { canvases: 0 };
+class HTMLCanvasElement { getContext() { return { putImageData() {} }; } }
+Object.assign(globalThis, {
+  HTMLCanvasElement, matchMedia: () => ({ matches: true, addEventListener() {} }), // reduced motion: straight in, no turn
+  addEventListener: page.addEventListener.bind(page), document: Object.assign(doc, { createElement: () => (made.canvases++, new HTMLCanvasElement()) }),
+  ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } },
+});
+const { Container, Texture } = await import("../../public/lib/pixi.min.mjs"), { Above } = await import("../../public/game/topdown.js"), { World } = await import("../../public/game/world.js");
+export const { BRAWLS, LINES, outcome } = await import("../../public/game/brawl.js");
+const { HEROTOP, TOP } = await import("../../public/art/people.js"), ropewalk = (await import("../../public/art/top/ropewalk.js")).default;
+export { page, doc };
+
+const press = (type, o = {}) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code: "", repeat: false, ...o }));
+export const key = (code, repeat = false) => press("keydown", { code, repeat }), up = (code) => press("keyup", { code });
+export const touch = (el, type, x, y, o = {}) => el.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, pointerType: "mouse", buttons: 1, clientX: x, clientY: y, ...o }));
+const sheets = {}, hero = (race, cls) => (sheets[race + cls] ||= HEROTOP(race, cls));
+export const dice = (seed) => { let n = seed; return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk", at: { x: 170, y: 150 }, who: () => ({ tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } }) } };
+export async function fight(scene = "collectors", { hearts = 3, race = "human", cls = "warrior" } = {}) {
+  const nothing = () => {}, sent = [], el = Object.assign(new EventTarget(), { caught: [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 540 }), setPointerCapture(id) { this.caught.push(id); } }), F = SCENES[scene];
+  const world = { app: { renderer: { render: nothing } }, root: new Container(), scene: new Container(), actors: new Map([["hero", { ...F.at, flip: false, scale: () => 1 }]]), room: { id: F.room, w: 320 }, el, dpr: 1, zoom: 3, sw: 390, sh: 540, vw: 130, fx: 2, time: 0, shakeT: 0, snap: nothing, skip: nothing, dissolve: nothing, flicker: nothing, forget: (s) => s.clear(), shake: nothing, lamp: () => new Container(), shadowTex: () => Texture.EMPTY, taps: World.prototype.taps, at: () => ({ x: 1, y: 1 }) };
+  const a = new Above(world, { sfx: nothing }); a.listen(el); world.taps(el); a.onend = (k) => { sent.push(k); a.answer?.(k); };
+  const start = () => a.begin(F.map, { minute: 60, f: {} }, { hero: { sheet: hero(race, cls) }, ...F.who() }, BRAWLS[scene], hearts).then(() => { a.hero.throws = { ranger: "bow", wizard: "spark" }[cls]; });
+  const run = (sec, each) => { for (let t = 0; t < sec; t += 1 / 60) { each?.(t); a.tick(1 / 60); } };
+  return { a, el, sent, world, start, run, get h() { return a.hero; }, close() { a.close(); for (const c of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) up(c); } };
+}
+
+// ---------- players ----------
+// masher: straight at him, hitting all the way. watcher: sees everything a quarter of a second late, keeps off, and goes in when it is time to.
+const LEFT = { front: [1, 0], back: [-1, 0] }, leftOf = (b) => (b.dir === "side" ? (b.flip ? [0, 1] : [0, -1]) : LEFT[b.dir]);
+export const PLAYERS = {
+  collectors: {
+    masher: (rnd) => { let wob = 0, n = 0; return (s, a) => { if (n++ % 20 === 0) wob = (rnd() - 0.5) * 1.2; const x = s.short.x - s.hero.x, y = s.short.y - s.hero.y, k = Math.atan2(y, x) + wob; a.stick(Math.cos(k), Math.sin(k), true); if (Math.hypot(x, y) < 45 && n % 12 === 0) a.strike(); }; },
+    watcher: (rnd) => { let last = 0, t = 0; return (s, a, now) => {
+      t += 1 / 60; const h = now.hero, b = s.short, [lx, ly] = leftOf(b), d = Math.hypot(h.x - b.x, h.y - b.y) || 1, flown = a.hero.throws, R = flown ? 40 : 20; let x = 0, y = 0;
+      const gx = b.x + lx * R - h.x, gy = b.y + ly * R - h.y, at = ((h.x - b.x) * lx + (h.y - b.y) * ly) / d;
+      if (b.act === "rub" && s.back <= 0) { if (at > 0.62 && d < R + 9) { if (t - last > 0.4) { a.stick(b.x - h.x, b.y - h.y, true); a.hero.face(b.x - h.x, b.y - h.y); a.strike(); last = t; return; } } else { x = gx; y = gy; if (Math.hypot(b.x - h.x, b.y - h.y) < 16) { x = h.x - b.x; y = h.y - b.y; } } }
+      else if (b.act === "strike") { x = h.x - b.x; y = h.y - b.y; if (h.x < 180 && x < 0) x = 0; if (h.x > 262 && x > 0) x = 0; if (h.y > 235 && y > 0) { y = 0; x = h.x < 224 ? 1 : -1; } if (Math.hypot(x, y) < 1) y = h.y < 170 ? 1 : -1; }
+      else { const want = d < 30 ? 1 : d > 52 ? -1 : 0; x = (h.x - b.x) * want; y = (h.y - b.y) * want; if (want > 0 && (h.x < 182 || h.x > 262 || h.y > 235 || h.y < 118)) { x = 224 - h.x; y = 175 - h.y; } if (!want && rnd() < 0.03) x = rnd() - 0.5; }
+      const q = Math.hypot(x, y); a.stick(q ? x / q : 0, q ? y / q : 0, true); }; },
+    doorman: () => { let last = 0, t = 0, n = 0; return (s, a, now) => { t += 1 / 60; const h = now.hero, open = s.short.act === "rub", x = (open ? 160 : 147) - h.x, y = 184 - h.y, d = Math.hypot(x, y); if (d > 2.5) a.stick(x / d, y / d, true); else if (n++ % 90 === 0) a.stick(0, y >= 0 ? 1 : -1, true); else a.stick(0, 0, true); if (open && h.x > 154 && Math.hypot(s.short.x - h.x, s.short.y - h.y) < 30 && t - last > 0.4) { a.hero.face(1, 0); a.strike(); last = t; } }; },
+    talker: (rnd) => { const w = PLAYERS.collectors.watcher(rnd); let n = 0; return (s, a, now, t) => { if (s.tall.act === "down") return w(s, a, now, t); const x = s.tall.x - now.hero.x, y = s.tall.y - now.hero.y, d = Math.hypot(x, y) || 1; a.stick(x / d, y / d, true); if (d < 26 && n++ % 24 === 0) a.strike(); }; },
+  },
+};
+// Plays one through and says how it went.
+export async function play(scene, who, seed, o = {}) {
+  const was = Math.random, rnd = (Math.random = dice(seed)); try {
+    const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i }; }; let t = 0;
+    for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); }
+    const r = { how: f.sent[0] || "nothing", t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
+  } finally { Math.random = was; }
+}
