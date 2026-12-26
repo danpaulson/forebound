@@ -649,7 +649,7 @@ You say you're sorry.
     });
   }
   // You said eleven, and it isn't yet.
-  if (s.at === "bar" && f.nell === 2 && f.nellword && !f.walked && !f.sent && !f.nellAway && s.t >= 180 && s.t < 225) add("Sit with Nell until eleven", "sit wait nell eleven stay with", [240 - s.t, 240 - s.t], () => [240 - s.t, `You sit down next to her. Neither of you says much. She tells you the names of the people in the letters, in case it comes up. At eleven she gets down off her stool, and does up her coat, one button at a time, from the bottom.`]);
+  if (s.at === "bar" && f.nell === 2 && f.nellword && !f.walked && !f.sent && !f.nellAway && s.t >= 180 && s.t < 225) add("Sit with Nell until eleven", "sit wait nell eleven stay with", [240 - s.t, 240 - s.t], () => [240 - s.t, `You sit down next to her. Neither of you says much. She tells you the names of the people in the letters, in case it comes up. At eleven she does up her coat, one button at a time, from the bottom.`]);
   return out;
 }
 
@@ -1186,7 +1186,7 @@ It's a while before either of you says anything else.
   const asks = /\?|^(ask|who|what|where|why|how|when|is|are|does|do|did|can|tell|say|talk)\b/.test(low), going = !asks && (/\b(go|walk|head|run|travel|back to|return|leave for|visit)\b/.test(low) || !/\b(got|have|had|your|my|like|love|hate|nice|see|saw|is|was)\b/.test(low) && want.every((w) => tokens(Object.values(PLACES).concat(Object.values(GO_KEYS)).join(" ")).includes(w)));
   // Talking to somebody never breaks a door down.
   const talk = /^(i |i'll |let me )?(ask|tell|talk|speak|say|chat|greet)\b/.test(low), deed = /^(Break|Let yourself|Go in at|Have it out|Get Wren|Write out|Go door|Point|Climb|Lift|Pass|Unload|Play|Dig|Coax|Burn|Turn|Whistle|Take)/;
-  const scored = list.filter((ch) => (going || !TRAVEL.test(ch.label)) && !(talk && deed.test(ch.label) && !(/\b(everyone|everybody|them all|all of them|people|neighbours|street)\b/.test(low) && !/\b(how|why|what|if|whether)\b/.test(low)))).map((ch) => {
+  const scored = list.filter((ch) => (!/^Sit with Nell until/.test(ch.label) || /\b(eleven|11|until|till|til)\b/.test(low)) && (going || !TRAVEL.test(ch.label)) && !(talk && deed.test(ch.label) && !(/\b(everyone|everybody|them all|all of them|people|neighbours|street)\b/.test(low) && !/\b(how|why|what|if|whether)\b/.test(low)))).map((ch) => {
     const label = tokens(ch.label), all = new Set([...label, ...tokens(ch.keys)]), hits = want.filter((w) => all.has(w)).length;
     // Somebody's name is who you're saying it to. It isn't held against the rest of the sentence.
     const names = want.filter((w) => /^(nell|wren|odd|marrow|pim)$/.test(w) && !all.has(w)).length, solid = want.some((w) => all.has(w) && !WEAK.has(w)); if (!solid) return [0, ch, 0];
@@ -1252,7 +1252,7 @@ function plainMeaning(s, raw, low, list, asking) {
   if (at === "customs") {
     if (f.bond === "have" && has(/^((i|i'll|just|please|ok|then|now|let's) )*burn (it|this|that|the bond|the paper|wren'?s bond)\b/) && !has(/\b(down|nell|deed|customs|door|roof|place)\b/)) return option(/^Burn the bond/) || null;
     if (f.wren && !f.free && !(f.sent && !f.spoiled) && !asking && has(/\b(let'?s|we|come on|cmon)\b/) && has(/\b(ferry|dock|boat|pub|bar|go|leave)\b/) && !has(/\bburn|fight|drain|roof|front\b/)) { const to = has(/\b(ferry|dock|boat)\b/) ? "Go to the ferry dock" : null; return `"I'd love to," says Wren, and rattles the grating.${to ? ` If you mean "${to}", say yes.` : ""}`; }
-    if (elf && has(/\b(climb|go|get) (on|up|onto|up on|up to)?\b.*\broof\b/)) { const up = option(/^Get Wren.*roof/); if (up) return /\bwren\b/.test(low) ? up : `If you mean "${up.label}", say yes.`; return say("It's thirty foot of ivy. To you, that's a staircase. You ought to find out which window first."); }
+    if (elf && has(/\b(climb|go|get) (on|up|onto|up on|up to)?\b.*\broof\b/)) { const up = option(/^Get Wren.*roof/); if (up) return /\bwren\b/.test(low) && !asking ? up : `If you mean "${up.label}", say yes.`; return say("It's thirty foot of ivy. To you, that's a staircase. You ought to find out which window first."); }
   }
   if (elf && /^(lane|ropewalk|dock)$/.test(at) && has(/\bclimb\b.*\broof\b|\b(go|get) (up )?on(to)? the roof\b/)) return say(["You go up it the way other people go up stairs. There's a lot of rain up there, and a very good view of more of it. You come down again.", "You go up again. It hasn't stopped up there either."], "elfroof");
   if (at === "dock") {
@@ -1263,18 +1263,18 @@ function plainMeaning(s, raw, low, list, asking) {
   }
   if (at === "lane") {
     const inside = has(/\b(eel|monster|creature|beast)\b/) || (has(/\b(living|lives|alive|moved|moving|hiding)\b/) && has(/^(what|who|is|look|see)/) && !has(/\b(you|odd|pim|for a living)\b/)) || has(/^what'?s? (is )?(in|inside) (it|there|the (wreck|boat))\b/);
-    if (inside && !has(/\b(fight|kill|hit|attack|climb|grab|swing|strike|stab|whack|punch|kick)\b/)) {
+    if (inside && !has(/\b(fight|kill|hit|attack|climb|grab|swing|strike|stab|whack|punch|kick|coax|calm|soothe|charm|lure|tempt|shift|move|scare|get rid|persuade|ask)\b/)) {
       if (f.dug || f.eel) return say("It's gone. It left without looking round, which is more than most people manage.");
       if (has(/\b(pet|stroke|touch|pat|feed|tickle|cuddle|hug|kiss)\b/)) return say(["You put your hand out over the water. Something comes up to have a look at it, and it's got a lot of small teeth. You take your hand back, and count it.", "You keep them in your pockets."], "peteel");
       if (has(/\b(talk|speak|say|hello|hi|sing|whistle)\b/)) return say("You say hello. It stops moving, to listen. It isn't a friendly sort of listening.");
       return say(["You hold your lamp out. Something as thick as your waist goes round the gate chain, and goes on going round it for longer than you'd like. It's an eel. You'd hoped it might be several.", "It's still going round. You haven't found the end of it."], "eel");
     }
-    if (has(/\b(lend|loan|borrow|give me|gimme|can i have|let me have|have a lend)\b.*\b(handle|crank)\b/) && !f.handle && f.odd) return option(/^Ask Odd for the loan/) || say(f.lane === "dry" || f.dug ? "\"It's wanted here,\" says Odd." : [`"That stays on its hook," says Odd, without turning round, "till there's a gate to put it on."`, `"You've asked," says Odd. "I've not changed."`], "lend");
+    if (has(/\b(lend|loan|borrow|give me|gimme|can i have|let me have|have a lend)\b.*\b(handle|crank)\b/) && !f.handle && f.odd && (!f.hill || f.up || f.dug)) return option(/^Ask Odd for the loan/) || say(f.lane === "dry" || f.dug ? "\"It's wanted here,\" says Odd." : [`"That stays on its hook," says Odd, without turning round, "till there's a gate to put it on."`, `"You've asked," says Odd. "I've not changed."`], "lend");
     if (!f.hill && !f.up && has(/\b(tell|warn|pim|girl)\b/) && has(/\b(flood\w*|get out|run|leave|drown\w*|uphill|go home|not safe|dangerous)\b/) && has(/\b(pim|girl|kid|child|her)\b/)) return say([`"Mr Odd says when," says Pim. She looks at the water in the channel, and then at the cat. She moves the cat up a step.`, `"I'm on the third step," says Pim. "It's only ever come to two."`], "warnpim");
   }
   if (at === "ropewalk") {
     const out = option(/^Have it out/);
-    if (out && !asking && !has(/\bhat\b/) && ((has(/\b(hit|kick|punch|fight|attack|whack|thump|stamp|break|smash|trip)\b/) && has(/\b(short|tall|one|ones|knee|men|man|them|em|collectors?|creeps?|thugs?|both)\b/)) || (has(/\b(give|gimme|hand|want)\b/) && has(/\bpurse\b/) && !has(/\b(to nell|nell the|nell her)\b/)))) return out;
+    if (out && !asking && !has(/\bhat\b|\b(tell|ask|order|steal|lift|nick|pinch|pickpocket|persuade|talk|trick|swipe|sneak)\b/) && ((has(/\b(hit|kick|punch|fight|attack|whack|thump|stamp|break|smash|trip)\b/) && has(/\b(short|tall|one|ones|knee|men|man|them|em|collectors?|creeps?|thugs?|both)\b/)) || (has(/\b(give|gimme|hand|want)\b/) && has(/\bpurse\b/) && !has(/\b(to nell|nell the|nell her)\b/)))) return out;
     if (f.handle === "have" && !asking && has(/^((i|i'll|let me|just|please|ok|then|now|try to|try) )*(use|try|put)\b.*\b(handle|crank)\b/) && has(/\b(office|marrow'?s?|box|drawers?|lock|door)\b/)) return option(/^(Let yourself into|Break into) Marrow's/) || null;
   }
   return null;

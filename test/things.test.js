@@ -273,3 +273,11 @@ test("the fifth blind player", () => {
   assert.doesNotMatch(say(at({ at: "lane", f: { did_cat: true } }), "Ask the old man what's wrong with the gate"), /A girl of about six/); assert.match(say(at({ at: "lane" }), "Ask the old man what's wrong with the gate"), /A girl of about six/);
   const later = step(at({ at: "customs", t: 285, f: { free: "bond", wren: true, know: true } }), "wren, i signed your name on it"); assert.ok(later.state.f.did_later);
 });
+
+test("and what Codex found in the fifth player's round", () => {
+  assert.ok(!step(at({ at: "customs", t: 250, f: { wren: true } }, { race: "wood elf" }), "How do I get Wren out over the roof?").state?.f.free);
+  for (const x of ["coax the eel", "calm the eel"]) { const r = step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), x); assert.match(r.did || r.ask || "", /^Coax|eel/i, x); assert.doesNotMatch(r.state?.text || "", /hold your lamp out/); }
+  assert.notEqual(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { past: "soldier" }), "tell them to hand over the purse").state?.scene, "collectors"); assert.match(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { cls: "rogue" }), "i want to steal the purse").did, /^Lift/);
+  const s = at({ t: 190, f: { nell: 2, nellword: true, marrow: true } }), r = step(s, "sit with nell and talk"); assert.ok(!r.state || r.state.t - s.t < 15); assert.equal(step(s, "sit with nell until eleven").state.t, 240);
+  assert.doesNotMatch(say(at({ at: "lane", t: 200, f: { odd: true, hill: true, lane: "woken" } }), "ask odd to lend me the handle") || "", /stays on its hook/);
+});
