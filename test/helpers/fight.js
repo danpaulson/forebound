@@ -9,7 +9,7 @@ Object.assign(globalThis, {
 });
 const { Container, Texture } = await import("../../public/lib/pixi.min.mjs"), { Above } = await import("../../public/game/topdown.js"), { World } = await import("../../public/game/world.js");
 export const { BRAWLS, LINES, outcome } = await import("../../public/game/brawl.js");
-const { HEROTOP, TOP } = await import("../../public/art/people.js"), ropewalk = (await import("../../public/art/top/ropewalk.js")).default, customs = (await import("../../public/art/top/customs.js")).default;
+const { HEROTOP, TOP } = await import("../../public/art/people.js"), ropewalk = (await import("../../public/art/top/ropewalk.js")).default, customs = (await import("../../public/art/top/customs.js")).default, lane = (await import("../../public/art/top/lane.js")).default, { sheet: eeltop } = await import("../../public/art/top/eel.js");
 export { page, doc };
 
 const press = (type, o = {}) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code: "", repeat: false, ...o }));
@@ -19,7 +19,8 @@ const sheets = {}, hero = (race, cls) => (sheets[race + cls] ||= HEROTOP(race, c
 export const dice = (seed) => { let n = seed; return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk", at: { x: 170, y: 150 }, who: () => ({ tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } }) },
-  warder: { map: { ...customs, bare: null }, room: "customs", at: { x: 130, y: 150 }, who: () => ({ warder: { sheet: TOP("warder"), at: customs.home } }) } };
+  warder: { map: { ...customs, bare: null }, room: "customs", at: { x: 130, y: 150 }, who: () => ({ warder: { sheet: TOP("warder"), at: customs.home } }) },
+  eel: { map: { ...lane, bare: null }, room: "lane", at: { x: 200, y: 150 }, who: () => ({ eel: { sheet: eeltop(), at: lane.root }, odd: { sheet: TOP("odd"), at: lane.odd } }) } };
 export async function fight(scene = "collectors", { hearts = 3, race = "human", cls = "warrior" } = {}) {
   const nothing = () => {}, sent = [], el = Object.assign(new EventTarget(), { caught: [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 540 }), setPointerCapture(id) { this.caught.push(id); } }), F = SCENES[scene];
   const world = { app: { renderer: { render: nothing } }, root: new Container(), scene: new Container(), actors: new Map([["hero", { ...F.at, flip: false, scale: () => 1 }]]), room: { id: F.room, w: 320 }, el, dpr: 1, zoom: 3, sw: 390, sh: 540, vw: 130, fx: 2, time: 0, shakeT: 0, snap: nothing, skip: nothing, dissolve: nothing, flicker: nothing, forget: (s) => s.clear(), shake: nothing, lamp: () => new Container(), shadowTex: () => Texture.EMPTY, taps: World.prototype.taps, at: () => ({ x: 1, y: 1 }) };
@@ -60,10 +61,20 @@ PLAYERS.warder = {
   brute: (() => { let was = "", n = 0; return warder((b, d) => { n = b.act === "strike" && b.i === 0 ? (was === "strike" ? n + 1 : 0) : 99; was = b.act; return n < 9 && d < 34 ? "in" : b.act === "strike" ? "off" : ""; }, 34); })(),
   waiter: warder((b) => (b.act === "reach" && b.i === 3 ? "in" : b.act === "strike" ? "off" : ""), 34),
 };
+// The eel. It draws back: out of its way, to the side with the most room, and once.
+const eeler = (calm) => (rnd) => { let last = 0, t = 0, way = 0; const hit = (a, x, y) => { if (t - last > 0.4) { a.hero.face(x, y); a.strike(); last = t; } }, aside = (a, h, b) => { way ||= h.y > 166 ? -1 : 1; press2(a, -0.15, way); if ((h.y < 130 && way < 0) || (h.y > 204 && way > 0)) press2(a, -1, 0); }; return (s, a, now) => { t += 1 / 60; const h = now.hero, b = s.eel, x = b.x - h.x, y = b.y - h.y; if (b.mood !== "draw" && b.mood !== "bite") way = 0; calm({ a, h, b, x, y, d: Math.hypot(x, y) || 1, hit, aside, rnd, now }); }; };
+PLAYERS.eel = {
+  masher: (rnd) => { let wob = 0, n = 0; return (s, a) => { if (n++ % 20 === 0) wob = (rnd() - 0.5) * 1.2; const x = s.eel.x - s.hero.x, y = s.eel.y - s.hero.y, k = Math.atan2(y, x) + wob; a.stick(Math.cos(k), Math.sin(k), true); if (Math.hypot(x, y) < 45 && n % 12 === 0) a.strike(); }; },
+  watcher: eeler(({ a, h, b, x, y, d, hit, aside }) => { if (b.mood === "draw" || b.mood === "bite") aside(a, h, b); else if (b.mood === "lies") { press2(a, x, y); if (d < (a.hero.throws ? 60 : 26)) hit(a, x, y); } else press2(a, 222 - h.x, 165 - h.y); }),
+  // steps in as it draws back, takes hold, and then gets out of the way
+  holder: (rnd) => { let since = 0; return eeler(({ a, h, b, x, y, d, hit, aside }) => { since = b.mood === "draw" ? since + 1 : 0; if (b.mood === "draw" && since < 16 && d < 50) { press2(a, x, y); if (d < (a.hero.throws ? 45 : 35)) hit(a, x, y); } else if (b.mood === "draw" || b.mood === "bite") aside(a, h, b); else if (b.mood === "lies") press2(a, 212 - h.x, 166 - h.y); else press2(a, d > 32 && d < 60 ? x : 222 - h.x, d > 32 && d < 60 ? y : 165 - h.y); })(rnd); },
+  // down the steps, up again when it comes, and down again
+  diver: eeler(({ a, h, b, hit }) => { const go = (x, y) => press2(a, x - h.x, y - h.y); if (b.mood === "draw" || b.mood === "bite") return go(h.x > 280 ? 262 : 240, h.x > 280 ? 194 : 160); if (h.x < 276 && Math.abs(h.y - 192) > 6) return go(270, 192); if (h.x < 297) return go(302, 192); press2(a, 0, 0); hit(a, 1, 0); }),
+};
 // Plays one through and says how it went.
 export async function play(scene, who, seed, o = {}) {
   const was = Math.random, rnd = (Math.random = dice(seed)); try {
-    const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i }; }; let t = 0;
+    const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i, mood: b.mood }; }; let t = 0;
     for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); o.each?.(f.a, seen.length); }
     const r = { how: f.sent[0] || "nothing", foe: f.a.play.foe.act, you: f.h.act, t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
   } finally { Math.random = was; }
