@@ -69,7 +69,7 @@ export const flyer = { // what leaves the hand of anybody who doesn't have to be
 };
 
 // ---------- somebody, from above ----------
-class Body {
+export class Body {
   constructor(a, id, sheet, x, y) {
     Object.assign(this, { a, id, sheet, x, y, dir: "front", flip: false, act: "idle", t: Math.random(), vx: 0, vy: 0, r: 6 });
     this.view = new Container(); this.shadow = new Sprite(a.world.shadowTex(sheet.body * 1.25)); this.shadow.anchor.set(0.5); this.shadow.alpha = 0.5; this.body = new Sprite(); this.edge = new Sprite(); this.edge.blendMode = "add"; this.view.addChild(this.shadow, this.body, this.edge); a.people.addChild(this.view);

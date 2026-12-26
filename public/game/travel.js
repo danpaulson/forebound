@@ -22,6 +22,8 @@ export const inside = (place, x, y) => { const d = DOORS[place]; return Math.abs
 export const journey = (to, told) => (a) => {
   const h = a.hero, friend = a.cast.get("friend"), way = wayTo(to, (x, y) => a.clear(x, y, 10)), d = DOORS[to], whole = Math.max(60, way.left(h.x, h.y)); let done = false, near = null, best = whole; const trail = [];
   a.speed = SPEED; if (friend) friend.ghost = true;
+  // The furthest you can see to walk, of the next few steps: never round a corner.
+  const ahead = () => { for (let n = 8; n > 1; n--) { const [x, y] = way.next(h.x, h.y, n); let ok = true; for (let i = 1; i < 9 && ok; i++) ok = a.clear(h.x + ((x - h.x) * i) / 8, h.y + ((y - h.y) * i) / 8, h.r || 6, h); if (ok) return [x, y]; } return way.next(h.x, h.y, 1); };
   const arrive = () => { if (done) return; done = true; a.arrow.visible = false; told.there(); };
   return {
     foe: null, struck: () => false, beaten() {}, arrive,
@@ -32,7 +34,7 @@ export const journey = (to, told) => (a) => {
       if (friend) { const l = trail.at(-1); if (!l || len(l[0] - h.x, l[1] - h.y) > 3) trail.push([h.x, h.y]); while (trail.length > 9) trail.shift(); const [x, y] = trail[0], q = len(x - friend.x, y - friend.y); if (trail.length > 8 && q > 2) { const v = Math.min(110, q / dt); friend.face(x - friend.x, y - friend.y); friend.x += ((x - friend.x) / q) * v * dt; friend.y += ((y - friend.y) / q) * v * dt; if (friend.act !== "walk") friend.do("walk"); } else if (friend.act === "walk") friend.do("idle"); }
       // over the door, if you can see it; if not, beside you, pointing down the street that leads there
       const s = a.arrow, seen = a.sees(d.x, d.y), b = Math.abs(Math.sin(a.time * 6)) * 4; if (seen) { s.texture = a.pointer(d.way[1] < 0 ? 6 : 2, a.time); s.position.set(d.x, Math.round(d.way[1] < 0 ? d.y + 16 + b : d.y - 22 - b)); if (len(h.x - d.x, h.y - d.y) < 26) s.visible = false; else s.visible = true; }
-      else { const [x, y] = way.next(h.x, h.y - 0, 7), t = Math.atan2(y - h.y, x - h.x), u = Math.cos(t), v = Math.sin(t); s.visible = true; s.texture = a.pointer(Math.round((t / Math.PI) * 4) & 7, a.time); s.position.set(Math.round(h.x + u * (30 + b)), Math.round(h.y - 14 + v * (32 + b))); }
+      else { const [x, y] = ahead(), t = Math.atan2(y - h.y, x - h.x), u = Math.cos(t), v = Math.sin(t); s.visible = true; s.texture = a.pointer(Math.round((t / Math.PI) * 4) & 7, a.time); s.position.set(Math.round(h.x + u * (30 + b)), Math.round(h.y - 14 + v * (32 + b))); }
     },
   };
 };

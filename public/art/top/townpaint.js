@@ -12,9 +12,9 @@ const TILE = [[C.ink, C.wood0, C.plum0, C.wood1, C.wood1, C.wood2, C.wood3], [C.
 const GREY = [[C.night0, C.stone0, C.stone1, C.stone2, C.stone3, C.stone4, C.stone5], [C.stone0, C.wood1, C.stone2, C.wood3, C.stone4, C.wood5, C.lamp4]];
 
 // Lamp posts that stand in the street. [x, foot]
-const POSTS = [[256, 137], [452, 137], [108, 216], [482, 216], [297, 329], [493, 329], [66, 329], [552, 385]];
+const POSTS = [[256, 137], [452, 137], [124, 214], [506, 214], [339, 331], [513, 331], [66, 329], [552, 385]];
 const SLUNG = [[276, 274, 52], [465, 282, 52]];
-export const SOLID = [...POSTS.slice(0, 7).map(([x, y]) => [x - 3, y - 4, 7, 5]), [320, 86, 22, 12], [66, 152, 26, 7], [168, 152, 28, 6], [104, 324, 48, 8], [204, 324, 46, 9], [386, 118, 8, 10], [381, 98, 13, 11], [388, 68, 6, 5], [438, 230, 5, 92], [478, 316, 12, 14]];
+export const SOLID = [...POSTS.slice(0, 7).map(([x, y]) => [x - 3, y - 4, 7, 5]), [320, 86, 22, 12], [76, 152, 26, 7], [155, 152, 28, 6], [117, 324, 37, 8], [207, 324, 31, 9], [381, 98, 13, 11], [388, 68, 6, 5]];
 
 // ---------- light ----------
 // pools for the ground: [x, y, rx, ry, strength]; `far` ones are lamps that also get a point of light on the page
@@ -199,8 +199,8 @@ function innFront(p, L, on, wins, f) {
   p.rect(sx + 5, sy - 2, 1, 3, C.stone4).rect(sx + 18, sy - 2, 1, 3, C.stone4).rect(sx + 1, sy, 22, 24, C.ink).rect(sx + 2, sy + 1, 20, 22, C.lamp1).rect(sx + 3, sy + 2, 18, 20, C.wood0).rect(sx + 2, sy + 1, 20, 1, C.lamp3);
   p.poly([[sx + 6, sy + 4], [sx + 18, sy + 4], [sx + 16, sy + 20], [sx + 8, sy + 20]], C.stone5).poly([[sx + 7, sy + 4], [sx + 17, sy + 4], [sx + 15, sy + 19], [sx + 9, sy + 19]], C.night1).poly([[sx + 8, sy + 11], [sx + 16, sy + 11], [sx + 15, sy + 19], [sx + 9, sy + 19]], C.lamp2); p.rect(sx + 8, sy + 11, 8, 2, C.lamp4).rect(sx + 9, sy + 13, 1, 5, C.lamp3);
   // barrels and a bench against the wall
-  barrel(p, 73, foot + 7, L); barrel(p, 85, foot + 6, L); barrel(p, 79, foot - 3, L);
-  p.rect(168, foot - 4, 28, 5, C.ink).rect(169, foot - 3, 26, 2, C.wood4).rect(169, foot - 1, 26, 1, C.wood2).rect(170, foot + 1, 3, 4, C.ink).rect(191, foot + 1, 3, 4, C.ink);
+  barrel(p, 83, foot + 7, L); barrel(p, 95, foot + 6, L); barrel(p, 89, foot - 3, L);
+  p.rect(155, foot - 4, 28, 5, C.ink).rect(156, foot - 3, 26, 2, C.wood4).rect(156, foot - 1, 26, 1, C.wood2).rect(157, foot + 1, 3, 4, C.ink).rect(178, foot + 1, 3, 4, C.ink);
 }
 function barrel(p, x, foot, L) {
   p.rect(x - 6, foot - 13, 13, 14, C.ink); fill(p, x - 5, foot - 11, 11, 11, (i, j) => [C.wood0, C.wood1, C.wood2, C.wood3, C.wood4][up(2.7 - Math.abs(i - x + 1) * 0.4 - (((i - x + 30) % 3) === 0 ? 0.7 : 0) + L(i, foot + 6) * 1.2, i, j, 4)]); p.rect(x - 5, foot - 9, 11, 1, C.stone3).rect(x - 5, foot - 3, 11, 1, C.stone2); p.oval(x, foot - 12, 5, 2, C.wood1).oval(x, foot - 12, 4, 1, C.wood3);
@@ -259,11 +259,9 @@ function ropeFront(p, L, on, m, f) {
   if (!dark) lantern(p, D, foot - 21); else lantern(p, D, foot - 21, false);
   p.rect(D - 19, foot - 1, 38, 3, C.stone3).rect(D - 19, foot - 1, 38, 1, C.stone4).rect(D - 19, foot + 2, 38, 1, C.ink);
   // coils, crates, the great reel
-  coil(p, 118, foot + 7, 12, 4); coil(p, 141, foot + 8, 9, 3); coil(p, 121, foot - 2, 8, 3);
+  coil(p, 129, foot + 7, 11, 4); coil(p, 147, foot + 8, 7, 3); coil(p, 131, foot - 2, 8, 3);
   p.oval(222, foot - 5, 15, 13, C.ink).oval(222, foot - 5, 14, 12, C.wood2).oval(222, foot - 5, 12, 10, C.wood1); for (let k = 10; k > 3; k -= 2) p.oval(222, foot - 5, k + 1, k, k % 4 ? C.wood5 : C.wood3); p.oval(222, foot - 5, 3, 3, C.ink).oval(222, foot - 5, 2, 2, C.wood4).rect(208, foot + 6, 29, 3, C.ink).rect(209, foot + 6, 27, 1, C.wood3);
-  crate(p, 238, foot + 7, 13, 12, L);
 }
-function crate(p, x, foot, w, h, L) { p.rect(x - 1, foot - h - 5, w + 2, h + 6, C.ink); fill(p, x, foot - h - 4, w, 4, (i, j) => tone(M.wood, 3.6, L(i, foot) * 0.6, i, j)); fill(p, x, foot - h, w, h, (i, j) => tone(M.wood, (i - x) % 4 === 3 ? 1 : 2.4, L(i, foot) * 0.7, i, j)); p.rect(x, foot - h, w, 1, C.wood4).rect(x, foot - 2, w, 1, C.wood3).line(x, foot - 2, x + w - 1, foot - h + 1, C.wood3); }
 
 // ---------- the houses ----------
 function homes([x, y, w, h], seed) { // four to a block, unequal
@@ -308,8 +306,7 @@ function edges(p, L, on) {
 // ---------- the small things ----------
 function small(p, L, m) {
   // the chain of the Chain steps, down the houses' side
-  for (let y = 236; y < 326; y += 22) { if (y > 236) for (let j = 0; j < 22; j++) { const x = 441 + Math.round(Math.sin((j / 22) * Math.PI) * 3), Y = y - 30 + j; p.px(x, Y, j & 1 ? C.stone4 : C.ink).px(x + 1, Y, j & 1 ? C.ink : C.stone2); } p.rect(438, y - 10, 5, 13, C.ink).rect(439, y - 9, 3, 2, C.stone4).rect(439, y - 7, 3, 9, C.stone2).rect(439, y - 7, 1, 9, C.stone3); }
-  crate(p, 479, 328, 11, 10, L);
+  for (let y = 236; y < 326; y += 22) { if (y > 236) for (let j = 0; j < 22; j++) { const x = 439 + Math.round(Math.sin((j / 22) * Math.PI) * 3), Y = y - 30 + j; p.px(x, Y, j & 1 ? C.stone4 : C.ink).px(x + 1, Y, j & 1 ? C.ink : C.stone2); } p.rect(436, y - 10, 5, 13, C.ink).rect(437, y - 9, 3, 2, C.stone4).rect(437, y - 7, 3, 9, C.stone2).rect(437, y - 7, 1, 9, C.stone3); }
   // nets drying on the quay wall between the pier and the customs house, floats along them
   for (let y = 0; y < 9; y++) for (let x = 0; x < 40; x++) if (((x + y) % 4 === 0 || (x - y + 40) % 4 === 0) && y < 8 - Math.abs(x - 20) / 7) p.px(404 + x, QUAY + 1 + y, C.sea3); for (let x = 2; x < 40; x += 6) p.rect(404 + x, QUAY, 2, 2, C.lamp1);
   // the cat, on the low wall above Low Lane's roofs
@@ -364,7 +361,7 @@ function things(L) {
     q.rect(3, 18, 22, 26, C.ink); fill(q, 4, 19, 20, 23, (i, j) => tone(M.wood, planksV(4, 2.6)(i, j), 0.25, i, j)); q.rect(7, 23, 14, 10, C.ink).rect(8, 24, 12, 8, C.lamp2).rect(9, 25, 10, 5, C.lamp4).rect(12, 26, 4, 6, C.wood1).rect(6, 33, 16, 2, C.wood5).rect(6, 35, 16, 1, C.ink);
     q.poly([[0, 19], [5, 4], [23, 4], [28, 19]], C.ink); fill(q, 1, 5, 26, 13, (i, j) => (q.get(i, j) ? tone(M.slate, slates(5, 4, 2.9, 5)(i, j) + (j === 5 ? 1.2 : 0), 0, i, j) : 0)); q.rect(1, 18, 26, 1, C.night4); }) };
   const pierLamp = { x: 390, y: 72, pix: cut(17, 40, (q) => lampPost(q, 8, 39, 26)) };
-  const bollard = { x: 390, y: 127, pix: cut(11, 14, (q) => { q.rect(1, 3, 9, 11, C.ink).rect(2, 4, 7, 9, C.night2).rect(2, 4, 2, 9, C.night4).oval(5, 3, 5, 2, C.ink).oval(5, 3, 4, 1, C.night4).rect(1, 8, 9, 2, C.wood4).rect(1, 10, 9, 1, C.wood1); }) };
+  const bollard = { x: 401, y: 131, pix: cut(11, 14, (q) => { q.rect(1, 3, 9, 11, C.ink).rect(2, 4, 7, 9, C.night2).rect(2, 4, 2, 9, C.night4).oval(5, 3, 5, 2, C.ink).oval(5, 3, 4, 1, C.night4).rect(1, 8, 9, 2, C.wood4).rect(1, 10, 9, 1, C.wood1); }) };
   // the iron arch over the stairs to Low Lane, a lantern hanging from the middle of it
   const arch = { x: 595, y: 384, pix: cut(84, 66, (q) => {
     for (const x of [2, 76]) { q.rect(x, 24, 6, 42, C.ink).rect(x + 1, 25, 2, 40, C.stone2).rect(x + 1, 25, 1, 40, C.stone4).rect(x - 2, 59, 10, 7, C.ink).rect(x - 1, 60, 8, 2, C.stone3).rect(x - 1, 62, 8, 3, C.stone1).oval(x + 2, 22, 3, 3, C.ink).oval(x + 2, 22, 2, 2, C.stone3).px(x + 1, 21, C.stone5); }
