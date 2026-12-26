@@ -326,10 +326,11 @@ test("nobody runs after somebody who is leaving, and leaving still takes no long
   for (const [scene, x, y, u, v] of [["eel", 130, 170, -1, 0], ["warder", 100, 200, -1, 0], ["collectors", 224, 285, 0, 1]]) { Math.random = () => 0.5; const f = await set(scene); await f.start(); f.h.x = x; f.h.y = y; let t = 0; for (; t < 5 && !f.sent.length; t += 1 / 60) { f.a.stick(u, v, true); f.a.tick(1 / 60); } assert.deepEqual(f.sent, ["leave"], scene); assert.ok(t < 3, `${scene}: ${t.toFixed(1)} s`); f.close(); }
 });
 test("whoever is on the way out is not turned round before they get there", async () => {
-  for (const [scene, ways] of [["collectors", [1]], ["warder", [1, -1]]]) for (const u of ways) for (const down of [1.2, 1.55, 1.8, 2, 2.3]) {
+  for (const [scene, ways, first] of [["collectors", [1], 0], ["warder", [1, -1], 0], ["warder", [1], -1.5]]) for (const u of ways) for (const v of [0, 0.3]) for (const down of [1.2, 1.55, 1.8, 2, 2.3]) {
     Math.random = () => 0.5; const f = await set(scene); await f.start(); f.a.play.struck = () => false; for (const b of f.a.cast.values()) if (b !== f.h) { b.ghost = true; b.go = () => {}; } f.a.knock = () => {}; f.a.shove = () => {};
+    for (let t = 0; t < -first; t += 1 / 60) { f.a.stick(-1, 0, true); f.a.tick(1 / 60); }
     for (let t = 0; t < down && !f.sent.length; t += 1 / 60) { f.a.stick(0, 1, true); f.a.tick(1 / 60); } const y = f.h.y;
-    for (let t = 0; t < 8 && !f.sent.length; t += 1 / 60) { f.h.stun = 0; f.a.stick(u, 0, true); f.a.tick(1 / 60); assert.ok(y < 260 || f.h.y > y - 3, `${scene}, down ${down} s and then ${u}: pulled to ${f.h.y} from ${y}`); } assert.deepEqual(f.sent, ["leave"], `${scene} ${down} ${u}`); f.close();
+    for (let t = 0; t < 8 && !f.sent.length; t += 1 / 60) { f.h.stun = 0; f.a.stick(u, v, true); f.a.tick(1 / 60); assert.ok(y < 260 || f.h.y > y - 3, `${scene}, down ${down} s and then ${u}: pulled to ${f.h.y} from ${y}`); } assert.deepEqual(f.sent, ["leave"], `${scene} ${down} ${u} ${v}`); f.close();
   }
 });
 test("with one heart left and nobody playing he waits, and it looks like waiting", async () => {
