@@ -79,7 +79,7 @@ export class Game extends DurableObject {
     const ask = await this.ctx.storage.get("ask");
     if (ask?.turn === state.turn && /^\s*(yes|yeah|yep|yup|y|aye|ok|okay|sure|do it|i do|i mean it|that one)( please)?[.! ]*$/i.test(input)) input = ask.label;
     const res = rules(state).step(state, input);
-    if (res.error) { if (res.ask) await this.ctx.storage.put("ask", { turn: state.turn, label: res.ask }); else if (ask) await this.ctx.storage.delete("ask"); return { ...seen(state), id, error: res.error }; }
+    if (res.error) { if (res.ask) await this.ctx.storage.put("ask", { turn: state.turn, label: res.ask }); else if (ask) await this.ctx.storage.delete("ask"); return { ...seen(state), id, error: res.error, ...(res.ask ? { ask: res.ask } : {}), ...(res.asks ? { asks: res.asks } : {}) }; }
     const log = got.get("log"), v = { ...seen(res.state), did: res.did };
     log.push({ did: res.did, clock: v.clock, text: now.plain(res.state.text), ending: v.ending });
     await this.ctx.storage.put({ state: res.state, log });

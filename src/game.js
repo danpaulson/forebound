@@ -256,7 +256,7 @@ You look at the one and then the other. "She does the dinners," says Wren.
 ` : ""}"Just a half tonight," she says, before you've asked. "Is that clock right?"
 
 "It's right," the barman says, without turning round.
-
+${NOTICE_N[s.is[0]] ? `\n${NOTICE_N[s.is[0]]}\n` : ""}
 Her name is Nell. In the first five minutes she tells you all about her son's new place at the shipyard on the far bank. He made foreman. He has a window. She's taking the last ferry over to see him, she says, and doesn't look at her coat, or her bag, because she hasn't got a bag.`];
     });
     if (f.nell === 1) add("Ask Nell what's really wrong", "nell ask wrong story listen", [15, 15], () => {
@@ -316,7 +316,7 @@ ${f.nellword && s.t > 250 && !f.nagged ? `"You said eleven," says Nell. She's ha
     if (!f.barman) add("Ask the barman about Underlow", "barman ask talk", [5, 5], () => {
       f.barman = true;
       const supper = s.t >= 150 && s.t < 215;
-      return [5, `He dries the same glass the whole time. ${supper ? `He tips his head at a neat man by the window, having fish. "Marrow. He holds` : `"Marrow holds`} most of the paper in this town. ${s.t < 150 ? "Goes to his supper at half past nine, regular, and he's" : "Comes in for his supper at half past nine, regular, and he's"} never once left a tip." He holds the glass to the light. "Highest tide in eleven years tonight. Twenty past midnight. ${f.lane === "dry" ? "I hear somebody's finally shut that gate." : "Odd's down on Low Lane fighting that sluice by himself, and he's seventy-four."}" He puts the glass down. ${f.walked || f.spoiled ? "" : f.sent ? `"She finished it," he says, about the glass on the end. "I've been here nine years."` : `"And her, she's in here every Friday not catching that ferry."`}`];
+      return [5, `He dries the same glass the whole time. ${supper ? `He tips his head at a neat man by the window, having fish. "Marrow. He holds` : `"Marrow holds`} most of the paper in this town. ${s.t < 150 ? "Goes to his supper at half past nine, regular, and he's" : "Comes in for his supper at half past nine, regular, and he's"} never once left a tip." He holds the glass to the light. "Highest tide in eleven years tonight. Twenty past midnight. ${f.lane === "dry" ? "I hear somebody's finally shut that gate." : "Odd's down on Low Lane fighting that sluice by himself, and he's seventy-four."}" He puts the glass down. ${f.walked || f.spoiled ? "" : f.sent ? `"She finished it," he says, about the glass on the end. "I've been here nine years."` : `"And her, she's in here every Friday not catching that ferry."`}\n\n${NOTICE_B[s.is[1]]}`];
     });
     if (f.barman && !f.barman2) add("Ask the barman what he used to do", "barman before used ask", [5, 5], () => {
       f.barman2 = true;
@@ -378,6 +378,8 @@ The whistling stops. "You got old," Wren says from the dark.
 "I got your letter."
 
 "It was four words. I thought you'd be through it by Wednesday."
+
+${NOTICE_W[s.is[2]]}
 
 It's the debt, the one from four years ago. Marrow bought it, added to it, and last week he called it in, and Wren's is the name at the bottom. "I'm on tonight's ferry. Not the nice part. Two years at the salt works, or ten, they weren't clear. If the bond gets burned they have to let me go, and Marrow keeps it in a box on the Ropewalk." A pause. "I didn't write so you'd feel bad." Another pause. "I did, a bit."
 
@@ -1123,6 +1125,15 @@ It's a while before either of you says anything else.
     return walk ? "If you mean \"Walk Nell down to the ferry\", say yes." : "She isn't going anywhere yet. She's got her eye on the clock, and half a drink she's not drinking. You could go by yourself.";
   }
   if (FIGHTING[s.scene] && !/who's talking/.test(low) && /\b(talk\w*|speak\w*|reason with|apologi[sz]e|calm down|peace|negotiat\w*|surrender|give up|(put|drop) (it|(the|that|your) whistle)( back)?( down)?)\b/.test(low) && !list.some((ch) => /\b(talk|speak|tell|sing|say)\b/i.test(ch.label) && !/who's talking/.test(ch.label))) return { collectors: "They've done their talking. It was mostly the tall one. Say which one you do want.", warder: "You've had the talking part. He's got the whistle in his mouth. Say which one you do want.", eel: "It's an eel. Say which one you do want." }[s.scene];
+  if (s.scene === "gang" && !/\bdon't|\bnot\b/.test(low)) { const g = gangway(s, raw, low, list); if (g) return g; }
+  // Your own pocket.
+  if (/\b(read|look at|check|open|unfold|examine|see)\b.*\b(my|the|wren'?s|this) (letter|note)\b/.test(low) && (!s.scene || s.scene === "nellwalk")) return own(raw, 0, () => `[[letter]]\n\n"Customs house. Before midnight." You've read it often enough that it's coming apart at the fold.`);
+  // Everybody's gone up the hill.
+  if (s.at === "lane" && !s.scene && s.f.hill && !s.f.up && /\b(girl|pim|cat|harbourmaster|child|kid|people|everybody|everyone|neighbours?)\b|(\bodd\b|\bold man\b)/.test(low) && !/\b(go|walk) to\b/.test(low) && (s.f.lane === "woken" || !/\b(odd|old man)\b/.test(low))) return own(raw, 0, () => { s.touched = ""; const n = s.f.emptied || 0; s.f.emptied = n + 1; return n ? "They're up the hill, on their chairs. You can see the lamps." : "There's nobody down here now but you and the water. They've gone up the hill. Somebody's left a hat on a step, about the size of a cat."; });
+  // It's in your hand, and you're holding it out.
+  if (!s.scene && /\b(show|offer|hand|give|pass|return)\b/.test(low) && /\b(nell|her)\b/.test(low)) { const o = list.find((ch) => (/\bdeed|house|paper\b/.test(low) && /^Give Nell the deed/.test(ch.label)) || (/\bpurse\b/.test(low) && /^Give Nell her purse/.test(ch.label))); if (o) return /purse/.test(o.label) ? o : `If you mean "${o.label}", say yes.`; }
+  if (s.at === "dock" && !s.scene && s.t >= 290 && !asking && /\b(get|go|climb|step|hop) (on|onto|aboard)\b|\bboard\b(?!s)/.test(low) && !/\bnotice\b/.test(low)) { const load = list.find((ch) => /^Wait here/.test(ch.label)); if (load) return load; }
+  if (s.at === "ropewalk" && !s.scene && !asking && /\b(nick|steal|pinch|swipe|lift|pickpocket|snatch|nab)\b/.test(low) && /\bpurse\b/.test(low)) { const o = list.find((ch) => /^Lift/.test(ch.label)); if (o) return o; }
   // Waiting is something you say you'll do, not a word that turns up in a sentence.
   if (!s.scene && /\bwait\b/.test(low) && (asking || /\bif\b/.test(low) || !/^((please|just|then|ok|okay|so|and|now|i|i'll|i will|i'd like to|i want to|let's|let me|we|we'll|you|sit|sit down|stand|stay|stay here|stop|here|go on|try to) (and )?)*wait\b/.test(low))) return "That's up to you. If you want to wait, say so, and say how long.";
   // Waiting for the ferry spends the rest of the night, so it takes a whole sentence that says so and nothing else. A time in it is read as a time.
@@ -1199,6 +1210,36 @@ function rude(s, low) {
   if (s.at === "bar" && near.marrow(s) && /\bmarrow\b/.test(low)) return `"People do say that," says Marrow. He takes out a bone. "They say it louder, as a rule, just before."`;
   if (s.scene) return null; return { bar: `"Language," says the barman.`, dock: "It goes out over the water. Somewhere on the far side, a dog answers.", customs: `"Same to you," says the warder, quite cheerfully. He doesn't get much conversation.`, ropewalk: "It goes all the way down the alley, and all the way back.", lane: "The girl with the cat puts her hands over the cat's ears." }[s.at];
 }
+// Somebody notices what you are. One line each.
+const NOTICE_N = {
+  ogre: "She moves her glass along, so there's room for your elbow. Nobody's asked her to.", gnome: "She gives you the cushion off her stool, without making anything of it, so that you can see over the bar.",
+  dwarf: `"You'll know about walls," she says. "Is that one all right?" You tell her it's stood up this long. "So have I," she says.`, "wood elf": "There's a leaf on your collar. She takes it off, and puts it down next to her glass, in case it's wanted.",
+  "dark elf": "She turns down the lamp at her end of the bar, without saying why. It's easier on your eyes.",
+};
+const NOTICE_W = {
+  fiddler: `"Have you still got the fiddle?"\n\n"I sold it."\n\n"Good," says Wren.`, scribe: `"You write letters for a living," says Wren. "For other people."`, burglar: `"I kept thinking you'd be good at this place," says Wren. "Getting into it. I'd lie here and think how you'd do it."`,
+  gravedigger: `"You've still got the boots," says Wren. It's about all that can be seen of you, from down there.`, soldier: `"I told them you'd gone back for a soldier," says Wren. "It sounded better than what I thought."`, herder: `"I had you up a hill somewhere," says Wren. "Talking to something that couldn't answer."`,
+};
+const NOTICE_B = {
+  wizard: `He looks at your hat. "No magic at the tables," he says. "It gets in the beer."`, paladin: `Then he catches sight of your badge. "It's watered," he says. "I'd sooner you heard it off me."`, rogue: "All the time he's talking, he's moving the tin with the money in it along the shelf. He isn't rude about it.",
+  warrior: "He looks at your knuckles, and puts the good glasses up a shelf.", shaman: "He leaves a bit of room at the bar on both sides of you, for whoever you've brought.", ranger: `"Wipe your feet," he says. You have. "Again," he says.`,
+};
+// The gangway, at five to midnight. There's time to look. There isn't time for much else.
+function gangway(s, raw, low, list) {
+  const f = s.f, freed = f.free && !f.wrenAboard, nell = f.walked && !f.nellAway && !f.nellAboard, hit = /\b(hit|punch|kick|break|smash|attack|fight|kill|push|shove|throw|cut|snap|pull|slap|strangle|headbutt|steal|grab)\b/.test(low), talk = /\b(talk|speak|ask|tell|say|hello|hug|kiss|hold|wave|thank|goodbye|bye|sorry)\b/.test(low), look = /\b(look|examine|inspect|watch|see|check|what|who|where|x|read|listen|smell|touch)\b/.test(low);
+  const give = low.match(/\b(?:give|hand|show|pass)\b.*\b(handle|purse|deed|bond|coat|letter|money|key)\b/); if (give) return own(raw, 0, () => (/\bnell\b/.test(low) && nell ? `"Keep hold of it for me," says Nell. She isn't looking. She's watching the plank.` : /\bwren\b/.test(low) && freed ? `Wren looks at it. "What would I do with that?" says Wren. "Now, I mean."` : "Nobody's got a hand free."));
+  const bare = low.replace(/^(the|a) /, "").replace(/[.?! ]+$/, ""), names = (re) => re.test(low) && (hit || talk || look || new RegExp(`^(?:${re.source})$`).test(bare));
+  const say = (x) => own(raw, 0, () => { s.touched = ""; return x; }), taking = /\b(sign|take|use|give)\b/.test(low);
+  if (names(/\bmarrow\b/) && !(taking && !hit)) return say(!PEN(s) ? "He isn't out here. He doesn't come down for things he's already been paid for." : hit ? `You get as far as making a fist. "There are eleven people watching," says Marrow, "and I know what every one of them owes."` : talk ? `"It's a very simple question," says Marrow. "I find people prefer that."` : "He's by the end bollard, with his lantern on it, and his coat done up to the top. He looks at his watch, and then at the pen, as if the two of them had an arrangement.");
+  if (names(/\b(pen|paper)\b/) && !taking && !hit && PEN(s)) return say("It's a white quill, cut that evening. He's brought his own ink. The paper's got a line at the bottom of it, and he's put a small cross, to show you where.");
+  if (names(/\b(chain|cuffs?|hands)\b/) && !/\bplace\b/.test(low)) return say(hit ? "You get both hands on it. The man at the front turns round and shakes his head. It's an old chain, and better people than you have pulled on it." : f.free ? "It's made for seven, and there are six on it. One of the cuffs is done up round nothing, and swings." : "Seven people, and one chain. They've all learned to start off on the same foot.");
+  if (names(/\bnell\b/) && !/\bticket\b/.test(low)) return say(f.nellAboard ? "She's up by the rail, with her back to you. Her lips are moving. She's practising." : !nell ? "You look along the queue again. There isn't any silver hair in it." : talk ? `"Go on, then," says Nell. "Whichever it is."` : "Both her hands are held in front of her, where a bag would be. She's counting the people in the queue. She keeps getting to the same number.");
+  if (names(/\bwren\b/) && !/\b(ticket|place|chain|truth|sign\w*|forged|name|coat|bond|confess|lied|did it)\b/.test(low)) return say(f.wrenAboard ? "Wren's at the top of the plank, facing this way." : freed ? (talk ? `"Don't ask me," says Wren. "I've been in a cell. I'd get on anything."` : "Wren's got the collar turned up, and is reading the side of the ferry, all the way along, as if there'd be questions.") : talk ? "Wren's lips move. It might be your name. It might be the song." : "Fifth along. Wren isn't looking at you, and it's taking some effort.");
+  if (names(/\b(queue|people|crowd|passengers|line)\b/)) return say(talk ? "They nod. They've all got their tickets out already." : "Eleven people, and a crate with a hen in it. They've all got their tickets out already. Nobody's talking but the hen.");
+  if ((look || /^(ferry|boat|ship)$/.test(bare)) && /\b(ferry|boat|ship|plank|gangway)\b/.test(low) && !/\b(get|go|step|walk|climb|board) (on|up|aboard)\b/.test(low)) return say("She's bigger than she looked from the wall. Every lamp on her is lit. There's a man at the top of the plank, taking tickets, and he doesn't look at faces.");
+  if (hit) return say("There are a great many people here, and a bell. It isn't that sort of midnight.");
+  return null;
+}
 // ---- touching things (things.js)
 const FIGHTING = { collectors: "You have a quick look. The two men wait for you to finish, which is good of them.", warder: "The warder waits. He's got the whistle halfway up.", eel: "You take your eye off the eel for a second. The eel doesn't take its eye off you." };
 const thing = (s, low, to) => (/^(words|sixty)$/.test(s.scene) || (to && !/'s\b/.test(low) && to !== "wren") ? null : named(s, low));
@@ -1217,6 +1258,8 @@ function touching(s, raw, low, to, list, asking) {
   if (asking) return !x || FIGHTING[s.scene] || s.scene === "gang" ? null : touch(s, raw, x, /^(can|could|may) (i|we)\b/.test(low) ? verb : verb === "under" ? "under" : "look");
   if (x && low.replace(/^(the|a|an|my|that|this) /, "").replace(/[.! ]+$/, "") === (low.match(x.re) || [""])[0].replace(/^(the) /, "").trim() || x && low === x.name.toLowerCase()) return s.scene === "gang" || FIGHTING[s.scene] || (s.scene === "box" && /\b(left|right|drawers?|deed|bond|handle|both)\b/.test(low)) ? null : touch(s, raw, x, "look");
   if (FIGHTING[s.scene] || (s.scene === "gang" && /\b(ferry|boat|tickets?|plank|board|boards|aboard|pen|wren|nell|marrow|stay|go)\b/.test(low))) return null;
+  const crank = x?.id === "gate" && /^(push|shut|fix)$/.test(verb) && list.find((ch) => /\b(crank|spindle|gate down)\b/.test(ch.label) && !/\b(loan|take|hang)\b/i.test(ch.label));
+  if (crank) return /\b(crank|gate)\b/.test(low) ? null : `If you mean "${crank.label.replace(/ \(.*/, "")}", say yes.`;
   const words = (ch) => new Set([...tokens(ch.label), ...tokens(ch.keys)]), want = tokens(low), all = (ch) => ch.range[1] < 30 && want.length > 1 && want.every((w) => words(ch).has(w));
   if (x) {
     if (!verb || x.pass?.includes(verb)) return null; if (x[verb] && GENTLE.test(verb)) return touch(s, raw, x, verb); if (list.some(all)) return null;
@@ -1254,6 +1297,7 @@ function means(ch, low) {
   if (/^Tell Nell about Wren/.test(ch.label) && !/\b(wren|cell|friend|grating|jail|gaol|prison)\b/.test(low)) return false;
   const vow = /^Tell (Wren|Odd|Nell) you/.test(ch.label); if (vow && /\b(if|what|why|how|can't|cannot|might|maybe|should|not sure)\b/.test(low)) return false;
   if (TRAVEL.test(ch.label)) return tokens(low).length > 0 && tokens(low).every((w) => own.has(w) || ABOUT.has(w) || /^(walk|head|run|back|return|visit)$/.test(w)) && !/\b(if|what|why|how|should)\b/.test(low);
+  if (/^Tell her that's just your face/.test(ch.label) && /\bface\b/.test(low) && !/\b(not|punch|hit|slap|nell'?s|your)\b/.test(low)) return true;
   const need = fight ? SWING : vow ? /\b(promise|swear|won't|i'll|i will|you'll|not (leaving|going))\b/ : /^Go door/.test(ch.label) ? /\b(knock|door to door|warn|wake|evacuate|rouse|bang|get|move|tell|send|bring|take|lead)\b/ : LONG.find(([l]) => l.test(ch.label))?.[1] || DOING[first] || new RegExp(`\\b${first}\\b`);
   if (/^Go door/.test(ch.label) && /\bit\b/.test(low)) return false;
   if (/^Go door/.test(ch.label) && !/\b(warn|wake|evacuate|rouse|doors?|leave|out|uphill|hill|up)\b/.test(low)) return false;
@@ -1384,7 +1428,7 @@ function pause(s, raw, low) {
 export function step(old, input) {
   if (old.over) return { error: "This night is over. Start a new one." };
   const s = structuredClone(old); s.touched = null; if (s.scene !== "box") delete s.f.officelampon; const chosen = pick(s, input);
-  if (typeof chosen === "string") { const ask = chosen.match(/^(?:.* )?[Ii]f you mean "(.+)", say yes\.$/)?.[1]; return { error: chosen, ...(ask ? { ask } : {}) }; }
+  if (typeof chosen === "string") { const ask = chosen.match(/^(?:.* )?[Ii]f you mean "(.+)", say yes\.$/)?.[1], asks = !ask && /^Do you mean "/.test(chosen) ? [...chosen.matchAll(/"([^"]+)"(?=,| or |\?)/g)].map((m) => m[1]) : null; return { error: chosen, ...(ask ? { ask } : {}), ...(asks?.length > 1 ? { asks } : {}) }; }
   const [min, text] = chosen.fn();
   // Looking and dithering are free, but not for ever.
   const paid = min || (s.touched !== null && s.turn < 1000) || s.turn < 300 || s.scene || s.over || s.t >= MIDNIGHT ? min : 5;

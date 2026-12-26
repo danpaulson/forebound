@@ -132,7 +132,7 @@ test("everything you might try has an answer in every place, and nothing leaks",
 
 test("no, looking and waiting do what they say", () => {
   const at = (o) => ({ ...start(H), ...o }), gang = at({ at: "dock", t: 300, scene: "gang", f: {} });
-  for (const x of ["never get on", "I don't want to get on", "look at the ferry", "watch them get on"]) assert.ok(step(gang, x).error, x);
+  for (const x of ["never get on", "I don't want to get on"]) assert.ok(step(gang, x).error, x); for (const x of ["look at the ferry", "watch them get on"]) assert.ok(!step(gang, x).state?.over, x);
   { const r = step(at({ at: "ropewalk", t: 200, scene: "box", f: {} }), "look at the left drawer").state; assert.equal(r.scene, "box"); assert.ok(!r.f.bond); }
   const q = step(at({ at: "dock", t: 60 }), "look at the money").state; assert.deepEqual([q.t, q.f.worked], [60, undefined]);
   for (const [x, t] of [["wait 2 hours", 120], ["wait 1 hour 30 minutes", 90], ["wait an hour and a half", 90], ["wait half an hour", 30], ["wait until 21:30", 150], ["wait until quarter to ten", 165], ["wait for a couple of hours", 120], ["wait 20 minutes", 20], ["wait", 15]]) assert.equal(step(at({}), x).state.t, t, x);
@@ -150,7 +150,7 @@ test("the person in front of you knows you mean them", () => {
   assert.match(did(late, "tell nell I'm sorry I'm late"), /says Nell/); assert.match(did(late, "tell wren I'm sorry"), /says Wren/);
   assert.match(did({ t: 100, f: { nell: 2, purse: true } }, "give nell her purse back"), /that's the fare/);
   assert.match(did({ t: 40, f: { nell: 2 } }, "give nell my ticket"), /Not yet/); assert.match(did(late, "give nell my ticket"), /Not yet/);
-  assert.match(did(gang, "tell wren the truth"), /^! .*write it down/); assert.match(did(gang, "wren"), /^! /); assert.match(did(gang, "give wren my ticket"), /^Give Wren your ticket/); assert.match(did(gang, "sail away on the ferry"), /^! That one can't/);
+  assert.match(did(gang, "tell wren the truth"), /^! .*write it down/); assert.match(did(gang, "wren"), /collar/); assert.match(did(gang, "give wren my ticket"), /^Give Wren your ticket/); assert.match(did(gang, "sail away on the ferry"), /^! That one can't/);
   assert.match(did({ at: "ropewalk", t: 200, scene: "box", f: { free: "drain" } }, "pull the left drawer and burn the bond"), /Leave mine/);
   assert.match(did({ at: "bar", f: {} }, "sit with the woman"), /^Sit down/);
   // Codex's round: none of these may do anything final.
