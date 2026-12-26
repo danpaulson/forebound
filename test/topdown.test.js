@@ -170,7 +170,7 @@ test("a lamp put out in the middle of a fight is out, and everybody is where the
 });
 
 test("whoever goes down stays down", async () => {
-  for (const [scene, who, cls] of [["collectors", "watcher"], ["collectors", "watcher", "ranger"], ["collectors", "doorman"], ["collectors", "talker"], ["collectors", "masher"], ["warder", "watcher"], ["warder", "watcher", "ranger"], ["warder", "brute"], ["warder", "waiter"], ["warder", "masher"]]) for (let i = 1; i <= 12; i++) { const r = await play(scene, who, i * 7919, { hearts: 4, cls }); assert.equal(/won/.test(r.how) ? r.foe : r.you, "down", `${scene} ${who} ${cls || ""} ${i}: ${r.how}`); }
+  for (const [scene, who, cls] of [["collectors", "watcher"], ["collectors", "watcher", "ranger"], ["collectors", "doorman"], ["collectors", "talker"], ["collectors", "masher"], ["warder", "watcher"], ["warder", "watcher", "ranger"], ["warder", "brute"], ["warder", "waiter"], ["warder", "masher"], ["eel", "watcher"], ["eel", "holder", "ranger"], ["eel", "diver"], ["eel", "masher"]]) for (let i = 1; i <= 12; i++) { const r = await play(scene, who, i * 7919, { hearts: 4, cls }); assert.equal(/won/.test(r.how) ? r.foe : r.you, "down", `${scene} ${who} ${cls || ""} ${i}: ${r.how}`); }
 });
 
 test("three seconds are three seconds, however slowly the pictures come", async () => {
@@ -267,4 +267,19 @@ test("you are always in the picture, and not under a thumb", async () => {
 });
 test("a bollard is something you slide off", async () => {
   for (const [x, y, u, v] of [[160, 250, 1, 0], [205, 249, -1, 0], [182, 226, 0, 1], [184, 226, 0, 1], [180, 226, 0, 1]]) { const f = await set("warder"); await f.start(); f.a.cast.get("warder").x = 330; f.h.x = x; f.h.y = y; for (let i = 0; i < 70; i++) f.h.go(u * 68, v * 62, 1 / 60); assert.ok((f.h.x - x) * u + (f.h.y - y) * v > 30, `from ${x},${y} only to ${f.h.x.toFixed(0)},${f.h.y.toFixed(0)}`); f.close(); }
+});
+
+test("the eel: step aside and hit it while it lies there; each other way is what it is called", async () => {
+  const N = 16; for (const [who, move] of [["watcher", "good"], ["holder", "mid"], ["diver", "bad"]]) for (const cls of ["warrior", "ranger"]) { let n = 0, t = 0; for (let i = 1; i <= N; i++) { const r = await play("eel", who, i * 7919, { cls }); if (r.how.startsWith("by hand: won") && r.how.endsWith(move)) n++; t += r.t / N; } assert.ok(n / N > 0.6, `${cls} ${who}: ${n} of ${N}`); assert.ok(t > 12 && t < 45, `${cls} ${who}: ${t} s`); }
+  for (const hearts of [2, 3, 5]) { let n = 0; for (let i = 1; i <= N; i++) if (/won/.test((await play("eel", "masher", i * 7919, { hearts })).how)) n++; assert.ok(n / N < 0.3, `${hearts} hearts: mashing wins ${n} of ${N}`); }
+});
+
+test("the eel follows the light, never lets go of the chain, and leaves you alone while you aren't playing", async () => {
+  Math.random = () => 0.5; const f = await set("eel"); f.world.actors.get("hero").x = 20; await f.start(); assert.equal(f.h.x, 168, "well inside the way out"); const e = f.a.cast.get("eel"); f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.marks.n, 5); assert.equal(e.mood, "watch");
+  for (const y of [130, 205]) { Object.assign(f.h, { x: 215, y }); f.run(4); assert.ok(Math.abs(e.y - y) < 26 && e.x < 272, `its head at ${e.x},${e.y}`); } Object.assign(f.h, { x: 110, y: 160 }); f.run(8); assert.ok(e.x >= 199, "no further than it reaches"); f.close();
+});
+
+test("down the steps the lantern is out, and up here it is lit again", async () => {
+  Math.random = () => 0.5; const f = await set("eel"); await f.start(); const lamp = f.a.borne[0], n = f.a.people.children.length; assert.equal(lamp.lit, true); Object.assign(f.h, { x: 296, y: 192 }); f.run(0.1); assert.equal(lamp.lit, false); assert.equal(lamp.l.a, 0); Object.assign(f.h, { x: 230, y: 180 }); f.run(0.1); assert.equal(lamp.lit, true); assert.ok(lamp.l.a > 0);
+  f.a.set(); f.a.set(); f.run(0.1); assert.ok(f.a.people.children.length <= n, "nothing of the last one left lying about"); assert.equal(f.a.borne.length, 1); f.close();
 });

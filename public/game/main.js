@@ -9,7 +9,7 @@ import { map, places } from "../art/map.js";
 import { ending } from "../art/endings.js";
 import { Sound } from "../art/sound.js";
 import bar from "../art/rooms/bar.js"; import dock from "../art/rooms/dock.js"; import customs from "../art/rooms/customs.js"; import ropewalk from "../art/rooms/ropewalk.js";
-import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Round, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js"; import customstop from "../art/top/customs.js";
+import { Above } from "./topdown.js"; import { BRAWLS, LEAVE, LINES, outcome } from "./brawl.js"; import { HEROTOP, TOP } from "../art/people.js"; import { Round, pageKey } from "./sure.js"; import { dial, knob, boss } from "../art/top/pad.js"; import ropetop from "../art/top/ropewalk.js"; import customstop from "../art/top/customs.js"; import lanetop from "../art/top/lane.js"; import { sheet as eeltop } from "../art/top/eel.js";
 import lane from "../art/rooms/lane.js"; import wall from "../art/rooms/wall.js"; import office from "../art/rooms/office.js";
 
 const heroes = {}, HERO = (r, c, shirt) => (heroes[r + c + !!shirt] ||= drawHero(r, c, shirt)); // drawn once: the chip keeps every picture it is given
@@ -173,12 +173,13 @@ function rest() { strip(); if (!field()) inWords = false; company(); born = perf
 
 // ---------- the fights ----------
 // Three scenes are played, from above (topdown.js, brawl.js). Whatever you do in one comes to one of the choices, and that is all the server hears of it.
-const FIELD = { collectors: ropetop, warder: customstop }; const tops = {}; let inWords = false; // they would sooner have the choices
+const FIELD = { collectors: ropetop, warder: customstop, eel: lanetop }; const tops = {}; let inWords = false; // they would sooner have the choices
 const field = (s = game?.stage) => (s?.fight && FIELD[s.scene]) || null; // a night that plays by the first rules has no such thing, and has its choices
 const fighters = () => { const f = game.stage.f, w = game.stage.who, o = { hero: { sheet: (tops[[w.race, w.cls, !!f.coat]] ||= HEROTOP(w.race, w.cls, !!f.coat)) } }; // everybody who is in it, and where they take their stand
   if (game.stage.scene === "collectors") Object.assign(o, { tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } });
   if (game.stage.scene === "warder") o.warder = { sheet: TOP("warder"), back: TOP("back"), at: customstop.home };
-  if (f.free) o.friend = { sheet: TOP(f.coat ? "wrencoat" : "wren"), at: { x: 206, y: 226 } }; return o; };
+  if (game.stage.scene === "eel") { o.eel = { sheet: eeltop(), at: lanetop.root }; if (world.actors.get("odd")) o.odd = { sheet: TOP("odd"), at: lanetop.odd }; }
+  if (f.free) o.friend = { sheet: TOP(f.coat ? "wrencoat" : "wren"), at: game.stage.scene === "eel" ? { x: 150, y: 196 } : { x: 206, y: 226 } }; return o; };
 const thumbs = () => matchMedia("(pointer:coarse)").matches; let hush = 0; const how = (text, sec) => { const h = $("how"), L = LINES[game.stage.scene]; clearTimeout(hush); h.textContent = text || L[thumbs() ? "thumbs" : "keys"]; h.className = ""; h.first = !text; if (!text || sec) hush = setTimeout(() => (h.className = "said"), (sec || 5) * 1000); };
 above.onswing = () => { if (above.live && $("how").first) $("how").className = "said"; }; above.onnote = (text) => how(text, 5); above.onleaving = () => how(LINES[game.stage.scene].leave, 3); above.onhint = (n) => { const more = LINES[game.stage.scene].more; how(more[Math.min(n, more.length - 1)], 5); };
 const wait4 = () => { above.pause(); if (above.on && document.body.classList.contains("play")) how(thumbs() ? `${LINES[game.stage.scene].wait} while you type. Tap the picture.` : `${LINES[game.stage.scene].wait} while you type. Click the picture to go on.`); };
