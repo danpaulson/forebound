@@ -247,3 +247,9 @@ test("what a button sends does what the button says", () => {
   for (const scene of ["words", "sixty"]) { const s = at({ at: "dock", t: 300, scene, f: { free: "drain", wren: true, wrenAboard: true } }); if (choices(s).length) look(s); }
   assert.ok(seen > 50, String(seen));
 });
+
+test("what you put in brackets counts", () => {
+  const s = at({ at: "dock", t: 240 }), r = step(s, "Wait here for the ferry to load (5 minutes)"); assert.ok(!r.state || r.state.t - s.t <= 10);
+  assert.ok(!step(at({ at: "dock", t: 300, scene: "gang", f: { wren: true } }), "Get on the ferry (not yet)").state?.over);
+  const cell = at({ at: "customs", t: 100, f: { wren: true, know: true, pen: true, bond: "have" } }); assert.ok(!step(cell, "wren, remind me who signed it").state?.f.tried);
+});
