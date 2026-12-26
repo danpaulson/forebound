@@ -183,7 +183,7 @@ function odds(s, name) {
   if (d > 1) return "You've had worse than this before breakfast. That isn't the same as being able to afford it.";
   if (d === 1) return "You ought to win this, if you don't do anything stupid.";
   if (d === 0) return "It's about even. It'll come down to how you go in.";
-  if (d === -1) return "They're better than you. There may be one good way in.";
+  if (d === -1) return `${{ eel: "It's", warder: "He's" }[name] || "They're"} better at this than you are. There may be one good way in.`;
   return "You oughtn't to win this, however clever you are.";
 }
 
@@ -659,9 +659,10 @@ You say you're sorry.
 // with the move that did it (good, mid or bad), "won hurt" if you were knocked about, or "lost". Who you are is in the hearts.
 const HEARTS = (s, name) => Math.min(5, Math.max(2, 3 + might(s) - FIGHTS[name].need));
 const BEATEN = { collectors: "You do your best. They do this for a living, and they've been doing it longer than you've been having the evening.", warder: "You do your best. He's got a good arm on him, for a man who sits down all night, and then he finds the whistle.", eel: "You do your best. There turns out to be more of it than you'd counted." };
+const BY_HAND = { eel: { good: "The light was there, and then it wasn't, and neither were you. It lies along the stones with its whole length out, working on that, and you hit it while it's thinking." } }; // where what your hands did isn't what the choice says
 function byHand(s, input) {
   const F = FIGHTS[s.scene], m = F && String(input).trim().match(/^by hand: (won|won hurt|lost) (good|mid|bad)$/i); if (!m) return null;
-  const how = m[1].toLowerCase(), move = F[m[2].toLowerCase()];
+  const how = m[1].toLowerCase(), way = m[2].toLowerCase(), told = BY_HAND[s.scene]?.[way], move = told ? [...F[way].slice(0, 2), told] : F[way];
   return c(move[0], "", [40, 90], () => {
     s.scene = null;
     if (how === "lost") { s.hurt++; return [90, `${BEATEN[Object.keys(FIGHTS).find((k) => FIGHTS[k] === F)]}\n\nYou lose.\n\n${F.lose}`]; }
