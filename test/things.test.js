@@ -213,6 +213,16 @@ test("asking about it is not owning up to it", () => {
   assert.equal(cost({ t: 20, f: { nell: 2 } }, "tell nell i signed it"), 5);
   const cell = at({ at: "customs", t: 100, f: { wren: true, know: true, pen: true, bond: "have" } }), read = step(cell, "read the name on the bond"); assert.match(read.state.text, /small writing/); assert.ok(!read.state.f.tried);
   for (const x of ["tell wren about the name on the bond", "wren, it was me who signed it", "tell wren i did it"]) assert.match(step(cell, x).state.text, /hole/, x);
-  assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true, wrenAboard: true, marrow: true, pen: true } }), "look at marrow"), /ink/);
+  assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true, wrenAboard: true, marrow: true, pen: true, penseen: true } }), "look at marrow"), /ink/);
   const hill = at({ at: "lane", f: { odd: true, hill: true, lane: "woken", lanewalk: true } }); for (const x of ["look", "dance", "look at pim"]) assert.doesNotMatch(say(hill, x), /full of people|The girl puts/, x);
+});
+
+test("a question never owns up, and the rest of it is not a rest", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; }, cell = { at: "customs", t: 280, f: { wren: true, know: true, pen: true, bond: "have" } };
+  for (const x of ["ask wren for the rest of the truth", "who signed it?", "who signed it", "the truth?"]) assert.equal(cost(cell, x), 0, x);
+  for (const x of ["tell me about the name on the bond?", "tell me the truth", "tell me who signed it"]) assert.equal(cost({ t: 285, f: { nell: 2 } }, x), 0, x);
+  for (const x of ["sleep", "have a rest", "take a nap", "lie down for a bit"]) assert.equal(cost({ t: 20 }, x), 30, x);
+  assert.doesNotMatch(say(at({ t: 20 }), "read the note in the blue pot"), /Before midnight/); assert.match(say(at({ t: 20 }), "read the note"), /Before midnight/);
+  const hill = { at: "lane", f: { odd: true, hill: true, lane: "woken", lanewalk: true } }; assert.doesNotMatch(say(at(hill), "push the chain"), /the cat/); const h = step(at(hill), "take the handle"); assert.doesNotMatch(h.error || h.state.text, /says Odd/);
+  assert.match(step(at(cell), "who signed it?").ask || "", /^Tell Wren|^$/);
 });
