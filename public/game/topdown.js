@@ -91,8 +91,8 @@ class Body {
 
 export class Above {
   constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0;
-    addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !(this.open || this.owed) || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (e.repeat) return; /* a key that was down before all this doesn't count until it is pressed again */ if (this.again()) return; if (k === "hit") this.wants = 0.18; else this.keys.add(k); this.woke(); });
-    addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = null; this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
+    addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !this.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (e.repeat) return; /* a key that was down before all this doesn't count until it is pressed again */ if (k === "hit") this.wants = 0.18; else this.keys.add(k); this.woke(); });
+    addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = this.pressed = null; this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; this.wants = 0; const h = this.hero; if (h?.act === "strike" && !h.hits) h.do("idle"); /* nor a blow that hadn't got there */ }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
   }
   get open() { return this.on && !this.paused && (this.state === "play" || this.state === "turn"); } // may be steered, or soon
   get live() { return this.on && this.state === "play" && !this.paused; }
@@ -100,14 +100,15 @@ export class Above {
   // Nobody comes at a player who isn't playing. Three seconds without a key, a thumb or a tap, or the window gone, and they hold off: no blow lands, nothing is counted, and nothing is decided.
   get awake() { return this.touched && this.idle < 3; }
   // the stick: a direction, however far the thumb is from the middle of it
-  // It is over and said so, but nobody heard: the next press says it again.
-  again() { if (!this.owed) return false; this.owed = false; this.onend?.(this.done); return true; }
-  stick(x, y, fresh) { if (fresh && this.again()) return; if (fresh) this.stale = false; this.pad = (x || y) && this.open && !this.stale ? [x, y] : null; if (this.pad) this.woke(); }
-  strike() { if (this.again()) return; if (this.live) { this.wants = 0.18; this.woke(); } }
+  stick(x, y, fresh) { if (fresh) this.stale = false; this.pad = (x || y) && this.open && !this.stale ? [x, y] : null; if (this.pad) this.woke(); }
+  strike() { if (this.live) { this.wants = 0.18; this.woke(); } }
+  // The strike button, by a finger. In the middle of it a blow goes as soon as you press. If they were waiting for you, it goes when you let go: until then it may be no press at all.
+  press() { this.pressed = this.live ? (this.awake ? "gone" : "first") : null; if (this.pressed === "gone") this.strike(); }
+  letGo(taken) { const was = this.pressed; this.pressed = null; if (!was) return; if (taken) this.drop(); else if (was === "first") this.strike(); }
   // A press on the picture itself: held, you walk towards it; let go of quickly, you hit out that way.
   // A mouse that only passes over it is nobody: nothing counts until it is pressed.
   listen(el) {
-    el.addEventListener("pointerdown", (e) => { if (!this.on || this.world.up || this.again()) return; this.point(e, "down"); if (this.held) try { el.setPointerCapture(e.pointerId); } catch {} });
+    el.addEventListener("pointerdown", (e) => { if (!this.on || this.world.up) return; this.point(e, "down"); if (this.held) try { el.setPointerCapture(e.pointerId); } catch {} });
     el.addEventListener("pointermove", (e) => this.point(e, e.pointerType === "mouse" && e.buttons === 0 ? "cancel" : "move"));
     for (const [k, phase] of [["pointerup", "up"], ["pointercancel", "cancel"], ["lostpointercapture", "cancel"]]) el.addEventListener(k, (e) => this.point(e, phase));
   }
@@ -174,9 +175,9 @@ export class Above {
   }
   toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
   // Sets everybody to where they started, for a fight that has to be had again.
-  set(rules) { this.rules = rules || this.rules; this.idle = 0; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.done = null; this.owed = false; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  set(rules) { this.rules = rules || this.rules; this.idle = 0; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
   pause() { if (!this.on) return; if (this.pending && !this.done) this.pending = this.last = null; /* you would sooner say something else after all. But down is down */ this.paused = true; this.drop(); this.wants = 0; }
-  resume() { if (!this.on) return; if (this.done) { this.owed = !this.pending; return; } if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
+  resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
   // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
   async leave(change) {
     const w = this.world; if (CALM.matches) { w.snap(); this.close(); change(); return w.dissolve(); }
@@ -185,7 +186,7 @@ export class Above {
     await this.turn(false, (id, e) => { const a = was.get(id), b = to.get(id), k = ease(clamp((1 - e) * 1.2)); return b ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: b.size, flip: b.flip } : e > 0.55 ? { ...a, size: 0.9, alpha: clamp((e - 0.55) / 0.3) } : null; });
     this.close();
   }
-  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.owed = false; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
+  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
 
   // ---------- every frame ----------
   fit() { if (!this.on) return; const w = this.world, low = document.body?.classList.contains("wide"); /* the clock is over the picture there */ this.vw = w.vw; this.vh = w.sh / w.zoom; this.y0 = -w.root.y / w.zoom; this.row.position.set(Math.round((16 * w.dpr) / w.zoom), Math.round(this.y0 + ((low ? 48 : 12) * w.dpr) / w.zoom)); this.follow(0, true); }
@@ -218,16 +219,18 @@ export class Above {
   }
   way(b) { return b.dir === "side" ? [b.flip ? -1 : 1, 0] : b.dir === "back" ? [0, -1] : [0, 1]; }
   // The blow itself: what it reaches, now or when it gets there.
+  // Nothing lands, on anybody, while nobody is playing; so a blow and what comes of it are never apart.
   swing(b) {
+    if (!this.awake) return;
     const [x, y] = this.way(b), fly = flyer[b.throws]; if (!fly) { this.fx([0, 1].map((i) => slash(b.dir, i)), b.x + x * 5, b.y - 10 + y * 5, 0.07, { flip: b.dir === "side" && b.flip, z: b.dir === "back" ? -20 : 20 }); return this.play.struck(b.x, b.y, x, y, 25); }
-    const s = new Sprite(tex(fly())); s.anchor.set(0.5); s.rotation = Math.atan2(y, x); this.people.addChild(s); this.things.push({ s, x: b.x + x * 10, y: b.y + y * 6, t: 0, tick: (o, dt) => { o.x += x * 230 * dt; o.y += y * 230 * dt; o.t += dt; s.position.set(Math.round(o.x), Math.round(o.y - 9)); s.zIndex = o.y + 1; if (this.live && this.play.struck(o.x - x * 8, o.y - y * 8, x, y, 13, true)) return false; if (!this.clear(o.x, o.y, 1)) { this.spark(o.x, o.y - 9); return false; } return o.t < 0.34; } });
+    const s = new Sprite(tex(fly())); s.anchor.set(0.5); s.rotation = Math.atan2(y, x); this.people.addChild(s); this.things.push({ s, x: b.x + x * 10, y: b.y + y * 6, t: 0, tick: (o, dt) => { if (this.state === "play" && !(this.live && this.awake)) return true; /* it hangs there until you are back */ o.x += x * 230 * dt; o.y += y * 230 * dt; o.t += dt; s.position.set(Math.round(o.x), Math.round(o.y - 9)); s.zIndex = o.y + 1; if (this.live && this.play.struck(o.x - x * 8, o.y - y * 8, x, y, 13, true)) return false; if (!this.clear(o.x, o.y, 1)) { this.spark(o.x, o.y - 9); return false; } return o.t < 0.34; } });
   }
   apart() { // nobody stands on anybody
     const all = [...this.cast.values()].filter((b) => !b.ghost); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.3, d = len(dx, dy) || 1, gap = 15 - d; if (gap <= 0) continue; const mine = a === this.hero ? 0.12 : 0.5, U = (dx / d) * gap, V = ((dy / d) * gap) / 1.3, u = U * mine, v = V * mine, u2 = U * (1 - mine), v2 = V * (1 - mine); /* it's the others who give way */ if (this.clear(a.x - u, a.y - v, a.r)) { a.x -= u; a.y -= v; } if (this.clear(b.x + u2, b.y + v2, b.r)) { b.x += u2; b.y += v2; } }
   }
   shove(b, x, y, force, sec) { const d = len(x, y) || 1; b.vx = (x / d) * force; b.vy = (y / d) * force; b.stun = sec; }
   // You have been hit. When there are no hearts left, that is that.
-  knock(from) { const h = this.hero; if (h.blink > 0 || !this.live || !this.awake) return false; h.face(from.x - h.x, from.y - h.y); this.shove(h, h.x - from.x, h.y - from.y, 190, 0.42); h.act = "hurt"; h.blink = 1.7; this.knocks++; this.freeze = 0.07; this.spark(h.x, h.y - 12, true); this.sound.sfx("thump"); this.world.shake(0.22); this.count(); this.reel(h, 1.1); return true; }
+  knock(from) { const h = this.hero; if (h.blink > 0 || !this.live || !this.awake) return false; h.face(from.x - h.x, from.y - h.y); this.shove(h, h.x - from.x, h.y - from.y, 190, 0.42); h.act = "hurt"; h.blink = 1.7; this.knocks++; this.freeze = 0.07; this.spark(h.x, h.y - 12, true); this.sound.sfx("thump"); this.world.shake(0.22); this.count(); this.reel(h, 1.1); if (this.knocks >= this.hearts) this.play.beaten(); return true; }
   // What the one who matters can still take, over his head.
   mark(b, n) { this.marks = { b, n, of: n, t: 0, view: new Container() }; for (let i = 0; i < n; i++) { const s = new Sprite(tex(pip(true))); s.x = i * 7 - Math.round(n * 3.5); this.marks.view.addChild(s); } this.bits.addChild(this.marks.view); }
   lose(b) { const m = this.marks; m.n--; m.t = 0.8; this.quietly = 0; this.said = 0; this.spark(b.x, b.y - 6, true); this.dust(b.x, b.y); this.sound.sfx("fight_hit"); this.sound.sfx("thump"); this.world.shake(0.2); b.flash = 0.1; return m.n; }
@@ -259,7 +262,7 @@ export class Above {
   // Stops on the blow, before anybody can tell what it did. key: the thing you did. onend sends it.
   // Somebody is down, and it shows. move: good, mid or bad, whichever did most of it.
   finish(won, move, foe) {
-    if (!this.live || !this.awake) return; const h = this.hero, b = won ? foe : h; this.state = "over"; this.keys.clear(); this.done = `by hand: ${won ? (this.knocks > this.hearts / 2 ? "won hurt" : "won") : "lost"} ${move}`; this.pending = this.done; this.quiet(foe);
+    if (!this.live || !this.awake) return; const h = this.hero, b = won ? foe : h; this.state = "over"; this.keys.clear(); this.done = `by hand: ${won ? (this.knocks > this.hearts / 2 ? "won hurt" : "won") : "lost"} ${move}`; this.pending = this.done; this.ondecided?.(this.done); this.quiet(foe);
     b.do(b.sheet.down ? "down" : "hurt"); b.stun = b.blink = 0; if (!won) foe.do("idle"); this.dust(b.x, b.y); this.spark(b.x, b.y - 9, true); this.world.shake(0.3); this.sound.sfx("thump"); let t = 0, told = false;
     this.last = (dt) => { t += dt; if (t > 0.3 && !told) { told = true; this.sound.sfx(won ? "fight_win" : "fight_lose"); } if (t > 1.1 && this.pending) { this.pending = null; this.onend?.(this.done); } };
   }

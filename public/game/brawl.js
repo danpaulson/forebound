@@ -77,7 +77,7 @@ function collectors(a) {
       a.bounce((h.x + short.x) / 2, (h.y + short.y) / 2 - 11, flown ? h.throws : null, -dx); if (!flown) a.shove(h, h.x - short.x, h.y - short.y, 80, 0.14); if (S.st === "rub" || S.st === "stuck") { S.t = Math.min(S.t, 0.25); } if (q.front < 0) S.way += Math.sign(quarrel(S.way, Math.atan2(h.y - short.y, h.x - short.x))) * 0.9; return true;
     },
     tick(dt, moving) {
-      if (a.knocks >= a.hearts) return void a.finish(false, most(), short); if (left(dt, moving)) return;
+      if (left(dt, moving)) return;
       for (const b of [short, tall]) { b.y = Math.min(b.y, 252); b.x = Math.min(b.x, 276); }
       within = inside() && (within || (!!moving && h.stun <= 0)); if (within && !moving && h.act !== "strike") h.face(1, 0); // you went in there; being thrown in is nothing
       if (h.x > 290) { if (wet >= 0 && (wet += dt) > 2.5) { wet = -1; a.onnote?.("They're not coming out in the rain. They'll wait."); } } else wet = 0;
@@ -85,6 +85,7 @@ function collectors(a) {
       if (moving && !down() && T.back <= 0 && len(tall.x - h.x, tall.y - h.y) < 17 && (tall.x - h.x) * moving[0] + (tall.y - h.y) * moving[1] > 4) { const s = Math.sign((tall.x - h.x) * -moving[1] + (tall.y - h.y) * moving[0]) || 1; a.shove(tall, -moving[1] * s + moving[0] * 0.4, moving[0] * s + moving[1] * 0.4, 130, 0.25); T.back = 0.5; T.at = [tall.x - moving[1] * s * 30, tall.y + moving[0] * s * 30]; } // out of the way
       if (wren) { const x = Math.max(178, Math.min(262, h.x + (h.x > map.eye.cx ? -30 : 30))), y = Math.min(258, h.y + 30); wren.look(short); if (len(x - wren.x, y - wren.y) > 12 || shy) { shy = !go(wren, x, y, 52, dt); if (!shy) wren.look(short); } }
     },
+    beaten() { a.finish(false, most(), short); },
     foe: short,
   };
 }

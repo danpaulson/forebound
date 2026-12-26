@@ -2,6 +2,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fight as set, play, key, up, touch, page, doc, made, outcome } from "./helpers/fight.js";
+import { Kept, untilHeard, pageKey } from "../public/game/sure.js";
 
 const realRandom = Math.random; afterEach(() => (Math.random = realRandom));
 const fight = async (o) => { Math.random = () => 0.5; const f = await set("collectors", o); await f.start(); return f; };
@@ -52,9 +53,43 @@ test("walking away that isn't heard puts you back inside, and waits for you to d
   const was = f.h.x; f.a.stick(1, 0, true); f.run(0.3); assert.ok(f.h.x > was, "a new press does"); f.close();
 });
 
-test("a win that isn't heard is still a win: the next press says it again, once", async () => {
-  const f = await fight(); f.a.answer = () => f.a.resume(); f.a.woke(); f.a.finish(true, "good", f.a.cast.get("short")); f.run(20, () => key("Space", true)); assert.deepEqual(f.sent, ["by hand: won good"]);
-  key("Space"); assert.deepEqual(f.sent, ["by hand: won good", "by hand: won good"]); assert.equal(f.a.cast.get("short").act, "down"); f.close();
+test("who has won has won: it is written down at the blow, said once, and nothing in the fight changes it", async () => {
+  const f = await fight(), told = []; f.a.ondecided = (l) => told.push(l); f.a.answer = () => f.a.resume(); f.a.woke(); f.a.finish(true, "good", f.a.cast.get("short")); assert.deepEqual(told, ["by hand: won good"], "before it is sent"); assert.deepEqual(f.sent, []);
+  page.dispatchEvent(new Event("blur")); f.run(20, () => key("Space")); assert.deepEqual(f.sent, ["by hand: won good"]); assert.equal(f.a.live, false); assert.equal(f.a.cast.get("short").act, "down"); f.close();
+});
+
+test("a blow and what comes of it are never apart: going away in the middle of either loses neither", async () => {
+  for (const cls of ["warrior", "ranger"]) { // his last mark, and the window goes while the blow is on its way
+    const f = await fight({ cls }), s = f.a.cast.get("short"); calm(f); f.a.marks.n = 1; Object.assign(s, { act: "idle", dir: "side", flip: false }); const stand = () => { Object.assign(f.h, { x: s.x, y: s.y + (cls === "ranger" ? 40 : 20) }); f.h.face(0, -1); }; stand(); f.a.strike(); // on his left
+    if (cls === "ranger") { for (let i = 0; i < 60 && !f.a.things.length; i++) f.a.tick(1 / 60); assert.ok(f.a.things.length, "it has left the bow"); } else f.run(0.04);
+    page.dispatchEvent(new Event("blur")); f.run(10); assert.equal(f.a.marks.n, 1, `${cls}: nothing lands`); assert.deepEqual(f.sent, []); assert.equal(f.a.live, true); f.close();
+  }
+  const f = await fight({ hearts: 1 }); f.a.woke(); assert.equal(f.a.knock(f.a.cast.get("short")), true); page.dispatchEvent(new Event("blur")); f.run(3); assert.equal(f.sent.length, 1, "and the last heart is the end, there and then"); assert.match(f.sent[0], /^by hand: lost/); f.close();
+  Math.random = realRandom; for (let seed = 1; seed <= 12; seed++) { // away at every tenth of a second of somebody winning: his marks are gone only if it is over
+    const r = await play("collectors", "watcher", seed * 7919, { each: (a, n) => { if (n % 6 === 0) { page.dispatchEvent(new Event("blur")); } assert.ok(a.marks.n > 0 || a.done, "down, and nobody has won"); } }); assert.ok(r); }
+});
+
+test("a press on the strike button that is taken back was no press", async () => {
+  const f = await fight({ hearts: 1 }); f.a.press(); f.run(0.3); assert.equal(f.a.awake, false, "they wait until you let go"); f.a.letGo(true); f.run(30); assert.equal(f.a.awake, false); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []);
+  f.a.press(); f.a.letGo(false); assert.equal(f.a.awake, true); f.run(0.02); assert.equal(f.h.act, "strike", "one that isn't, is"); f.run(1);
+  f.a.woke(); f.a.press(); f.run(0.03); assert.equal(f.h.act, "strike", "in the middle of it there is no waiting"); f.a.letGo(true); assert.notEqual(f.h.act, "strike"); assert.equal(f.a.awake, false); f.run(30); assert.deepEqual(f.sent, []); f.close();
+});
+
+test("a decided fight outlives the page, and is about one night and one turn", () => {
+  const box = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } }; new Kept(box).keep("/g/a.b", 7, "by hand: lost good");
+  assert.equal(new Kept(box).find("/g/c.d", 7), null, "another night"); assert.equal(new Kept(box).find("/g/a.b", 7), "by hand: lost good", "the page was opened again"); assert.equal(new Kept(box).find("/g/a.b", 8), null, "it was heard after all"); assert.equal(new Kept(box).find("/g/a.b", 7), null, "and is forgotten");
+  const k = new Kept(null); k.keep("/g/a.b", 1, "by hand: won mid"); assert.equal(k.find("/g/a.b", 1), "by hand: won mid", "a browser that keeps nothing"); k.drop(); assert.equal(k.find("/g/a.b", 1), null);
+  box.setItem("decided", JSON.stringify({ at: "/g/a.b", turn: 1, line: "give me the purse" })); assert.equal(new Kept(box).find("/g/a.b", 1), null);
+});
+
+test("it is said until somebody answers, and a no is an answer", async () => {
+  const run = async (...r) => { let n = 0; const waits = [], d = await untilHeard(async () => { const x = r[n++]; if (x instanceof Error) throw x; return x; }, async (s) => waits.push(s)); return [d, n, waits]; }, off = new Error("Failed to fetch"), ok = { status: 200, text: "You did it." };
+  assert.deepEqual(await run(ok), [ok, 1, []]); assert.deepEqual(await run(off, { status: 500, error: "x" }, { status: 429, error: "Too fast." }, ok), [ok, 4, [1.5, 3, 6]]);
+  const gone = { status: 404, error: "No such game." }; assert.deepEqual(await run(off, gone), [gone, 2, [1.5]]); const no = { status: 200, text: "x", error: "Not now." }; assert.deepEqual(await run(no), [no, 1, []]); assert.equal(Math.max(...(await run(...Array(9).fill(off), ok))[2]), 15);
+});
+
+test("a key that is still down from the fight turns no page", () => {
+  for (const k of [" ", "Enter"]) { assert.equal(pageKey({ key: k, repeat: false }), "turn"); assert.equal(pageKey({ key: k, repeat: true }), "held"); } assert.equal(pageKey({ key: "a", repeat: false }), null);
 });
 
 test("saying something else at the last moment: leaving can be taken back, being down can't", async () => {

@@ -49,7 +49,7 @@ export const PLAYERS = {
 export async function play(scene, who, seed, o = {}) {
   const was = Math.random, rnd = (Math.random = dice(seed)); try {
     const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i }; }; let t = 0;
-    for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); }
+    for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); o.each?.(f.a, seen.length); }
     const r = { how: f.sent[0] || "nothing", t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
   } finally { Math.random = was; }
 }
