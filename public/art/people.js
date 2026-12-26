@@ -692,7 +692,7 @@ const TOPS = {
         back: [k({ al: to(-3, 5), after: held("back") }), k({ al: to(-7, 0), after: held("back") }), k({ al: to(-7, -4), after: held("back") }), k({ dy: 1, al: to(-7, -4), after: held("back") })] } }; } }],
   wren: [null, {}], wrencoat: [null, {}],
 };
-TOPS.tallbare = TOPS.tall; const BARE = { tallbare: { ...LOOK.tall, hat: null } }; // what happens to his hat
+TOPS.tallbare = TOPS.tall; const BARE = { tallbare: { ...LOOK.tall, hat: null }, back: { ...LOOK.warder, beard: null, belly: 0, hair: LOOK.short.hair } }; // what happens to his hat
 Object.defineProperty(PEOPLE, "tallbare", { configurable: true, get() { const v = make("tall", BARE.tallbare); Object.defineProperty(PEOPLE, "tallbare", { value: v }); return v; } }); // and back in the room he hasn't got it either
 export const TOPPER = () => { const p = new Pix(16, 13); topper(p, "front", 3, 9, 0); return p.outline(C.ink); };
 const tops = {};

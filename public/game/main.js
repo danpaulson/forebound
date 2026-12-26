@@ -149,7 +149,7 @@ async function say(page, who) {
 }
 for (const k of ["click", "touchend", "keydown"]) addEventListener(k, () => sound.unlock(), true); // a night opened by its address has had no tap yet
 for (const k of ["pointerdown", "keydown"]) addEventListener(k, () => world.skip?.(), true); // any tap ends a change of picture
-addEventListener("keydown", (e) => { if (e.target.matches?.("input")) return; if (pageKey(e) && turnTo && !e.target.matches?.("button:not(.say)")) { e.preventDefault(); if (pageKey(e) === "turn") turnTo(); }
+addEventListener("keydown", (e) => { if (e.target.matches?.("input") && !(turnTo && e.key === "Enter")) return; /* the box may still have the keys after what you typed has been answered */ if (pageKey(e) && turnTo && !e.target.matches?.("button:not(.say)")) { e.preventDefault(); if (pageKey(e) === "turn") turnTo(); }
   else if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && performance.now() > born + SOON && !document.body.classList.contains("play") && $("map").hidden && game?.stage && !game.ending && !busy) { const o = game.stage.options[e.key - 1]; if (o) choose(o); } });
 
 function menu(options, head, note) {
@@ -177,13 +177,16 @@ const FIELD = { collectors: ropetop, warder: customstop }; const tops = {}; let 
 const field = (s = game?.stage) => (s?.fight && FIELD[s.scene]) || null; // a night that plays by the first rules has no such thing, and has its choices
 const fighters = () => { const f = game.stage.f, w = game.stage.who, o = { hero: { sheet: (tops[[w.race, w.cls, !!f.coat]] ||= HEROTOP(w.race, w.cls, !!f.coat)) } }; // everybody who is in it, and where they take their stand
   if (game.stage.scene === "collectors") Object.assign(o, { tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } });
-  if (game.stage.scene === "warder") o.warder = { sheet: TOP("warder"), at: customstop.home };
+  if (game.stage.scene === "warder") o.warder = { sheet: TOP("warder"), back: TOP("back"), at: customstop.home };
   if (f.free) o.friend = { sheet: TOP(f.coat ? "wrencoat" : "wren"), at: { x: 206, y: 226 } }; return o; };
 const thumbs = () => matchMedia("(pointer:coarse)").matches; let hush = 0; const how = (text, sec) => { const h = $("how"), L = LINES[game.stage.scene]; clearTimeout(hush); h.textContent = text || L[thumbs() ? "thumbs" : "keys"]; h.className = ""; h.first = !text; if (!text || sec) hush = setTimeout(() => (h.className = "said"), (sec || 5) * 1000); };
-above.onswing = () => { if (above.live && $("how").first) $("how").className = "said"; }; above.onnote = (text) => how(text, 5); above.onhint = (n) => { const more = LINES[game.stage.scene].more; how(more[Math.min(n, more.length - 1)], 5); };
-const wait4 = () => { above.pause(); if (above.on && document.body.classList.contains("play")) how(thumbs() ? "They wait while you type. Tap the picture." : "They wait while you type. Click the picture to go on."); };
+above.onswing = () => { if (above.live && $("how").first) $("how").className = "said"; }; above.onnote = (text) => how(text, 5); above.onleaving = () => how(LINES[game.stage.scene].leave, 3); above.onhint = (n) => { const more = LINES[game.stage.scene].more; how(more[Math.min(n, more.length - 1)], 5); };
+const wait4 = () => { above.pause(); if (above.on && document.body.classList.contains("play")) how(thumbs() ? `${LINES[game.stage.scene].wait} while you type. Tap the picture.` : `${LINES[game.stage.scene].wait} while you type. Click the picture to go on.`); };
+// What the thumbs cover of the picture, when they lie on it.
+const clearOf = () => { if (!world.zoom) return; const box = (id) => $(id).getBoundingClientRect(), s = box("stage"), k = world.dpr / world.zoom, p = box("pad"), q = box("hit"); above.edges = document.body.classList.contains("wide") && p.width ? { l: (p.right - s.left) * k, r: (s.right - q.left) * k, b: 56 * k } : document.body.classList.contains("wide") ? { b: 40 * k } : null; /* and the line of advice lies along the bottom */ };
+addEventListener("resize", () => setTimeout(() => above.on && clearOf(), 60));
 async function brawl() {
-  const F = game.stage.scene, b = document.body.classList; panel.replaceChildren(); edge(); b.add("play"); $("list").textContent = "Do it in words"; how();
+  const F = game.stage.scene, b = document.body.classList; panel.replaceChildren(); edge(); b.add("play"); $("list").textContent = "Do it in words"; how(); clearOf();
   if (document.activeElement?.matches?.("button")) document.activeElement.blur();
   if (above.on) { above.resume(); if (document.activeElement === $("said")) wait4(); return; }
   hold(true); try { await above.begin(FIELD[F], lookOf(), fighters(), BRAWLS[F], game.stage.fight.hearts); } catch (e) { console.warn(e); above.close(); inWords = true; hold(false); return show(...idle()); } above.hero.throws = { ranger: "bow", wizard: "spark" }[game.stage.who.cls]; hold(false); if (document.activeElement === $("said")) wait4();
@@ -199,7 +202,7 @@ const words = () => { if (above.done) document.activeElement?.blur?.(); if (busy
   pad.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} at(e, true); }); pad.addEventListener("pointermove", (e) => { if (e.pointerId === id) at(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(k, (e) => { if (e.pointerId !== id) return; off(); if (k === "pointercancel") above.drop(); });
   hit.addEventListener("pointerdown", (e) => { e.preventDefault(); sound.unlock(); hit.classList.add("down"); above.press(e.pointerId); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) hit.addEventListener(k, (e) => { if (!above.fingers.on.size || above.fingers.on.has(e.pointerId)) hit.classList.remove("down"); above.letGo(e.pointerId, k === "pointercancel"); }); hit.addEventListener("click", (e) => { if (!e.detail) above.strike(); });
   for (const n of [pad, hit]) n.addEventListener("pointerdown", () => $("said").blur(), true); for (const n of [pad, hit]) for (const k of ["touchstart", "touchmove", "contextmenu"]) n.addEventListener(k, (e) => e.cancelable && e.preventDefault(), { passive: false }); $("words").onclick = words;
-  const said = $("said"); said.addEventListener("focus", wait4); said.addEventListener("blur", () => { if (document.body.classList.contains("play") && !busy) { above.resume(); how(); } }); said.addEventListener("keydown", (e) => { if (above.on && /^Arrow(Up|Down)$/.test(e.key) && document.body.classList.contains("play")) { e.preventDefault(); said.blur(); } });
+  const said = $("said"); said.addEventListener("focus", wait4); said.addEventListener("blur", () => { if (document.body.classList.contains("play") && !busy) { above.resume(); how(); } }); said.addEventListener("keydown", (e) => { if (above.on && (/^Arrow(Up|Down)$/.test(e.key) || (e.key === "Enter" && !e.repeat && !turnTo && !said.value.trim())) && document.body.classList.contains("play")) { e.preventDefault(); said.blur(); } });
   $("stage").addEventListener("pointerdown", () => { if (above.on) said.blur(); }, true);
 }
 
@@ -324,6 +327,7 @@ const heard = (k) => k === "officelampon" ? sound.sfx(game.stage.f[k] ? "fire" :
 const spotXY = (id) => { const s = world.room.spots?.[id]; return s && { x: s.x, y: s.y }; };
 async function walkTo(id) { const p = spotXY(id); if (!p || !hero || world.hidden.has(id)) return true; { aim(hero); if (!(await hero.walk(id === "exit" ? p.x : world.free(p.x, p.y, hero.sheet, ["hero", "friend"]), p.y))) return false; const b = world.room.spots[id].box; if (hero && Math.abs(b[0] + b[2] / 2 - hero.x) > 4) hero.flip = b[0] + b[2] / 2 < hero.x; } return true; }
 
+addEventListener("click", (e) => { if (turnTo && above.on && !up && $("stage").contains(e.target)) turnTo(); }); // from above, the street is not the room's: any tap still turns the page
 world.onstep = () => sound.sfx("step");
 world.onhover = (p, x, y) => { const h = p && !above.on && !busy && !up && game && !game.ending && hero ? hit(p.x, p.y) : null, id = h?.spot, t = $("tip"), n = h && (h.name ? h.name[0].toUpperCase() + h.name.slice(1) : NAMES[id]); t.className = n ? "on" : ""; if (n) { t.textContent = id === "nell" && !game.stage.f.nell ? "A woman with silver hair" : id === "wren" && game.stage.f.free ? "An empty cell" : id === "marrow" && game.stage.room === "bar" ? (game.stage.f.marrow ? "Marrow" : "The neat man") : n; t.style.left = Math.min(innerWidth - 180, x + 14) + "px"; t.style.top = y - 34 + "px"; } };
 world.ontap = async (x, y) => {

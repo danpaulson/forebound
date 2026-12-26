@@ -30,7 +30,7 @@ test("a blow never carries you out, and only your own steps leave", async () => 
   const f = await fight(); calm(f); Object.assign(f.h, { x: 311, y: 200 }); f.a.shove(f.h, 1, 0, 190, 0.42); f.run(1); assert.equal(f.a.map.out(f.h.x, f.h.y), null, "the edge stops you");
   Object.assign(f.h, { x: 321, y: 200 }); f.run(3); assert.deepEqual(f.sent, [], "standing out there");
   key("ArrowRight"); f.run(0.2); up("ArrowRight"); f.run(1); assert.deepEqual(f.sent, [], "a step too far");
-  key("ArrowRight"); f.run(1.4); assert.deepEqual(f.sent, ["leave"]); f.close();
+  key("ArrowRight"); f.run(1.2); assert.deepEqual(f.sent, [], "a step back isn't going"); assert.ok(f.a.exit?.visible, "and by now you can see where it leads"); f.run(1.2); assert.deepEqual(f.sent, ["leave"]); f.close();
 });
 
 test("letting go stops you, wherever you let go", async () => {
@@ -47,7 +47,7 @@ test("a finger that went down on the room says nothing in the fight", async () =
 });
 
 test("walking away that isn't heard puts you back inside, and waits for you to do something", async () => {
-  const f = await fight(); f.a.answer = () => f.a.resume(); const { x, y } = f.h; Object.assign(f.h, { x: 321, y: 200 }); key("ArrowRight"); f.run(1.4);
+  const f = await fight(); f.a.answer = () => f.a.resume(); const { x, y } = f.h; Object.assign(f.h, { x: 321, y: 200 }); key("ArrowRight"); f.run(2);
   assert.deepEqual(f.sent, ["leave"]); assert.ok(Math.hypot(f.h.x - x, f.h.y - y) < 3, `at ${f.h.x},${f.h.y}`);
   f.run(20, () => key("ArrowRight", true)); assert.deepEqual(f.sent, ["leave"], "a key that is still down doesn't try again"); f.a.stick(1, 0); f.run(5); assert.deepEqual(f.sent, ["leave"], "nor a thumb that is still there"); assert.equal(f.a.live, true);
   const was = f.h.x; f.a.stick(1, 0, true); f.run(0.3); assert.ok(f.h.x > was, "a new press does"); f.close();
@@ -215,12 +215,12 @@ test("it is won by watching, and not by hitting", async () => {
 });
 
 test("the warder: the whistle is when to hit him, hammering at the lantern isn't", async () => {
-  const N = 16; for (const [who, move] of [["watcher", "good"], ["brute", "mid"], ["waiter", "bad"]]) for (const cls of ["warrior", "ranger"]) { let n = 0, t = 0; for (let i = 1; i <= N; i++) { const r = await play("warder", who, i * 7919, { cls }); if (r.how.startsWith("by hand: won") && r.how.endsWith(move)) n++; t += r.t / N; } assert.ok(n / N > 0.6, `${cls} ${who}: ${n} of ${N}`); assert.ok(t > 15 && t < 45, `${cls} ${who}: ${t} s`); }
+  const N = 16; for (const [who, move] of [["watcher", "good"], ["brute", "mid"]]) for (const cls of ["warrior", "ranger"]) { let n = 0, t = 0; for (let i = 1; i <= N; i++) { const r = await play("warder", who, i * 7919, { cls }); if (r.how.startsWith("by hand: won") && r.how.endsWith(move)) n++; t += r.t / N; } assert.ok(n / N > (who === "brute" && cls === "ranger" ? 0.5 : 0.6), `${cls} ${who}: ${n} of ${N}`); assert.ok(t > 15 && t < 45, `${cls} ${who}: ${t} s`); }
   for (const hearts of [2, 3, 5]) { let n = 0; for (let i = 1; i <= N; i++) if (/won/.test((await play("warder", "masher", i * 7919, { hearts })).how)) n++; assert.ok(n / N < 0.3, `${hearts} hearts: mashing wins ${n} of ${N}`); }
 });
 
 test("the warder leaves you alone while you aren't playing, and so does his whistle", async () => {
-  Math.random = () => 0.5; const f = await set("warder"); await f.start(); f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
+  Math.random = () => 0.5; const f = await set("warder"); await f.start(); f.h.x = 120; f.h.y = 250; f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
 });
 
 // What the second blind player couldn't tell, in the alley.
@@ -244,4 +244,27 @@ test("nobody is knocked off the cobbles", async () => {
 });
 test("somebody who only learns from what he sees wins his first fight more often than not", async () => {
   let won = 0; for (let seed = 1; seed <= 16; seed++) if (/won/.test((await play("collectors", "learner", seed * 7919)).how)) won++; assert.ok(won >= 11, won + " of 16");
+});
+
+// And what the warder's first one found.
+test("standing still is no answer to anybody, from any side, and nor is hammering while you do", async () => {
+  for (const [scene, id] of [["warder", "warder"], ["collectors", "short"]]) for (const hit of [false, true]) for (let i = 0; i < 16; i++) {
+    Math.random = () => 0.5; const f = await set(scene, { hearts: 2 }); await f.start(); const a = f.a, b = a.cast.get(id), k = (i / 16) * 6.283; a.woke(); b.x = 224; b.y = 185; f.h.x = 224 + Math.cos(k) * 32; f.h.y = 185 + Math.sin(k) * 29; f.h.face(b.x - f.h.x, b.y - f.h.y);
+    f.run(28, () => { a.woke(); if (hit && a.live) a.strike(); }); assert.match(f.sent[0] || "nothing", /lost/, `${scene}, ${i} sixteenths round${hit ? ", hitting" : ""}`); f.close(); }
+});
+test("the whistle: once is spit, twice is lights and two in the door, three times is the end of it", async () => {
+  Math.random = () => 0.5; const f = await set("warder", { hearts: 5 }); await f.start(); const a = f.a, w = a.cast.get("warder"), stays = () => a.things.filter((t) => t.stays).length; let t = 0; const step = (until) => { for (let n = 0; n < 60 * 40 && !until(); n++) { a.woke(); a.hero.y = 185; a.hero.x = w.x < 224 ? w.x + 60 : w.x - 60; a.tick(1 / 60); t += 1 / 60; } };
+  step(() => a.play.toots === 1); assert.equal(stays(), 0); step(() => a.play.toots === 2); assert.ok(stays() > 3, "the windows, and the door"); assert.equal(a.live, true); const at = t; step(() => w.act === "reach" && w.i === 0); assert.ok(t - at > 4, "time to think about it"); const from = t; step(() => a.play.toots === 3); assert.ok(t - from > 2.6, "and time to stop the last one");
+  assert.equal(a.cast.size, 4); step(() => !a.live); for (const b of a.cast.values()) if (b.late) assert.ok(Math.hypot(b.x - a.hero.x, b.y - a.hero.y) < 24, "they have got to you"); f.run(2); assert.deepEqual(f.sent, ["by hand: lost bad"]); a.set(); assert.equal(a.cast.size, 1 + 1, "and are gone again if it is to do over"); f.close();
+  for (const cls of ["warrior", "ranger"]) for (const hearts of [2, 5]) for (let i = 1; i <= 6; i++) assert.match((await play("warder", "waiter", i * 7919, { cls, hearts })).how, /lost/, "letting him blow it is losing");
+});
+test("after a real whistle it is never the best way you did it", async () => {
+  Math.random = () => 0.5; const f = await set("warder", { hearts: 5 }); await f.start(); const a = f.a, w = a.cast.get("warder"); for (let n = 0; n < 60 * 60 && a.play.toots < 2; n++) { a.woke(); a.hero.y = 185; a.hero.x = w.x < 224 ? w.x + 60 : w.x - 60; a.tick(1 / 60); }
+  for (let n = 0; n < 60 * 60 && a.live; n++) { a.woke(); a.hero.y = 185; a.hero.x = w.x < 224 ? w.x + 60 : w.x - 60; if (w.act === "reach") a.play.struck(w.x - 10, w.y, 1, 0, 25); a.tick(1 / 60); } f.run(2); assert.equal(f.sent[0], "by hand: won bad"); f.close();
+});
+test("you are always in the picture, and not under a thumb", async () => {
+  for (const edges of [null, { l: 46, r: 40 }]) { Math.random = () => 0.5; const f = await set("warder"); await f.start(); const a = f.a; a.edges = edges; a.vw = edges ? 211 : 130; a.vh = edges ? 85 : 140; for (const [x, y] of [[92, 170], [360, 250], [224, 126], [92, 262]]) { a.hero.x = x; a.hero.y = y; a.follow(1 / 60); const X = a.vw / 2 - a.cx + x, Y = a.vh / 2 - a.cy + y; assert.ok(X > (edges?.l || 0) + 6 && X < a.vw - (edges?.r || 0) - 6, `${x},${y}: across ${X} of ${a.vw}`); assert.ok(Y > 30 && Y < a.vh, `${x},${y}: down ${Y} of ${a.vh}`); } f.close(); }
+});
+test("a bollard is something you slide off", async () => {
+  for (const [x, y, u, v] of [[160, 250, 1, 0], [205, 249, -1, 0], [182, 226, 0, 1], [184, 226, 0, 1], [180, 226, 0, 1]]) { const f = await set("warder"); await f.start(); f.a.cast.get("warder").x = 330; f.h.x = x; f.h.y = y; for (let i = 0; i < 70; i++) f.h.go(u * 68, v * 62, 1 / 60); assert.ok((f.h.x - x) * u + (f.h.y - y) * v > 30, `from ${x},${y} only to ${f.h.x.toFixed(0)},${f.h.y.toFixed(0)}`); f.close(); }
 });

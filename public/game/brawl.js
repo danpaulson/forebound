@@ -11,14 +11,18 @@ export const LEAVE = "Think better of it";
 
 // A line to begin with, for a keyboard and for thumbs, and then what else there is to say, one at a time, to somebody who is getting nowhere.
 export const LINES = {
-  collectors: { keys: "Arrows walk, space hits. One of them talks. Watch the other one.", thumbs: "Left thumb walks, right thumb hits. One of them talks. Watch the other one.", more: ["Get round to his left, after he swings.", "His knee goes after every swing. Hit him from that side, while he's down on it."] },
-  warder: { keys: "Arrows walk, space hits. He wants that whistle. Watch his hand.", thumbs: "Left thumb walks, right thumb hits. He wants that whistle. Watch his hand.", more: ["Let him miss, then hit him while his hand goes up to the whistle.", "He can't swing and whistle at once."] },
+  collectors: { wait: "They wait", leave: "Keep walking and you leave them to it.", keys: "Arrows walk, space hits. One of them talks. Watch the other one.", thumbs: "Left thumb walks, right thumb hits. One of them talks. Watch the other one.", more: ["Get round to his left, after he swings.", "His knee goes after every swing. Hit him from that side, while he's down on it."] },
+  warder: { wait: "He waits", leave: "Keep walking and you leave him to it.", keys: "Arrows walk, space hits. He wants that whistle. Watch his hand.", thumbs: "Left thumb walks, right thumb hits. He wants that whistle. Watch his hand.", more: ["Let him miss, then hit him while his hand goes up to the whistle.", "He can't swing and whistle at once."] },
 };
 export const quarrel = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
+// What is on its way down finds you if you are still where you were when it went up, from whichever side that is.
+const aimed = (h, b) => { const x = h.x, y = h.y; return () => len(h.x - x, h.y - y) < 14 && len(h.x - b.x, h.y - b.y) < 48; };
+
 // Going away is something you do, not something that is done to you: past the edge of it, and still pushing outwards, for as long as it takes to mean it.
 // map.out(x, y) is the way out from there, or nothing.
-const leaving = (a) => { let t = 0; return (dt, moving) => { const o = a.map.out(a.hero.x, a.hero.y); t = o && moving && a.hero.stun <= 0 && moving[0] * o[0] + moving[1] * o[1] > 0.5 ? t + dt : 0; if (t > 0.8) a.decide("leave"); return t > 0.8; }; };
+const MEANT = 1.7;
+const leaving = (a) => { let t = 0; return (dt, moving) => { const o = a.map.out(a.hero.x, a.hero.y); t = o && moving && a.hero.stun <= 0 && moving[0] * o[0] + moving[1] * o[1] > 0.7 ? t + dt : 0; a.going(t / MEANT, o); if (!t) a.warned = false; if (t > MEANT) a.decide("leave"); return t > MEANT; }; };
 
 // The Ropewalk. The short one is the fight. He is good, but he can't turn on his left knee, and after every swing he has to stop and hold it: that is when to be
 // on that side of him. From the front it all lands on his club. The tall one gets in the way and talks; he can be put down, and then he stops, but his friend minds.
@@ -42,9 +46,9 @@ function collectors(a) {
     if (S.st === "stalk") {
       const d2 = a.awake && d < 40 && h.blink <= 0 ? (S.near = (S.near || 0) + dt) : (S.near = 0), near = a.awake ? 20 : 48, to = within ? mouth : h.x > 290 ? { x: 270, y: 236 } : h, hop = k ? 0.55 + 0.75 * Math.abs(Math.sin(a.time * 5)) : 1; // he limps, once you have been at it
       if (s.act === "block") { /* let him enjoy it */ } else if (within ? len(s.x - mouth.x, s.y - mouth.y) > 3 : h.x > 290 ? len(s.x - 270, s.y - 236) > 3 : d > near) { go(s, Math.min(262, to.x), Math.min(236, to.y), (34 + Math.min(12, a.time * 0.4)) * quick * hop, dt); s.pace = 8; } /* he doesn't come out after you, he waits where you have to come in */ else if (s.act === "walk") s.do("idle"); s.face(fx, fy);
-      if (d2 > 1.1) S.cool = Math.min(S.cool, 0); /* he doesn't stand about */ if (a.awakeFor(1.1) && S.cool <= 0 && h.blink <= 0.35 && seen(h.x, h.y).front > 0.35 && (within ? d < 38 && len(s.x - mouth.x, s.y - mouth.y) < 6 : a.lands(s, d2 > 1.1 ? 9 : 5))) { state("wind", a.knocks || k ? 0.78 : 0.95); s.do("strike"); s.i = 0; a.alarm(s); if (wren) a.alarm(wren); }
+      if (d2 > 1.1) S.cool = Math.min(S.cool, 0); /* he doesn't stand about */ if (a.awakeFor(1.1) && S.cool <= 0 && h.blink <= 0.35 && seen(h.x, h.y).front > 0.35 && (within ? d < 38 && len(s.x - mouth.x, s.y - mouth.y) < 6 : a.lands(s, d2 > 1.1 ? 9 : 5))) { S.still = aimed(h, s); state("wind", a.knocks || k ? 0.78 : 0.95); s.do("strike"); s.i = 0; a.alarm(s); if (wren) a.alarm(wren); }
     } else if (S.st === "wind") { s.i = 0; if (S.t <= 0) { state("swing", 0.22); s.do("strike"); s.i = 1; a.sound.sfx("swing"); s.go(fx * 70, fy * 70, 0.06);
-        S.jam = within; if (a.lands(s, within && S.tries++ % 3 === 2 ? 15 : 1) && a.knock(s)) S.cool = 2; else if (within) { a.spark(door.x + door.w + 1, h.y - 12, true); a.sound.sfx("clang"); } } } // the frame gets it; two times out of three
+        S.jam = within; if ((within ? a.lands(s, S.tries++ % 3 === 2 ? 15 : 1) : a.lands(s, 1) || S.still()) && a.knock(s)) S.cool = 2; else if (within) { a.spark(door.x + door.w + 1, h.y - 12, true); a.sound.sfx("clang"); } } } // the frame gets it; two times out of three
     else if (S.st === "swing") { s.i = S.t > 0.1 ? 1 : 2; if (S.t <= 0) { if (S.jam) { S.jam = false; state("stuck", 1.35); a.reel(s, 1.3); } else { state("rub", 1.75); s.do("rub"); if (![14, 22].every((n) => a.clear(s.x + fy * n, s.y - fx * n, h.r))) a.shove(s, map.eye.cx - s.x, 176 - s.y, 150, 0.2); } } } // never with his bad side to a wall: there has to be room to stand there
     else if (S.st === "stuck") { s.do("rub"); if (S.t <= 0) { state("stalk", 0); S.cool = 0.9; s.do("idle"); } }
     else if (S.st === "rub") { if (S.t <= 0) { state("stalk", 0); S.cool = 0.6; s.do("idle"); } else if (s.act !== "cover") s.do("rub"); }
@@ -99,40 +103,55 @@ function collectors(a) {
 }
 
 // The customs house. The warder has a lantern in one hand and a whistle for the other, and he can't do both. Come near and he swings the lantern; when that has
-// missed, or when he is let be, the other hand starts for the whistle. It takes its time and you can see it go, and he has nothing to stop you with until it gets
-// there. Keep hammering at him and he keeps the lantern up. If he gets as far as blowing it, somebody lights a candle, and he takes heart: he is quicker after that.
+// missed, or when he is let be, and you aren't hacking away at him, the other hand starts for the whistle. It takes its time and you can see it go, and he has nothing to stop you with until it gets
+// there. Keep hammering at him and he keeps the lantern up. The first time it is mostly spit. The second time there are lights,
+// and two more in the door. The third time they come out, and that is that.
 function warder(a) {
-  const { hero: h, map } = a, w = a.cast.get("warder"), left = leaving(a), S = { st: "guard", t: 0, of: 1, cool: 1.2, itch: 2.6, safe: 0, back: 0, roused: 0 }, did = { good: 0, mid: 0, bad: 0 }; let toots = 0; const MARKS = 5;
+  const { hero: h, map } = a, w = a.cast.get("warder"), left = leaving(a), S = { st: "guard", t: 0, of: 1, cool: 1.2, itch: 2.6, safe: 0, back: 0, roused: 0 }, did = { good: 0, mid: 0, bad: 0 }; let toots = 0, rush = null, dark = []; const MARKS = 5;
   a.mark(w, MARKS);
   a.bear(w, { r: 46, c: "#ffcb62", a: 0.34, flicker: true }, (b) => (b.act === "strike" && b.i ? (b.dir === "side" ? [b.flip ? -18 : 18, -8] : [0, b.dir === "back" ? -22 : 6]) : b.act === "strike" ? [b.dir === "side" ? (b.flip ? 6 : -6) : b.dir === "back" ? 10 : -10, -20] : [b.dir === "side" ? 0 : b.dir === "back" ? 8 : -8, -5]));
   const st = (s, sec) => { S.st = s; S.t = S.of = sec; }, go = (x, y, sp, dt) => { const dx = x - w.x, dy = y - w.y, d = len(dx, dy); if (d < 2) return; w.go((dx / d) * sp, (dy / d) * sp, dt); w.do("walk"); w.pace = sp > 40 ? 10 : 7; };
-  const most = () => (did.good || did.mid || did.bad ? (did.bad > did.good && did.bad >= did.mid ? "bad" : did.mid > did.good ? "mid" : "good") : toots > 1 ? "bad" : "mid"), hurt = () => MARKS - a.marks.n;
+  const most = () => (toots > 1 ? "bad" : did.good || did.mid || did.bad ? (did.bad > did.good && did.bad >= did.mid ? "bad" : did.mid > did.good ? "mid" : "good") : "mid"), hurt = () => MARKS - a.marks.n;
   const counts = (way) => { did[way]++; if (a.lose(w) <= 0) { a.finish(true, most(), w); return true; } a.freeze = 0.1; return false; };
   return {
-    breathe() { S.cool = Math.max(S.cool, 1); if (S.st !== "guard") { st("guard", 0); w.do("idle"); a.quiet(w); } S.itch = Math.max(S.itch, 1.2); },
+    breathe() { if (rush) return; S.cool = Math.max(S.cool, 1); if (S.st !== "guard") { st("guard", 0); w.do("idle"); a.quiet(w); } S.itch = Math.max(S.itch, 1.2); },
     struck(x, y, dx, dy, reach, flown) {
-      const u = w.x - x, v = w.y - y, d = len(u, v * 1.15); if (d > reach + 4 || (u * dx + v * dy) / (len(u, v) || 1) < (flown ? -0.2 : 0.4)) return false; if (S.safe > 0) return true;
+      const u = w.x - x, v = w.y - y, d = len(u, v * 1.15); if (d > reach + 4 || (u * dx + v * dy) / (len(u, v) || 1) < (flown ? -0.2 : 0.4)) return false; if (S.safe > 0 || rush) return true;
       if (S.st === "reach" || S.st === "toot") { // with his hand up there, there is nothing in the way
         a.quiet(w); if (counts(S.st === "reach" ? "good" : "bad")) return true; S.safe = 0.7; a.shove(w, w.x - h.x, w.y - h.y, 150, 0.35); w.do("hurt", 0.7); st("guard", 0); S.cool = 1.1; S.itch = 2.4; S.back = 0.9; return true; }
-      if (S.st === "wind" && S.roused <= 0) { if (counts("mid")) return true; S.safe = 0.9; a.shove(w, dx, dy, 60, 0.1); return true; } // you were first, but it is coming all the same
+      if (S.st === "wind" && S.roused <= 0 && S.calm) { if (counts("mid")) return true; S.safe = 0.9; S.hush = a.time + 9; /* and no hand to spare for a while */ a.shove(w, dx, dy, 60, 0.1); return true; } // you were first, but it is coming all the same
       a.bounce((x + w.x) / 2, (y + w.y) / 2 - 11, flown ? h.throws : null, -dx); if (!flown) a.shove(h, h.x - w.x, h.y - w.y, 80, 0.14); S.itch = Math.max(S.itch, 1); S.cool -= 0.35; S.roused = 1.5; return true; // the lantern is iron as well
     },
     tick(dt, moving) {
-      if (left(dt, moving)) return;
-      const d = len(h.x - w.x, h.y - w.y); S.safe -= dt; S.roused -= dt; w.x = Math.max(130, Math.min(330, w.x)); w.y = Math.min(236, w.y); if (w.stun > 0) return; S.t -= dt;
+      if (rush) return charge(dt); if (left(dt, moving)) return;
+      const d = len(h.x - w.x, h.y - w.y); S.safe -= dt; S.roused -= dt; w.x = Math.max(130, Math.min(330, w.x)); w.y = Math.min(252, w.y); if (w.stun > 0) return; S.t -= dt;
       if (S.st === "guard") {
         w.look(h); if (w.act === "hurt") return; if (S.back > 0) { S.back -= dt; go(w.x + (w.x - h.x), w.y + (w.y - h.y), 44, dt); w.look(h); }
         else if (d > (a.awake ? 27 : 52)) go(h.x, h.y, S.roused > 0 ? 52 : 28 + hurt() * 2 + Math.min(3, toots) * 4, dt); else if (d < 21) { go(2 * w.x - h.x, 2 * w.y - h.y, 20, dt); w.look(h); } else w.do("idle"); if (!a.awake) return;
-        S.cool -= dt; S.itch -= dt; if (S.cool <= 0 && h.blink <= 0 && a.lands(w, 4)) { st("wind", (hurt() || a.knocks ? 0.78 : 0.95) - Math.min(3, toots) * 0.07); w.do("strike"); w.i = 0; a.alarm(w); }
-        else if (S.itch <= 0 && (d > 34 || S.cool > 0.6)) { st("reach", 1.8); w.do("reach"); w.i = 0; a.thinks(w, 1.8); a.spark(map.wren.x, map.wren.y - 4); a.sound.sfx("clack"); } // she raps on the bars
-      } else if (S.st === "wind") { w.i = 0; if (S.t <= 0) { st("swing", 0.3); w.i = 1; a.sound.sfx("swing"); const [fx, fy] = a.way(w); w.go(fx * 80, fy * 80, 0.06); S.itch = a.lands(w, 1) && a.knock(w) ? 2.4 : 0.1; } } // missed: now, then
+        S.cool -= dt; S.itch -= dt; const calm = a.time - a.swung > 0.7; /* he doesn't put his hand up to somebody who is hacking away at him */ if (S.cool <= 0 && h.blink <= 0 && (d < 30 || a.lands(w, 4))) { S.calm = calm; S.still = aimed(h, w); st("wind", (hurt() || a.knocks ? 0.78 : 0.95) - Math.min(3, toots) * 0.07); w.do("strike"); w.i = 0; a.alarm(w); }
+        else if (S.itch <= 0 && calm && a.time > (S.hush || 0) && (d >= 30 || S.cool > 0.6)) { const sec = toots > 1 ? 2.9 : 1.8; /* the last one takes some finding */ st("reach", sec); w.do("reach"); w.i = 0; a.thinks(w, sec); a.spark(map.wren.x, map.wren.y - 4); a.sound.sfx("clack"); } // she raps on the bars
+      } else if (S.st === "wind") { w.i = 0; if (S.t <= 0) { st("swing", 0.3); w.i = 1; a.sound.sfx("swing"); const [fx, fy] = a.way(w); w.go(fx * 80, fy * 80, 0.06); S.itch = (a.lands(w, 1) || S.still()) && a.knock(w) ? 2.4 : 0.1; } } // missed: now, then
       else if (S.st === "swing") { w.i = S.t > 0.13 ? 1 : 2; if (S.t <= 0) { st("guard", 0); S.cool = 1.9; w.do("idle"); } }
-      else if (S.st === "reach") { const k = 1 - S.t / S.of; w.look(h); w.i = k < 0.3 ? 0 : k < 0.72 ? 1 : 2; if (S.t <= 0) { st("toot", 0.9); w.i = 3; toots++; a.sound.sfx("pea", { n: Math.min(3, toots) }); a.toot(w.x, w.y - 19, toots > 1); if (toots > 1) a.world.shake(0.12); light(); } }
-      else if (S.st === "toot" && S.t <= 0) { st("guard", 0); S.itch = 2.2; w.do("idle"); }
+      else if (S.st === "reach") { const k = 1 - S.t / S.of; w.look(h); w.i = k < 0.3 ? 0 : k < 0.72 ? 1 : 2; if (S.t <= 0) { st("toot", 0.9); w.i = 3; toots++; a.sound.sfx("pea", { n: Math.min(3, toots) }); a.toot(w.x, w.y - 19, toots > 1); if (toots > 1) a.world.shake(0.12); S.hush = a.time + 4; if (toots === 2) wake(); if (toots > 2) come(); } }
+      else if (S.st === "toot" && S.t <= 0) { st("guard", 0); S.itch = toots > 1 ? 4.5 : 3; w.do("idle"); }
     },
     beaten() { a.finish(false, most(), w); },
+    get toots() { return toots; }, get done() { return !!rush; },
     foe: w,
   };
-  function light() { const q = map.windows[[2, 0, 1][toots - 2]]; if (!q) return; const p = new Pix(21, 17); map.pane(p, 10, 3, q.h, true); a.stay(p, q.x - 10, q.y - 3); } // the first time it is mostly spit
+  // The second one: every window that looks on the street, and two in the door with the light behind them, as long as the pavement is wide.
+  function wake() {
+    for (const q of map.windows) { const p = new Pix(21, 17); map.pane(p, 10, 3, q.h, true); a.stay(p, q.x - 10, q.y - 3); }
+    const p = map.two(), s = a.stay(p, map.home.x - (p.w >> 1), map.eye.far - 30); dark.push(s); a.peek = { y: map.eye.far + 24, t: 1.6 }; a.sound.sfx("door"); S.hush = a.time + 5;
+  }
+  // The third one: here they are.
+  function come() {
+    for (const s of dark) s.visible = false; st("over", 9); a.arrow.visible = false; a.quiet(w); w.do("idle");
+    rush = [-1, 1].map((k) => { const b = a.join("back" + k, a.who.warder.back, map.home.x + k * 7, map.eye.far + 10); b.k = k; b.pace = 13; return b; }); a.sound.sfx("door"); a.world.shake(0.2);
+  }
+  function charge(dt) {
+    let there = 0; for (const b of rush) { const x = h.x + b.k * 13, y = h.y + 2, dx = x - b.x, dy = y - b.y, d = len(dx, dy); if (d < 7) { there++; b.look(h); b.do("idle"); } else { const v = Math.min(165, d / dt); b.x += (dx / d) * v * dt; b.y += (dy / d) * v * dt; b.face(dx, dy); b.do("walk"); } }
+    w.look(h); if (there > 1) { h.blink = 0; a.finish(false, "bad", w); }
+  }
 }
 export const BRAWLS = { collectors, warder };

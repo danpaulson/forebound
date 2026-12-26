@@ -19,7 +19,7 @@ const sheets = {}, hero = (race, cls) => (sheets[race + cls] ||= HEROTOP(race, c
 export const dice = (seed) => { let n = seed; return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk", at: { x: 170, y: 150 }, who: () => ({ tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } }) },
-  warder: { map: { ...customs, bare: null }, room: "customs", at: { x: 130, y: 150 }, who: () => ({ warder: { sheet: TOP("warder"), at: customs.home } }) } };
+  warder: { map: { ...customs, bare: null }, room: "customs", at: { x: 130, y: 150 }, who: () => ({ warder: { sheet: TOP("warder"), back: TOP("back"), at: customs.home } }) } };
 export async function fight(scene = "collectors", { hearts = 3, race = "human", cls = "warrior" } = {}) {
   const nothing = () => {}, sent = [], el = Object.assign(new EventTarget(), { caught: [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 540 }), setPointerCapture(id) { this.caught.push(id); } }), F = SCENES[scene];
   const world = { app: { renderer: { render: nothing } }, root: new Container(), scene: new Container(), actors: new Map([["hero", { ...F.at, flip: false, scale: () => 1 }]]), room: { id: F.room, w: 320 }, el, dpr: 1, zoom: 3, sw: 390, sh: 540, vw: 130, fx: 2, time: 0, shakeT: 0, snap: nothing, skip: nothing, dissolve: nothing, flicker: nothing, forget: (s) => s.clear(), shake: nothing, lamp: () => new Container(), shadowTex: () => Texture.EMPTY, taps: World.prototype.taps, at: () => ({ x: 1, y: 1 }) };

@@ -56,6 +56,8 @@ function round(p, lamps) { // what the house stands between
   p.poly([[330, 60], [348, 44], [418, 44], [430, 60], [418, 78], [348, 78]], C.ink).poly([[334, 60], [350, 48], [416, 48], [425, 60], [416, 74], [350, 74]], (x, y) => tone(M.wood, 1.7 + ((y % 5) === 0 ? -1 : 0) + hash(x >> 4, (y / 5) | 0) * 0.6, 0, x, y)).rect(376, 56, 14, 10, C.ink).rect(377, 57, 12, 7, C.wood1).oval(362, 61, 3, 3, C.wood4).oval(362, 61, 1, 1, C.wood5).rect(404, 60, 3, 3, C.lamp3);
   fill(p, R + 1, FAR - 15, W - R - 1, 15, (x, y) => tone(M.stone, y < FAR - 9 ? 3.2 - (x % 19 === 0 ? 1.5 : 0) : blocks(16, 6, 1.9)(x, y) - (y > FAR - 3 ? 0.7 : 0), warmth(lamps, x, y + 8) * 0.9, x, y)); p.rect(R + 1, FAR - 16, W, 1, C.ink).rect(R + 1, FAR - 9, W, 1, C.ink);
 }
+// The two from the back, against the light of the door: only their shapes, and what they throw on the pavement.
+const two = () => cut(64, 78, (p) => { for (const k of [-1, 1]) { const x = 32 + k * 6; p.rect(x - 3, 11, 7, 12, C.ink).rect(x - 4, 12, 9, 7, C.ink).rect(x - 3, 22, 3, 8, C.ink).rect(x + 1, 22, 3, 8, C.ink).rect(x - 2, 6, 5, 5, C.ink).rect(x - 3, 3, 7, 3, C.ink).rect(x - 4, 5, 9, 1, C.ink); fill(p, 0, 31, 64, 46, (i, y) => { const q = (y - 31) / 46, c = x + k * q * 13, half = 4 + q * 5 - (q > 0.82 ? 3 : 0); return Math.abs(i - c) < half ? ((i + y) % 2 || q < 0.55 ? C.night0 : p.get(i, y)) : p.get(i, y); }); } });
 const cut = (w, h, f) => { const p = new Pix(w, h); f(p); return p; };
 function paint(look) {
   const p = new Pix(W, H).rect(0, 0, W, H, C.ink), lamps = lampsOf(); fill(p, L - 6, 0, R - L + 12, 18, (x, y) => tone(M.slate, slates(9, 6, 1.1, 0)(x, y), 0, x, y)); ground(p, lamps); round(p, lamps); house(p, look, lamps);
@@ -64,7 +66,7 @@ function paint(look) {
   return { floor: p, props, over: [] };
 }
 export default {
-  id: "customs", w: W, h: H, paint, windows: WINDOWS.filter((w) => !w.bars), pane, wren: { x: WREN, y: FAR + 2 },
+  id: "customs", w: W, h: H, paint, two, windows: WINDOWS.filter((w) => !w.bars), pane, wren: { x: WREN, y: FAR + 2 },
   // how the side-on picture was looked at (see the turn in game/topdown.js). Nothing on the left to hold the picture in: this is a street
   eye: { vx: 160, vy: 80, down: 50, half: 9999, f: 300, k: 0.865, c: 0.533, wall: 86, cx: CX, far: FAR },
   lights: () => [{ x: DOOR.x, y: FAR - 14, r: 40, c: "#f09a33", a: 0.42, up: true }, { x: DOOR.x, y: FAR + 14, r: 60, c: "#f09a33", a: 0.24 }, { x: POST.x, y: POST.y, r: 78, c: "#ffcb62", a: 0.32, flicker: true }, { x: POST.x, y: POST.y - 39, r: 22, c: "#ffcb62", a: 0.6, flicker: true, up: true }],

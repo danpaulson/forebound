@@ -50,6 +50,7 @@ const puffs = (i) => art("puff" + i, () => { const p = new Pix(13, 9), c = [C.wo
 const bang = () => art("bang", () => new Pix(9, 14).art(0, 0, ["..rrrrr..", ".rrwwwrr.", ".rrwwwrr.", ".rrwwwrr.", ".rrwwwrr.", ".rrwwwrr.", ".rrrwrrr.", "..rrwrr..", "..rrrrr..", "..rwwwr..", "..rwwwr..", "..rrrrr..", "........."], { r: C.red1, w: C.white })); // red and white: nothing else in the picture is
 const pip = (full) => art("pip" + full, () => new Pix(7, 6).art(0, 0, ["kkk.kkk", "kakkkak", "kaaaaak", "kkaaakk", ".kkakk.", "..kkk.."], { k: C.ink, a: full ? C.red2 : C.night2 }));
 const clash = (i) => art("clash" + i, () => { const p = new Pix(27, 27); for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3, l = [8, 12, 13][i]; for (let q = [2, 5, 9][i]; q < l; q++) p.px(13.5 + Math.cos(a) * q, 13.5 + Math.sin(a) * q, q > l - 2 ? C.stone4 : C.white); } if (!i) p.oval(13, 13, 3, 3, C.white); return p; }); // a good loud nothing
+const chevrons = (n) => art("chev" + n, () => { const p = new Pix(27, 17); for (let i = 0; i < 3; i++) for (let j = -6; j <= 6; j++) { const x = 3 + i * 8 + (6 - Math.abs(j)) * 0.7; p.rect(x, 8 + j, 3, 1, i < n ? C.lamp4 : C.stone2); } p.outline(C.ink); return p; }); // how far gone you are
 const point = (d, i) => art("point" + d + i, () => { // where to stand, and which way to hit. d: eighths of a turn; the arrow points that way
   const p = new Pix(29, 29), a = (d * Math.PI) / 4, u = Math.cos(a), v = Math.sin(a), at = (f, s) => [14.5 + u * f - v * s, 14.5 + v * f + u * s]; p.poly([at(9, 0), at(0, -8), at(0, -3), at(-8, -3), at(-8, 3), at(0, 3), at(0, 8)], i ? C.white : C.lamp3); p.outline(C.ink); return p; });
 const speech = (i) => art("talk" + (i % 3), () => { // nobody has to read it. That's the point of him
@@ -82,7 +83,10 @@ class Body {
     const f = (set || s.idle)[d] || (set || s.idle).side || s.idle[d]; return f[Math.floor(this.t * (this.act === "talk" ? 5 : 1.7)) % f.length];
   }
   // Walks as far as the walls let it. Along them, if not through them.
-  go(vx, vy, dt) { let moved = 0; const nx = this.x + vx * dt, ny = this.y + vy * dt; if (this.a.clear(nx, this.y, this.r, this)) { moved += Math.abs(nx - this.x); this.x = nx; } if (this.a.clear(this.x, ny, this.r, this)) { moved += Math.abs(ny - this.y); this.y = ny; } return moved; }
+  go(vx, vy, dt) { let moved = 0; const nx = this.x + vx * dt, ny = this.y + vy * dt; if (this.a.clear(nx, this.y, this.r, this)) { moved += Math.abs(nx - this.x); this.x = nx; } if (this.a.clear(this.x, ny, this.r, this)) { moved += Math.abs(ny - this.y); this.y = ny; }
+    if (moved < 0.1 * len(vx, vy) * dt) { const flat = Math.abs(vx) > Math.abs(vy), at = (n) => (flat ? this.a.clear(nx + Math.sign(vx), this.y + n, this.r, this) && this.a.clear(this.x, this.y + Math.sign(n), this.r, this) : this.a.clear(this.x + n, ny + Math.sign(vy), this.r, this) && this.a.clear(this.x + Math.sign(n), this.y, this.r, this)); // straight into a post: off it, on the nearer side
+      for (let n = 1; n < 15; n++) { const s = at(n) ? 1 : at(-n) ? -1 : 0; if (!s) continue; const k = s * Math.min(n, len(vx, vy) * dt * 0.75); flat ? (this.y += k) : (this.x += k); return Math.abs(k); } }
+    return moved; }
   draw() {
     const f = this.frame(), foot = f.foot || this.sheet.foot; this.a.own.add(f); const side = this.dir === "side" || this.act === "down"; this.body.texture = tex(f); this.body.anchor.set(foot[0] / f.w, foot[1] / f.h); this.body.scale.x = side && this.flip ? -1 : 1;
     this.view.position.set(Math.round(this.x), Math.round(this.y)); const foe = this.a.play?.foe; this.view.zIndex = foe && foe !== this && this !== this.a.hero && this.y >= foe.y && Math.abs(this.x - foe.x) < 26 ? foe.y - 1 : this.y; this.body.y = -Math.round(this.up || 0); this.view.alpha = this.blink > 0 && Math.floor(this.blink * 14) % 2 ? 0.35 : 1; this.light(f);
@@ -186,7 +190,7 @@ export class Above {
   }
   toMap0(map, x, y) { const was = this.map; this.map = map; const p = this.toMap(x, y); this.map = was; return p; }
   // Sets everybody to where they started, for a fight that has to be had again.
-  set(rules) { this.rules = rules || this.rules; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
+  set(rules) { this.rules = rules || this.rules; this.touched = false; this.knocks = 0; this.freeze = 0; this.time = 0; for (const [id, b] of [...this.cast]) if (b.late) { b.view.destroy({ children: true }); this.cast.delete(id); } for (const [id, b] of this.cast) { const p = this.home[id]; b.x = p.x; b.y = p.y; b.vx = b.vy = b.blink = b.stun = b.slip = 0; b.do("idle"); if (b !== this.hero) b.look(this.hero); } for (const t of this.things) t.s.destroy(); this.things = []; this.marks?.view.destroy({ children: true }); this.marks = null; this.quietly = 0; this.said = 0; this.wasted = 0; this.arrow.visible = false; this.swung = -9; this.peek = null; this.out = 0; this.done = null; for (const [id, b] of this.cast) { b.ghost = false; b.sheet = this.who[id].sheet; b.tall = 0; } this.count(); for (const o of this.borne || []) { this.lamps.splice(this.lamps.indexOf(o.l), 1); o.s.destroy(); } this.borne = []; this.play = this.rules(this); this.state = this.state === "off" ? "off" : "play"; }
   pause() { if (!this.on) return; if (this.pending && !this.done) this.pending = this.last = null; /* you would sooner say something else after all. But down is down */ this.paused = true; this.drop(); this.wants = 0; }
   resume() { if (!this.on) return; if (this.done) return; /* that is that */ if (this.state === "over") this.set(); this.paused = false; this.drop(); this.play?.breathe?.(); }
   // And back: change() makes the room what it is now, and everybody who is still in it goes to where they are in it.
@@ -197,25 +201,28 @@ export class Above {
     await this.turn(false, (id, e) => { const a = was.get(id), b = to.get(id), k = ease(clamp((1 - e) * 1.2)); return b ? { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, size: b.size, flip: b.flip } : e > 0.55 ? { ...a, size: 0.9, alpha: clamp((e - 0.55) / 0.3) } : null; });
     this.close();
   }
-  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.arrow = this.borne = this.posts = this.scenery = this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
+  close() { if (!this.on) return; this.on = false; this.state = "off"; const t = this.turned; this.turned = null; this.view.destroy({ children: true }); this.flat.destroy(true); this.arrow = this.exit = this.borne = this.posts = this.scenery = this.kept = this.pending = this.last = this.marks = this.play = this.done = null; this.world.forget(this.own); this.world.forget(new Set(Object.values(once))); if (!this.world.up) this.world.scene.visible = true; t?.done(); }
 
   // ---------- every frame ----------
-  fit() { if (!this.on) return; const w = this.world, low = document.body?.classList.contains("wide"); /* the clock is over the picture there */ this.vw = w.vw; this.vh = w.sh / w.zoom; this.y0 = -w.root.y / w.zoom; this.row.position.set(Math.round((16 * w.dpr) / w.zoom), Math.round(this.y0 + ((low ? 48 : 12) * w.dpr) / w.zoom)); this.follow(0, true); }
+  fit() { if (!this.on) return; const w = this.world, low = document.body?.classList.contains("wide"); /* the clock is over the picture there */ this.vw = w.vw; this.vh = w.sh / w.zoom; this.y0 = -w.root.y / w.zoom; this.roof = low ? (44 * w.dpr) / w.zoom : 0; this.row.position.set(Math.round((16 * w.dpr) / w.zoom), Math.round(this.y0 + ((low ? 48 : 12) * w.dpr) / w.zoom)); this.follow(0, true); }
   follow(dt, now) {
     const m = this.map, h = this.hero, f = this.play?.foe || h, W = this.vw / 2, V = this.vh / 2, one = (v, half, size) => (half * 2 >= size ? size / 2 : clamp(v, half, size - half)), both = (a, b, r) => a + clamp((b - a) / 2, -r, r), k = now || CALM.matches ? 1 : 1 - 0.004 ** dt; // you and the one who matters, and of the two rather you
     const tx = one(both(h.x + (m.eye.cx - h.x) * (this.vw < 220 ? 0.15 : 0.5), f.x, W - 24), W, m.w), ty = one(both(h.y, f.y, V - 40) - 14, V, m.h);
-    this.cx = now ? tx : this.cx + (tx - this.cx) * k; this.cy = now ? ty : this.cy + (ty - this.cy) * k; const s = this.world.shakeT > 0 ? Math.round(Math.sin(this.world.time * 90) * 2) : 0; this.plan.position.set(Math.round(this.vw / 2 - this.cx) + s, Math.round(this.y0 + this.vh / 2 - this.cy));
+    const e = this.edges || {}, l = (e.l || 0) + 24, r = this.vw - (e.r || 0) - 24, p = this.peek; if (p && this.live) p.t -= this.dt || 0; // whoever else is worth looking at, you are in the picture, and not under a thumb
+    const X = clamp(tx, h.x - r + W, h.x - l + W), Y = clamp(p?.t > 0 ? p.y : ty, h.y + 10 + (e.b || 0) - V, h.y - 44 + V);
+    this.cx = now ? X : this.cx + (X - this.cx) * k; this.cy = now ? Y : this.cy + (Y - this.cy) * k; if (this.state === "play") { this.cx = clamp(this.cx, h.x - r + W - 6, h.x - l + W + 6); this.cy = clamp(this.cy, h.y + 6 + (e.b || 0) - V, h.y - 38 + V); } const s = this.world.shakeT > 0 ? Math.round(Math.sin(this.world.time * 90) * 2) : 0; this.plan.position.set(Math.round(this.vw / 2 - this.cx) + s, Math.round(this.y0 + this.vh / 2 - this.cy));
     for (const o of this.over.children) { const d = CALM.matches ? 0 : 0.1 * o.at.h, X = o.at.x + o.at.pix.w / 2 - this.cx, Y = o.at.y + 48 - this.cy; o.position.set(Math.round(o.at.x + X * d), Math.round(o.at.y + Y * d)); }
   }
   // A doorway is for whoever walks into it. Nobody is knocked in there, and nobody else goes in.
   clear(x, y, r, b) { const q = this.map.door; if (q && b && x - r < q.x + q.w + 3 && y > q.y - 1 && y <= q.y + q.h + 1 && x < b.x && (b !== this.hero || (b.stun > 0 && b.x - r >= q.x + q.w))) return false; for (const [a, b, w, h] of this.solid) if (x + r > a && x - r < a + w && y + 1 > b && y - 3 < b + h) return false; return x > r && x < this.map.w - r && y > 0 && y < this.map.h - 6; }
   tick(dt) {
+    this.dt = dt;
     const w = this.world; if (this.turned) { const t = this.turned; t.t = Math.min(1, t.t + dt / t.sec); if (this.state === "turn") t.draw(t.t); if (t.t >= 1) t.done(); return; }
     if (!this.plan.visible) return; this.row.visible = this.state !== "turn"; for (const s of this.row.children) if (s.t > 0) { s.t -= dt; s.texture = tex(heart(s.t > 0 ? Math.floor(s.t * 10) % 2 === 0 : s.full)); } w.flicker(this.glow.children); this.weather(dt);
     if (this.live) { this.time += dt; if (this.freeze > 0) this.freeze -= dt; else this.step(dt); } else if (this.state === "over" && this.last) this.last(dt);
     for (const b of this.cast.values()) b.draw(); this.play?.draw?.(dt); this.carry(); this.pips(dt); for (const { s, q } of this.posts) s.alpha = [...this.cast.values()].some((b) => b.y < q.y && b.y > q.y - q.pix.h - 6 && Math.abs(b.x - q.x) < q.pix.w / 2 + 8) ? 0.4 : 1; /* nobody fights behind a lamp post */ this.effects(this.paused && this.state === "play" ? 0 : dt); this.follow(dt);
   }
-  pips(dt) { const m = this.marks; if (!m) return; if (m.t > 0) m.t -= dt; m.view.visible = m.b.act !== "down"; const top = this.topOf(m.b) - 8, h = this.hero, over = m.b !== h && Math.abs(h.x - m.b.x) < 26 && h.y > top - 2 && h.y - 32 < top + 8; m.low = over || (m.low && Math.abs(h.x - m.b.x) < 30 && h.y > top - 6 && h.y - 36 < top + 12); m.view.position.set(Math.round(m.b.x), m.low && !(h.y - 32 < m.b.y + 10 && h.y > m.b.y + 6) ? Math.round(m.b.y) + 4 : top); /* never over your face */ m.view.children.forEach((s, i) => (s.texture = tex(pip(i < m.n || (i === m.n && m.t > 0 && Math.floor(m.t * 12) % 2 === 0))))); }
+  pips(dt) { const m = this.marks; if (!m) return; if (m.t > 0) m.t -= dt; m.view.visible = m.b.act !== "down" && this.state === "play" && !this.play?.done; const top = this.topOf(m.b) - 8, h = this.hero, over = m.b !== h && Math.abs(h.x - m.b.x) < 26 && h.y > top - 2 && h.y - 32 < top + 8; m.low = over || (m.low && Math.abs(h.x - m.b.x) < 30 && h.y > top - 6 && h.y - 36 < top + 12); m.view.position.set(Math.round(m.b.x), m.low && !(h.y - 32 < m.b.y + 10 && h.y > m.b.y + 6) ? Math.round(m.b.y) + 4 : top); /* never over your face */ m.view.children.forEach((s, i) => (s.texture = tex(pip(i < m.n || (i === m.n && m.t > 0 && Math.floor(m.t * 12) % 2 === 0))))); }
   step(dt) {
     const h = this.hero, k = this.keys; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
     let x = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), y = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0); if (this.pad) [x, y] = this.pad; else if (this.held?.t > 0.2) { x = this.held.x - h.x; y = this.held.y - h.y; if (len(x, y) < 5) x = y = 0; }
@@ -223,7 +230,7 @@ export class Above {
     for (const b of this.cast.values()) { b.t += dt; if (b.blink > 0) b.blink -= dt; if (b.slip > 0) b.slip -= dt; if (b.flash > 0) b.flash -= dt; if (b.left > 0 && (b.left -= dt) <= 0) b.do("idle"); if (b.stun > 0) { b.stun -= dt; if (b !== h || !this.map.out(b.x + b.vx * dt * 2, b.y + b.vy * dt * 2)) b.go(b.vx, b.vy, dt); const q = 0.02 ** dt; b.vx *= q; b.vy *= q; } }
     if (h.stun > 0) h.act = "hurt"; else {
       if (h.act === "hurt") h.do("idle"); h.cool = (h.cool || 0) - dt;
-      if (this.wants > 0 && h.cool <= 0) { this.wants = 0; h.cool = 0.36; h.do("strike", 0.27); h.i = 0; h.hits = false; if (d) h.face(x, y); this.sound.sfx("swing"); this.onswing?.(); }
+      if (this.wants > 0 && h.cool <= 0) { this.wants = 0; h.cool = 0.36; h.do("strike", 0.27); h.i = 0; h.hits = false; this.hacked = this.time - (this.swung ?? -9); this.swung = this.time; if (d) h.face(x, y); this.sound.sfx("swing"); this.onswing?.(); }
       if (h.act === "strike") { const t = h.t; h.i = t < 0.07 ? 0 : t < 0.18 ? 1 : 2; if (h.i === 1 && !h.hits) { h.hits = true; this.swing(h); } if (d) h.go(x * 24, y * 24, dt); }
       else if (d) { if (h.act !== "walk") h.do("walk"); h.face(x, y); h.go(x * 68, y * 62, dt); const f = Math.floor(h.t * 11) % (h.dir === "side" ? 3 : 2); if (!f && this.foot) this.sound.sfx("step"); this.foot = f; } else if (h.act === "walk") h.do("idle");
     }
@@ -246,6 +253,8 @@ export class Above {
   // What the one who matters can still take, over his head.
   mark(b, n) { this.marks = { b, n, of: n, t: 0, view: new Container() }; for (let i = 0; i < n; i++) { const s = new Sprite(tex(pip(true))); s.x = i * 7 - Math.round(n * 3.5); this.marks.view.addChild(s); } this.bits.addChild(this.marks.view); }
   lose(b) { const m = this.marks; m.n--; m.t = 0.8; this.quietly = 0; this.said = 0; this.wasted = -1; this.spark(b.x, b.y - 6, true); this.dust(b.x, b.y); this.sound.sfx("fight_hit"); this.sound.sfx("thump"); this.world.shake(0.2); b.flash = 0.1; return m.n; }
+  // Somebody who wasn't in it to begin with. They are gone again when it is set up afresh.
+  join(id, sheet, x, y) { const b = new Body(this, id, sheet, x, y); b.ghost = b.late = true; this.cast.set(id, b); return b; }
   // Which way to come at somebody, while it is any use: an arrow beside him, on the side it has to be. loud: he has just been hit from another one.
   show(b, way, loud) {
     const s = this.arrow; s.visible = !!b; if (!b) return; const u = Math.cos(way), v = Math.sin(way), d = ((Math.round(((way + Math.PI) / Math.PI) * 4) % 8) + 8) % 8, t = CALM.matches ? 0 : this.time, bob = loud ? Math.abs(Math.sin(t * 16)) * 6 : Math.abs(Math.sin(t * 7)) * 3, up = v < -0.4 ? 20 * -v : 0;
@@ -253,6 +262,11 @@ export class Above {
   }
   // A blow that came to nothing. After the first there is a word of advice; after some more there is the next.
   waste(n = 1) { this.wasted += n; if (this.wasted >= (this.said ? 3 : 1)) { this.wasted = 0; this.quietly = 0; this.onhint?.(this.said++); } }
+  // You are on your way out of it, by so much (0 to 1): it shows before it counts.
+  going(k, way) {
+    const s = (this.exit ||= (() => { const c = new Sprite(); c.anchor.set(0.5); this.bits.addChild(c); return c; })()); s.visible = k > 0.12; if (!s.visible) return; const h = this.hero, i = Math.min(3, Math.floor(k * 4)), [u, v] = way;
+    s.texture = tex(chevrons(i)); s.rotation = Math.atan2(v, u); s.position.set(Math.round(h.x + u * 4), Math.round(h.y - 46 + v * 3)); /* over your head, where no thumb is */ if (k > 0.2 && !this.warned) { this.warned = true; this.onleaving?.(); }
+  }
   topOf(b) { return Math.round(b.y - (b.tall ||= height(b.frame()))); }
   // One that did nothing, and looks it: off the iron, and away.
   bounce(x, y, thrown, way) { this.fx([0, 1, 2].map(clash), x, y, 0.07, { z: 40 }); this.waste(); this.sound.sfx("clang"); if (!thrown) return; const s = new Sprite(tex(flyer[thrown]())); s.anchor.set(0.5); this.people.addChild(s); this.things.push({ s, t: 0, tick: (q, dt) => { q.t += dt; const k = q.t / 0.45; s.position.set(Math.round(x + (way || 0.6) * 26 * k), Math.round(y - Math.sin(k * Math.PI) * 18 + 10 * k)); s.rotation = Math.round(k * 7) * 0.8; s.zIndex = y + 60; return k < 1; } }); }
@@ -273,7 +287,12 @@ export class Above {
   spark(x, y, big) { this.fx([0, 1, 2].slice(big ? 0 : 1).map(star), x, y, 0.06, { z: 40 }); }
   hatOff(b, dx) { const s = new Sprite(tex(art("hat", TOPPER))), x0 = b.x, y0 = b.y - 1, way = dx || (Math.random() < 0.5 ? -1 : 1); s.anchor.set(0.5, 1); this.people.addChild(s); this.things.push({ s, t: 0, tick: (q, dt) => { q.t += dt; const k = clamp(q.t / 0.6), X = x0 + way * 26 * k, Y = y0 + 9 * k; s.position.set(Math.round(X), Math.round(Y - 25 * (1 - k) - Math.sin(k * Math.PI) * 20)); s.rotation = k < 1 ? (Math.round(k * 6) * way * Math.PI) / 3 : 0; s.zIndex = Y; return true; } }); }
   dust(x, y) { this.fx([0, 1, 2].map(puffs), x, y, 0.08, { z: -8 }); }
-  tell(p, b, sec, lift = 0) { for (const t of this.things) if (t.over === b && t.kind === p.w) t.t = 99; const s = new Sprite(tex(p)); s.anchor.set(0.5, 1); this.bits.addChild(s); this.things.push({ s, t: 0, over: b, kind: p.w, tick: (q, dt) => { q.t += dt; const h = (b.tall ||= height(b.frame())); s.position.set(Math.round(b.x), Math.round(b.y - h - 3 + (this.marks?.b === b ? -7 : 0) + lift - Math.min(3, q.t * 30))); if (q.kind === 25) { const f = this.play?.foe; s.visible = !f || f === b || Math.abs(f.x - s.x) > 24 || f.y < s.y - 18 || f.y - 48 > s.y; } /* talk gives way */ return q.t < sec; } }); return s; }
+  tell(p, b, sec, lift = 0) { for (const t of this.things) if (t.over === b && t.kind === p.w) t.t = 99; const s = new Sprite(tex(p)); s.anchor.set(0.5, 1); this.bits.addChild(s); this.things.push({ s, t: 0, over: b, kind: p.w, tick: (q, dt) => { q.t += dt; const h = (b.tall ||= height(b.frame())); s.position.set(Math.round(b.x), Math.round(b.y - h - 3 + (this.marks?.b === b ? -7 : 0) + lift - Math.min(3, q.t * 30))); if (q.kind !== 25) this.seen(s, p, b); if (q.kind === 25) { const f = this.play?.foe; s.visible = !f || f === b || Math.abs(f.x - s.x) > 24 || f.y < s.y - 18 || f.y - 48 > s.y; } /* talk gives way */ return q.t < sec; } }); return s; }
+  // A sign nobody can see is no sign: inside the picture, under the clock, and beside his head if there is no room over it.
+  seen(s, p, b) {
+    const l = -this.plan.x, top = this.y0 - this.plan.y + (this.roof || 0) + 2 + p.h, h = this.hero, want = s.y; s.y = Math.max(s.y, top); if (s.y > want + 5) s.x += (h.x > b.x ? -1 : 1) * 17;
+    const near = h !== b && Math.abs(h.x - s.x) < 13 && s.y > h.y - 34 && s.y - p.h < h.y; if (near) s.x = h.x + (b.x >= h.x ? 1 : -1) * 20; s.x = Math.round(clamp(s.x, l + p.w / 2 + 2, l + this.vw - p.w / 2 - 2));
+  }
   alarm(b) { this.tell(bang(), b, 0.6); } thinks(b, sec) { return this.tell(peep(), b, sec); } quiet(b) { for (const t of this.things) if (t.over === b) t.t = 99; } speak(b, i, sec) { return this.tell(speech(i), b, sec); }
   effects(dt) { if (!dt) return; const now = this.things; this.things = []; /* what these leave behind them goes in here */ const left = now.filter((t) => { const on = t.tick(t, dt); if (!on) t.s.destroy(); return on; }); this.things = left.concat(this.things); }
   weather(dt) {
