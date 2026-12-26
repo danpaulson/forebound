@@ -179,3 +179,12 @@ test("the fourth blind player", () => {
   const tie = step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { cls: "rogue" }), "purse"); if (/^Do you mean/.test(tie.error || "")) { assert.ok(tie.asks.length > 1); for (const x of tie.asks) assert.ok(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { cls: "rogue" }), x).state, x); }
   for (const race of RACES) for (const cls of CLASSES) for (const past of PASTS) { let s = at({}, { race, cls, past }); for (const x of ["1", "ask the barman about underlow", "go to the customs house", "go to the grating and say wren's name"]) { s = step(s, x).state; assert.ok(!/undefined|\n\n\n/.test(s.text), `${race} ${cls} ${past} ${x}`); } }
 });
+
+test("and what Codex found in that", () => {
+  const cost = (o, x, w) => { const s = at(o, w), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.notEqual(step(at({ at: "dock", t: 290 }), "read the board").state?.scene, "gang"); assert.equal(step(at({ at: "dock", t: 295 }), "get on the ferry").state.scene, "gang"); assert.ok(cost({ t: 280, f: { nell: 2 } }, "ask nell if she's hungry") < 10);
+  const go = { at: "dock", t: 250, scene: "yourgo", f: { nell: 2, walked: true, know: true } }; for (const x of ["what face?", "i'm afraid to face wren"]) assert.ok(step(at(go), x).error || step(at(go), x).state.scene === "yourgo", x); assert.ok(step(at(go), "thats just my face").state.scene !== "yourgo");
+  assert.match(step(at({ at: "dock", t: 210 }, { past: "fiddler" }), "play for a ticket").did || step(at({ at: "dock", t: 210 }, { past: "fiddler" }), "play for a ticket").ask, /^Play for the queue/);
+  const crank = step(at({ at: "lane", t: 200, f: { odd: true, hill: true, dug: true, eel: true, lane: "woken" } }), "help odd crank the gate"); assert.match(crank.did || crank.ask, /crank the gate/);
+  assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true } }), "show wren the deed"), /haven't got/);
+});

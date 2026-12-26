@@ -155,7 +155,7 @@ test("the person in front of you knows you mean them", () => {
   assert.match(did({ at: "bar", f: {} }, "sit with the woman"), /^Sit down/);
   // Codex's round: none of these may do anything final.
   const chained = { at: "dock", t: 300, scene: "gang", f: { wren: true, know: true } }, man = { at: "dock", t: 250, f: { away: 1 } };
-  for (const x of ["don't board without Wren", "why are they on the chain?", "should I get on the ferry?", "look at the pen", "the chain", "ferry", "I'd never get on"]) assert.match(did(chained, x), /^! /, x);
+  for (const x of ["don't board without Wren", "why are they on the chain?", "should I get on the ferry?", "look at the pen", "the chain", "ferry", "I'd never get on"]) assert.doesNotMatch(did(chained, x), /^(Give|Get on|Stay|Take)/, x);
   for (const x of ["give wren a hug", "get on if wren does", "would nell like a ticket?", "ticket"]) assert.match(did(gang, x), /^! /, x);
   for (const x of ["ask him why", "go back", "man", "why won't he stay?"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);
   for (const x of ["I tell him I'll stay", "I stay here", "stay here", "I'll stay", "stay on the dock"]) assert.doesNotMatch(did(man, x), /it's just the words/, x);

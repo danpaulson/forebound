@@ -1129,10 +1129,10 @@ It's a while before either of you says anything else.
   // Your own pocket.
   if (/\b(read|look at|check|open|unfold|examine|see)\b.*\b(my|the|wren'?s|this) (letter|note)\b/.test(low) && (!s.scene || s.scene === "nellwalk")) return own(raw, 0, () => `[[letter]]\n\n"Customs house. Before midnight." You've read it often enough that it's coming apart at the fold.`);
   // Everybody's gone up the hill.
-  if (s.at === "lane" && !s.scene && s.f.hill && !s.f.up && /\b(girl|pim|cat|harbourmaster|child|kid|people|everybody|everyone|neighbours?)\b|(\bodd\b|\bold man\b)/.test(low) && !/\b(go|walk) to\b/.test(low) && (s.f.lane === "woken" || !/\b(odd|old man)\b/.test(low))) return own(raw, 0, () => { s.touched = ""; const n = s.f.emptied || 0; s.f.emptied = n + 1; return n ? "They're up the hill, on their chairs. You can see the lamps." : "There's nobody down here now but you and the water. They've gone up the hill. Somebody's left a hat on a step, about the size of a cat."; });
+  if (s.at === "lane" && !s.scene && s.f.hill && !s.f.up && !(s.f.dug && /\b(odd|old man)\b/.test(low)) && /\b(girl|pim|cat|harbourmaster|child|kid|people|everybody|everyone|neighbours?)\b|(\bodd\b|\bold man\b)/.test(low) && !/\b(go|walk) to\b/.test(low) && (s.f.lane === "woken" || !/\b(odd|old man)\b/.test(low))) return own(raw, 0, () => { s.touched = ""; const n = s.f.emptied || 0; s.f.emptied = n + 1; return n ? "They're up the hill, on their chairs. You can see the lamps." : "There's nobody down here now but you and the water. They've gone up the hill. Somebody's left a hat on a step, about the size of a cat."; });
   // It's in your hand, and you're holding it out.
   if (!s.scene && /\b(show|offer|hand|give|pass|return)\b/.test(low) && /\b(nell|her)\b/.test(low)) { const o = list.find((ch) => (/\bdeed|house|paper\b/.test(low) && /^Give Nell the deed/.test(ch.label)) || (/\bpurse\b/.test(low) && /^Give Nell her purse/.test(ch.label))); if (o) return /purse/.test(o.label) ? o : `If you mean "${o.label}", say yes.`; }
-  if (s.at === "dock" && !s.scene && s.t >= 290 && !asking && /\b(get|go|climb|step|hop) (on|onto|aboard)\b|\bboard\b(?!s)/.test(low) && !/\bnotice\b/.test(low)) { const load = list.find((ch) => /^Wait here/.test(ch.label)); if (load) return load; }
+  if (s.at === "dock" && !s.scene && s.t >= 290 && !asking && /\b(get|go|climb|step|hop) (on|onto|aboard)\b|^(let's |i'll |i |now |ok )*board\b/.test(low) && /\b(ferry|boat|ship|board|aboard|plank)\b/.test(low) && !/\b(notice|read|the board)\b/.test(low)) { const load = list.find((ch) => /^Wait here/.test(ch.label)); if (load) return load; }
   if (s.at === "ropewalk" && !s.scene && !asking && /\b(nick|steal|pinch|swipe|lift|pickpocket|snatch|nab)\b/.test(low) && /\bpurse\b/.test(low)) { const o = list.find((ch) => /^Lift/.test(ch.label)); if (o) return o; }
   // Waiting is something you say you'll do, not a word that turns up in a sentence.
   if (!s.scene && /\bwait\b/.test(low) && (asking || /\bif\b/.test(low) || !/^((please|just|then|ok|okay|so|and|now|i|i'll|i will|i'd like to|i want to|let's|let me|we|we'll|you|sit|sit down|stand|stay|stay here|stop|here|go on|try to) (and )?)*wait\b/.test(low))) return "That's up to you. If you want to wait, say so, and say how long.";
@@ -1227,7 +1227,7 @@ const NOTICE_B = {
 // The gangway, at five to midnight. There's time to look. There isn't time for much else.
 function gangway(s, raw, low, list) {
   const f = s.f, freed = f.free && !f.wrenAboard, nell = f.walked && !f.nellAway && !f.nellAboard, hit = /\b(hit|punch|kick|break|smash|attack|fight|kill|push|shove|throw|cut|snap|pull|slap|strangle|headbutt|steal|grab)\b/.test(low), talk = /\b(talk|speak|ask|tell|say|hello|hug|kiss|hold|wave|thank|goodbye|bye|sorry)\b/.test(low), look = /\b(look|examine|inspect|watch|see|check|what|who|where|x|read|listen|smell|touch)\b/.test(low);
-  const give = low.match(/\b(?:give|hand|show|pass)\b.*\b(handle|purse|deed|bond|coat|letter|money|key)\b/); if (give) return own(raw, 0, () => (/\bnell\b/.test(low) && nell ? `"Keep hold of it for me," says Nell. She isn't looking. She's watching the plank.` : /\bwren\b/.test(low) && freed ? `Wren looks at it. "What would I do with that?" says Wren. "Now, I mean."` : "Nobody's got a hand free."));
+  const give = low.match(/\b(?:give|hand|show|pass)\b.*\b(handle|purse|deed|bond|coat|letter|money|key)\b/), got = { handle: f.handle === "have", purse: f.purse && !f.pursed, deed: f.deed === "have", bond: f.bond === "have", money: false, key: false }; if (give && got[give[1]] === false || give && got[give[1]] === undefined && give[1] in got) return own(raw, 0, () => "You go through your pockets. You haven't got one."); if (give) return own(raw, 0, () => (/\bnell\b/.test(low) && nell ? `"Keep hold of it for me," says Nell. She isn't looking. She's watching the plank.` : /\bwren\b/.test(low) && freed ? `Wren looks at it. "What would I do with that?" says Wren. "Now, I mean."` : "Nobody's got a hand free."));
   const bare = low.replace(/^(the|a) /, "").replace(/[.?! ]+$/, ""), names = (re) => re.test(low) && (hit || talk || look || new RegExp(`^(?:${re.source})$`).test(bare));
   const say = (x) => own(raw, 0, () => { s.touched = ""; return x; }), taking = /\b(sign|take|use|give)\b/.test(low);
   if (names(/\bmarrow\b/) && !(taking && !hit)) return say(!PEN(s) ? "He isn't out here. He doesn't come down for things he's already been paid for." : hit ? `You get as far as making a fist. "There are eleven people watching," says Marrow, "and I know what every one of them owes."` : talk ? `"It's a very simple question," says Marrow. "I find people prefer that."` : "He's by the end bollard, with his lantern on it, and his coat done up to the top. He looks at his watch, and then at the pen, as if the two of them had an arrangement.");
@@ -1258,6 +1258,7 @@ function touching(s, raw, low, to, list, asking) {
   if (asking) return !x || FIGHTING[s.scene] || s.scene === "gang" ? null : touch(s, raw, x, /^(can|could|may) (i|we)\b/.test(low) ? verb : verb === "under" ? "under" : "look");
   if (x && low.replace(/^(the|a|an|my|that|this) /, "").replace(/[.! ]+$/, "") === (low.match(x.re) || [""])[0].replace(/^(the) /, "").trim() || x && low === x.name.toLowerCase()) return s.scene === "gang" || FIGHTING[s.scene] || (s.scene === "box" && /\b(left|right|drawers?|deed|bond|handle|both)\b/.test(low)) ? null : touch(s, raw, x, "look");
   if (FIGHTING[s.scene] || (s.scene === "gang" && /\b(ferry|boat|tickets?|plank|board|boards|aboard|pen|wren|nell|marrow|stay|go)\b/.test(low))) return null;
+  if (x?.id === "gate" && !s.f.odd && /\b(wrong|matter|broken|stuck|problem|happened)\b/.test(low)) return null; // that's the old man's to tell
   const crank = x?.id === "gate" && /^(push|shut|fix)$/.test(verb) && list.find((ch) => /\b(crank|spindle|gate down)\b/.test(ch.label) && !/\b(loan|take|hang)\b/i.test(ch.label));
   if (crank) return /\b(crank|gate)\b/.test(low) ? null : `If you mean "${crank.label.replace(/ \(.*/, "")}", say yes.`;
   const words = (ch) => new Set([...tokens(ch.label), ...tokens(ch.keys)]), want = tokens(low), all = (ch) => ch.range[1] < 30 && want.length > 1 && want.every((w) => words(ch).has(w));
@@ -1297,7 +1298,7 @@ function means(ch, low) {
   if (/^Tell Nell about Wren/.test(ch.label) && !/\b(wren|cell|friend|grating|jail|gaol|prison)\b/.test(low)) return false;
   const vow = /^Tell (Wren|Odd|Nell) you/.test(ch.label); if (vow && /\b(if|what|why|how|can't|cannot|might|maybe|should|not sure)\b/.test(low)) return false;
   if (TRAVEL.test(ch.label)) return tokens(low).length > 0 && tokens(low).every((w) => own.has(w) || ABOUT.has(w) || /^(walk|head|run|back|return|visit)$/.test(w)) && !/\b(if|what|why|how|should)\b/.test(low);
-  if (/^Tell her that's just your face/.test(ch.label) && /\bface\b/.test(low) && !/\b(not|punch|hit|slap|nell'?s|your)\b/.test(low)) return true;
+  if (/^Tell her that's just your face/.test(ch.label) && /^(tell (her|nell) )?(no,? )?((it|that|this)('s| is) )?(just|only) (my|your) face[.!]*$|^(it|that|this)('s| is) (just |only )?my face[.!]*$/.test(low)) return true;
   const need = fight ? SWING : vow ? /\b(promise|swear|won't|i'll|i will|you'll|not (leaving|going))\b/ : /^Go door/.test(ch.label) ? /\b(knock|door to door|warn|wake|evacuate|rouse|bang|get|move|tell|send|bring|take|lead)\b/ : LONG.find(([l]) => l.test(ch.label))?.[1] || DOING[first] || new RegExp(`\\b${first}\\b`);
   if (/^Go door/.test(ch.label) && /\bit\b/.test(low)) return false;
   if (/^Go door/.test(ch.label) && !/\b(warn|wake|evacuate|rouse|doors?|leave|out|uphill|hill|up)\b/.test(low)) return false;
@@ -1354,7 +1355,7 @@ function giving(s, raw, low, to, list) {
   return say("They look at it, and then at you, and you put it away again.");
 }
 function tries(s, low, to, also = () => true) {
-  s.said = low; s.to = to; const t = TRY.find((x) => also(x) && x.re.test(low) && (!x.when || x.when(s)) && (!x.first || x.say(s, null, [], ""))); delete s.said; delete s.to; return t;
+  s.said = low; s.to = to; s.canwork = s.at === "dock" && !s.scene && choices(s).some((ch) => /^(Unload|Play|Write letters)/.test(ch.label)); const t = TRY.find((x) => also(x) && x.re.test(low) && (!x.when || x.when(s)) && (!x.first || x.say(s, null, [], ""))); delete s.said; delete s.to; delete s.canwork; return t;
 }
 const SEE = {
   bar: { nell: /nell|woman|lady|hair/, barman: /barman/, clock: /clock/, fire: /fire|hearth/ },
