@@ -1078,6 +1078,7 @@ function settle(s, input, guess = true) {
 }
 function understand(s, input, guess = true) {
   const list = choices(s), raw = String(input).trim();
+  if (s.scene === "words" && /\)$/.test(raw)) { const it = list.find((ch) => copied(s, ch, raw)); if (it) return it; }
   if (s.scene === "words" && !/^([12]|leave it blank|blank)$/i.test(raw)) {
     const w = raw.replace(/^write:\s*/i, "").replace(/[^\p{L}\p{N}' .,!?-]/gu, "").split(/\s+/).filter(Boolean);
     if (w.length !== 4 || w.join(" ").length > 48) return `Four words. That's all the room there is. You've got ${w.length}.`;
