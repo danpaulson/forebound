@@ -1071,10 +1071,25 @@ export function stage(s) {
 const SMALL = new Set("got now hey oi well ok okay then want can could should would will very some come on going here there mate like im ill lets ll re ve the a an to and of in on at it her his with for you your is i my go get that them so into she he they why keep just please up us we".split(" "));
 const tokens = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1 && !SMALL.has(w) || /\d/.test(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
 
+// Something said in the middle of a fight that isn't one of the ways to fight it. It costs nothing, and the answer is about the fight and not about the furniture.
+const MIDFIGHT = {
+  warder: { help: `"Don't let him whistle," says Wren, through the bars, which you'd got as far as yourself.`, his: "He's holding on to that. He signed for it.", sorry: "It's a bit late in the evening for that. He's put his supper down.", other: "There isn't time for anything clever. There's him, there's the lantern, and there's the whistle." },
+  collectors: { help: "Nobody on the Ropewalk opens a window. That's how they've still got windows.", his: "He's seen that done, and by people who were good at it.", sorry: "The tall one says he's sorry too. He says it very well.", other: "There isn't time for anything clever. One of them talks, and the other one's got a bad knee." },
+  eel: { help: `"Not the face," says Odd, from a good way back. "It likes that."`, his: "The eel watches you think about it.", sorry: "It hasn't got ears. You check, as far as anybody can.", other: "There isn't time for anything clever. It goes where the light goes." },
+};
+function midfight(s, input, got) {
+  const L = MIDFIGHT[FIGHTS[s.scene] && s.scene], x = String(input).toLowerCase(); if (!L) return null;
+  if (typeof got === "string" ? !/^That isn't something you can do just now/.test(got) : !got?.label || choices(s).some((c) => c.label === got.label) || !/\b(his|him|he|their|them|its|it|eel)\b/.test(x) && !(s.scene === "warder" && /\blantern\b/.test(x))) return null;
+  if (/\b(help|call|shout|ask|tell)\b.*\b(wren|odd|nell|somebody|someone|anyone|anybody|help)\b|^help\b/.test(x)) return L.help;
+  if (/\b(sorry|surrender|give up|apologi[sz]e|money|pay|bribe|please|peace|sing)\b/.test(x)) return L.sorry;
+  if (/\b(dodge|duck|jump|roll|block|parry)\b/.test(x) && !/\bon (its|his)\b/.test(x)) return "That's one for your feet. Keep them moving, and hit when it's missed you.".replace("it's", s.scene === "eel" ? "it's" : "he's");
+  return typeof got !== "string" || /\b(his|its|him|it)\b/.test(x) ? L.his : L.other;
+}
+
 // The option the player meant: a number, or words. Returns a choice, or a sentence saying what was unclear.
 export function pick(s, input) {
   const hand = byHand(s, input); if (hand) return hand;
-  const got = settle(s, input); if (typeof got === "string" || s.scene === "words" || !got.range) return got;
+  const got = settle(s, input), busy = midfight(s, input, got); if (busy) return busy; if (typeof got === "string" || s.scene === "words" || !got.range) return got;
   // Where a word had to be guessed at, nothing long and nothing final happens until you've said yes to it.
   const list = choices(s), final = FINAL.some(([l]) => l.test(got.label)) || !!s.scene || /^(Give|Sell|Burn|Pass|Take|Hang|Tell (?!Nell you'll walk)|Knock|Break|Pull|Let|Leave)\b/.test(got.label), offered = list.some((ch) => ch.label === got.label);
   if (offered && (/handle/.test(got.label) || !/^(Ask|Sit down|Say|Go to|Read|Wait|Tell Nell you'll walk)\b/.test(got.label)) ? fixed(input) === fixed(input, false) : fixed(input) === fixed(input, false) || !(final || got.range[1] >= (offered ? 15 : 5) || (got.range[1] > 0 && s.t + got.range[1] >= 290)) || String(input).trim().toLowerCase() === got.label.toLowerCase() && offered) return got;

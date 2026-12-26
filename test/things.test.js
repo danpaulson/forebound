@@ -312,3 +312,13 @@ test("and only a demand is a demand", () => {
   const s = at({ at: "customs", t: 100, f: { wren: true } }); for (const [x, to] of [["let's leave for the pier", "dock"], ["let's leave for the alley", "ropewalk"]]) assert.equal(step(s, x).state?.at, to, x);
   assert.equal(step(s, "come on lets get the ferry").ask, "Go to the ferry dock"); assert.match(step(s, "let's go").error, /love to/);
 });
+
+test("in the middle of a fight, the answer is about the fight", () => {
+  const f = { odd: true, wren: true, know: true, rope: true };
+  for (const [scene, place, list] of [
+    ["warder", "customs", [["I throw my coat over his lantern and grab the whistle", /signed for it/], ["kick the lantern", /signed for it/], ["call Wren", /Don't let him whistle/], ["duck", /your feet/], ["cast a spell", /anything clever/]]],
+    ["collectors", "ropewalk", [["knock his hat off", /seen that done/], ["offer them money", /he's sorry too/], ["dodge", /your feet/]]],
+    ["eel", "lane", [["ask Odd for help", /Not the face/], ["feed it", /watches you/], ["duck", /it's missed you/]]],
+  ]) for (const [say, want] of list) { const s = at({ scene, at: place, f: { ...f } }), t0 = s.t, r = step(s, say); assert.match(r.error || "", want, say); assert.equal(s.t, t0); }
+  assert.match(step(at({ scene: "warder", at: "customs", f: { ...f } }), "grab the whistle").did, /^Crowd him/); // and what he can do, he still does
+});
