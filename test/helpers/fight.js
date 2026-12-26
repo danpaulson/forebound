@@ -9,7 +9,7 @@ Object.assign(globalThis, {
 });
 const { Container, Texture } = await import("../../public/lib/pixi.min.mjs"), { Above } = await import("../../public/game/topdown.js"), { World } = await import("../../public/game/world.js");
 export const { BRAWLS, LINES, outcome } = await import("../../public/game/brawl.js");
-const { HEROTOP, TOP } = await import("../../public/art/people.js"), ropewalk = (await import("../../public/art/top/ropewalk.js")).default;
+const { HEROTOP, TOP } = await import("../../public/art/people.js"), ropewalk = (await import("../../public/art/top/ropewalk.js")).default, customs = (await import("../../public/art/top/customs.js")).default;
 export { page, doc };
 
 const press = (type, o = {}) => page.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code: "", repeat: false, ...o }));
@@ -18,7 +18,8 @@ export const touch = (el, type, x, y, o = {}) => el.dispatchEvent(Object.assign(
 const sheets = {}, hero = (race, cls) => (sheets[race + cls] ||= HEROTOP(race, cls));
 export const dice = (seed) => { let n = seed; return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk", at: { x: 170, y: 150 }, who: () => ({ tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } }) } };
+const SCENES = { collectors: { map: { ...ropewalk, bare: null }, room: "ropewalk", at: { x: 170, y: 150 }, who: () => ({ tall: { sheet: TOP("tall"), bare: TOP("tallbare"), at: { x: 184, y: 184 } }, short: { sheet: TOP("short"), at: { x: 260, y: 196 } } }) },
+  warder: { map: { ...customs, bare: null }, room: "customs", at: { x: 130, y: 150 }, who: () => ({ warder: { sheet: TOP("warder"), at: customs.home } }) } };
 export async function fight(scene = "collectors", { hearts = 3, race = "human", cls = "warrior" } = {}) {
   const nothing = () => {}, sent = [], el = Object.assign(new EventTarget(), { caught: [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 540 }), setPointerCapture(id) { this.caught.push(id); } }), F = SCENES[scene];
   const world = { app: { renderer: { render: nothing } }, root: new Container(), scene: new Container(), actors: new Map([["hero", { ...F.at, flip: false, scale: () => 1 }]]), room: { id: F.room, w: 320 }, el, dpr: 1, zoom: 3, sw: 390, sh: 540, vw: 130, fx: 2, time: 0, shakeT: 0, snap: nothing, skip: nothing, dissolve: nothing, flicker: nothing, forget: (s) => s.clear(), shake: nothing, lamp: () => new Container(), shadowTex: () => Texture.EMPTY, taps: World.prototype.taps, at: () => ({ x: 1, y: 1 }) };
@@ -44,6 +45,20 @@ export const PLAYERS = {
     doorman: () => { let last = 0, t = 0, n = 0; return (s, a, now) => { t += 1 / 60; const h = now.hero, open = s.short.act === "rub", x = (open ? 160 : 147) - h.x, y = 184 - h.y, d = Math.hypot(x, y); if (d > 2.5) a.stick(x / d, y / d, true); else if (n++ % 90 === 0) a.stick(0, y >= 0 ? 1 : -1, true); else a.stick(0, 0, true); if (open && h.x > 154 && Math.hypot(s.short.x - h.x, s.short.y - h.y) < 30 && t - last > 0.4) { a.hero.face(1, 0); a.strike(); last = t; } }; },
     talker: (rnd) => { const w = PLAYERS.collectors.watcher(rnd); let n = 0; return (s, a, now, t) => { if (s.tall.act === "down") return w(s, a, now, t); const x = s.tall.x - now.hero.x, y = s.tall.y - now.hero.y, d = Math.hypot(x, y) || 1; a.stick(x / d, y / d, true); if (d < 26 && n++ % 24 === 0) a.strike(); }; },
   },
+};
+const press2 = (a, x, y) => { const q = Math.hypot(x, y); a.stick(q ? x / q : 0, q ? y / q : 0, true); };
+// keeps off, lets him miss, and goes in when move(b) says so
+const warder = (move, near = 46) => (rnd) => { let last = 0, t = 0; return (s, a, now) => {
+  t += 1 / 60; const h = now.hero, b = s.warder, x = b.x - h.x, y = b.y - h.y, d = Math.hypot(x, y) || 1, m = move(b, d);
+  if (m === "in") { press2(a, x, y); if (d < (a.hero.throws ? 60 : 27) && t - last > 0.4) { a.hero.face(x, y); a.strike(); last = t; } }
+  else if (m === "off") { let u = -x, v = -y; if (h.y < 128 && v < 0) { v = 0; u ||= 1; } if (h.x < 100 || h.x > 350 || h.y > 255) { u = 224 - h.x; v = 190 - h.y; } press2(a, u, v); }
+  else press2(a, d > near ? x : d < near - 12 ? -x : rnd() < 0.1 ? rnd() - 0.5 : 0, d > near ? y : d < near - 12 ? -y : 0);
+}; };
+PLAYERS.warder = {
+  masher: (rnd) => { let wob = 0, n = 0; return (s, a) => { if (n++ % 20 === 0) wob = (rnd() - 0.5) * 1.2; const x = s.warder.x - s.hero.x, y = s.warder.y - s.hero.y, k = Math.atan2(y, x) + wob; a.stick(Math.cos(k), Math.sin(k), true); if (Math.hypot(x, y) < 45 && n % 12 === 0) a.strike(); }; },
+  watcher: warder((b) => (b.act === "reach" && b.i < 3 ? "in" : b.act === "strike" ? "off" : ""), 32),
+  brute: (() => { let was = "", n = 0; return warder((b, d) => { n = b.act === "strike" && b.i === 0 ? (was === "strike" ? n + 1 : 0) : 99; was = b.act; return n < 9 && d < 34 ? "in" : b.act === "strike" ? "off" : ""; }, 34); })(),
+  waiter: warder((b) => (b.act === "reach" && b.i === 3 ? "in" : b.act === "strike" ? "off" : ""), 34),
 };
 // Plays one through and says how it went.
 export async function play(scene, who, seed, o = {}) {

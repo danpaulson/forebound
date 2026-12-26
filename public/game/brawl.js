@@ -2,6 +2,7 @@
 // good, mid or bad, for the move that did most of it. Or you walk away, and a.decide("leave") says that.
 // The best way is always there to be seen: somebody has a bad knee, or a hand on its way to a whistle.
 import { len } from "./topdown.js";
+import { Pix } from "../art/pix.js";
 
 // What an answer says about a fight, if it is the answer to what was sent. A reply that got lost comes back as things stand now, and says nothing about who won.
 export const outcome = (d, sent) => (!d.did || (sent && d.did !== sent) ? null : /\n\nYou lose\./.test(d.text) ? "lost" : "won");
@@ -10,6 +11,7 @@ export const LEAVE = "Think better of it";
 // A line to begin with, for a keyboard and for thumbs, and then what else there is to say, one at a time, to somebody who is getting nowhere.
 export const LINES = {
   collectors: { keys: "Arrows walk, space hits. One of them talks. Watch the other one.", thumbs: "Left thumb walks, right thumb hits. One of them talks. Watch the other one.", more: ["He's favouring a knee.", "Get round to his left, after he swings."] },
+  warder: { keys: "Arrows walk, space hits. He wants that whistle. Watch his hand.", thumbs: "Left thumb walks, right thumb hits. He wants that whistle. Watch his hand.", more: ["He can't swing and whistle at once.", "Let him miss, then hit him while his hand goes up."] },
 };
 export const quarrel = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
@@ -89,4 +91,42 @@ function collectors(a) {
     foe: short,
   };
 }
-export const BRAWLS = { collectors };
+
+// The customs house. The warder has a lantern in one hand and a whistle for the other, and he can't do both. Come near and he swings the lantern; when that has
+// missed, or when he is let be, the other hand starts for the whistle. It takes its time and you can see it go, and he has nothing to stop you with until it gets
+// there. Keep hammering at him and he keeps the lantern up. If he gets as far as blowing it, somebody lights a candle, and he takes heart: he is quicker after that.
+function warder(a) {
+  const { hero: h, map } = a, w = a.cast.get("warder"), left = leaving(a), S = { st: "guard", t: 0, of: 1, cool: 1.2, itch: 2.6, safe: 0, back: 0, roused: 0 }, did = { good: 0, mid: 0, bad: 0 }; let toots = 0; const MARKS = 5;
+  a.mark(w, MARKS);
+  a.bear(w, { r: 46, c: "#ffcb62", a: 0.34, flicker: true }, (b) => (b.act === "strike" && b.i ? (b.dir === "side" ? [b.flip ? -18 : 18, -8] : [0, b.dir === "back" ? -22 : 6]) : b.act === "strike" ? [b.dir === "side" ? (b.flip ? 6 : -6) : b.dir === "back" ? 10 : -10, -20] : [b.dir === "side" ? 0 : b.dir === "back" ? 8 : -8, -5]));
+  const st = (s, sec) => { S.st = s; S.t = S.of = sec; }, go = (x, y, sp, dt) => { const dx = x - w.x, dy = y - w.y, d = len(dx, dy); if (d < 2) return; w.go((dx / d) * sp, (dy / d) * sp, dt); w.do("walk"); w.pace = sp > 40 ? 10 : 7; };
+  const most = () => (did.good || did.mid || did.bad ? (did.bad > did.good && did.bad >= did.mid ? "bad" : did.mid > did.good ? "mid" : "good") : toots > 1 ? "bad" : "mid"), hurt = () => MARKS - a.marks.n;
+  const counts = (way) => { did[way]++; if (a.lose(w) <= 0) { a.finish(true, most(), w); return true; } a.freeze = 0.1; return false; };
+  return {
+    breathe() { S.cool = Math.max(S.cool, 1); if (S.st !== "guard") { st("guard", 0); w.do("idle"); a.quiet(w); } S.itch = Math.max(S.itch, 1.2); },
+    struck(x, y, dx, dy, reach, flown) {
+      const u = w.x - x, v = w.y - y, d = len(u, v * 1.15); if (d > reach + 4 || (u * dx + v * dy) / (len(u, v) || 1) < (flown ? -0.2 : 0.4)) return false; if (S.safe > 0) return true;
+      if (S.st === "reach" || S.st === "toot") { // with his hand up there, there is nothing in the way
+        a.quiet(w); if (counts(S.st === "reach" ? "good" : "bad")) return true; S.safe = 0.7; a.shove(w, w.x - h.x, w.y - h.y, 150, 0.35); w.do("hurt", 0.7); st("guard", 0); S.cool = 1.1; S.itch = 2.4; S.back = 0.9; return true; }
+      if (S.st === "wind" && S.roused <= 0) { if (counts("mid")) return true; S.safe = 0.9; a.shove(w, dx, dy, 60, 0.1); return true; } // you were first, but it is coming all the same
+      a.bounce((x + w.x) / 2, (y + w.y) / 2 - 11, flown ? h.throws : null, -dx); if (!flown) a.shove(h, h.x - w.x, h.y - w.y, 80, 0.14); S.itch = Math.max(S.itch, 1); S.cool -= 0.35; S.roused = 1.5; return true; // the lantern is iron as well
+    },
+    tick(dt, moving) {
+      if (left(dt, moving)) return;
+      const d = len(h.x - w.x, h.y - w.y); S.safe -= dt; S.roused -= dt; w.x = Math.max(130, Math.min(330, w.x)); w.y = Math.min(236, w.y); if (w.stun > 0) return; S.t -= dt;
+      if (S.st === "guard") {
+        w.look(h); if (w.act === "hurt") return; if (S.back > 0) { S.back -= dt; go(w.x + (w.x - h.x), w.y + (w.y - h.y), 44, dt); w.look(h); }
+        else if (d > (a.awake ? 27 : 52)) go(h.x, h.y, S.roused > 0 ? 52 : 28 + hurt() * 2 + Math.min(3, toots) * 4, dt); else if (d < 21) { go(2 * w.x - h.x, 2 * w.y - h.y, 20, dt); w.look(h); } else w.do("idle"); if (!a.awake) return;
+        S.cool -= dt; S.itch -= dt; if (S.cool <= 0 && h.blink <= 0 && a.lands(w, 4)) { st("wind", (hurt() || a.knocks ? 0.78 : 0.95) - Math.min(3, toots) * 0.07); w.do("strike"); w.i = 0; a.alarm(w); }
+        else if (S.itch <= 0 && (d > 34 || S.cool > 0.6)) { st("reach", 1.8); w.do("reach"); w.i = 0; a.thinks(w, 1.8); a.spark(map.wren.x, map.wren.y - 4); a.sound.sfx("clack"); } // she raps on the bars
+      } else if (S.st === "wind") { w.i = 0; if (S.t <= 0) { st("swing", 0.3); w.i = 1; a.sound.sfx("swing"); const [fx, fy] = a.way(w); w.go(fx * 80, fy * 80, 0.06); S.itch = a.lands(w, 1) && a.knock(w) ? 2.4 : 0.1; } } // missed: now, then
+      else if (S.st === "swing") { w.i = S.t > 0.13 ? 1 : 2; if (S.t <= 0) { st("guard", 0); S.cool = 1.9; w.do("idle"); } }
+      else if (S.st === "reach") { const k = 1 - S.t / S.of; w.look(h); w.i = k < 0.3 ? 0 : k < 0.72 ? 1 : 2; if (S.t <= 0) { st("toot", 0.9); w.i = 3; toots++; a.sound.sfx("pea", { n: Math.min(3, toots) }); a.toot(w.x, w.y - 19, toots > 1); if (toots > 1) a.world.shake(0.12); light(); } }
+      else if (S.st === "toot" && S.t <= 0) { st("guard", 0); S.itch = 2.2; w.do("idle"); }
+    },
+    beaten() { a.finish(false, most(), w); },
+    foe: w,
+  };
+  function light() { const q = map.windows[[2, 0, 1][toots - 2]]; if (!q) return; const p = new Pix(21, 17); map.pane(p, 10, 3, q.h, true); a.stay(p, q.x - 10, q.y - 3); } // the first time it is mostly spit
+}
+export const BRAWLS = { collectors, warder };

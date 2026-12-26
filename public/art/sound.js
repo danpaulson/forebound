@@ -443,6 +443,10 @@ export class Sound {
       case "clang": // off his iron: nothing came of it
         ring(0, 1720, 0.16, 0.06); noise(0, 5200, 0.05, 0.1, 2400);
         break;
+      case "pea": { // a whistle: how much breath got into it, 1 to 3
+        const k = options?.n ?? 1, f = 2080; if (k < 2) { noise(0, 3200, 0.16, 0.08, 1800, 0.03); break; }
+        for (let i = 0; i < (k > 2 ? 9 : 3); i++) play("pulse", i * 0.045, i & 1 ? f * 1.06 : f, 0.05, k > 2 ? 0.05 : 0.026); noise(0, 4200, k > 2 ? 0.4 : 0.14, 0.03, 3600); break;
+      }
       case "fight_win":
         [62, 65, 69, 76, 74].forEach((n, i) => play("pulse", i * 0.096, hz(n), i === 4 ? 0.5 : 0.12, 0.06));
         break;

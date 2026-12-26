@@ -170,3 +170,12 @@ test("it is won by watching, and not by hitting", async () => {
   for (const [who, move] of [["watcher", "good"], ["doorman", "mid"], ["talker", "bad"]]) { let n = 0; for (let i = 1; i <= N; i++) { const { how } = await play("collectors", who, i * 7919, { hearts: 5 }); if (how.startsWith("by hand: won") && how.endsWith(move)) n++; } assert.ok(n / N > 0.4, `${who}: ${n} of ${N}`); } // each way of doing it can be done, and is called what it was
   for (const cls of ["warrior", "ranger", "wizard"]) { const [w, sec] = await wins("watcher", { cls }); assert.ok(w > 0.6, `${cls}: watching wins ${w}`); assert.ok(sec > 15 && sec < 45, `${cls}: in ${sec} s`); const [m] = await wins("masher", { cls }); assert.ok(m < 0.3, `${cls}: mashing wins ${m}`); }
 });
+
+test("the warder: the whistle is when to hit him, hammering at the lantern isn't", async () => {
+  const N = 16; for (const [who, move] of [["watcher", "good"], ["brute", "mid"], ["waiter", "bad"]]) for (const cls of ["warrior", "ranger"]) { let n = 0, t = 0; for (let i = 1; i <= N; i++) { const r = await play("warder", who, i * 7919, { cls }); if (r.how.startsWith("by hand: won") && r.how.endsWith(move)) n++; t += r.t / N; } assert.ok(n / N > 0.6, `${cls} ${who}: ${n} of ${N}`); assert.ok(t > 15 && t < 45, `${cls} ${who}: ${t} s`); }
+  for (const hearts of [2, 3, 5]) { let n = 0; for (let i = 1; i <= N; i++) if (/won/.test((await play("warder", "masher", i * 7919, { hearts })).how)) n++; assert.ok(n / N < 0.3, `${hearts} hearts: mashing wins ${n} of ${N}`); }
+});
+
+test("the warder leaves you alone while you aren't playing, and so does his whistle", async () => {
+  Math.random = () => 0.5; const f = await set("warder"); await f.start(); f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
+});

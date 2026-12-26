@@ -641,9 +641,11 @@ for (const n of NAMES) Object.defineProperty(PEOPLE, n, { enumerable: true, conf
 // k runs from 0, the way they stand in the rooms, to 1, seen from above; the turn into a fight is these in a row.
 const squat = (k) => (b) => { const n = (v, to) => v + (to - v) * k; return { ...b, leg: n(b.leg, Math.max(5.4, Math.min(10, b.leg * 0.5))), torso: n(b.torso, Math.max(7, Math.min(12, b.torso * 0.56))), arm: n(b.arm, Math.max(6.5, b.arm * 0.6)), neck: n(b.neck, -1), lr: n(b.lr, Math.max(1.6, b.lr * 0.9)), sh: n(b.sh, b.sh * 0.94) }; };
 THING.cosh = (p, x, y, a) => { const [u, v] = dir(a); tube(p, [[x - u, y - v, 1], [x + u * 5, y + v * 5, 1.1], [x + u * 9, y + v * 9, 2]], R.leather); p.px(x + u * 9 - 1, y + v * 9 - 1, C.wood5); };
+const lamp = (p, x, y) => { const Y = Math.min(y, G - 12); p.line(x, y, x, Y, C.stone4); THING.lantern(p, x, Y); }; // held clear of the ground
+THING.swinglamp = (p, x, y, a) => { const [u, v] = dir(a), X = Math.round(x + u * 9), Y = Math.round(y + v * 9); p.line(x, y, X, Y, C.stone4); THING.lantern(p, X, Y - 4); };
 const ARMS = { warrior: "sword", paladin: "mace", rogue: "dagger", ranger: "bow", shaman: "staff", wizard: "spark" };
 function above(L, arms, o = {}) { // o.after(view): something drawn on them in every picture
-  const b = L.b, S = b.sh / 2, T = b.torso, it = (n, a, ...z) => n && ((p, x, y) => THING[n](p, x, y, a, L, ...z)), on = (v) => (o.after ? { after: (p, J) => o.after(p, v, J) } : null), low = { armed: 1, drop: 1.4 };
+  const b = L.b, S = b.sh / 2, T = b.torso, it = (n, a, ...z) => n && ((p, x, y) => THING[n](p, x, y, a, L, ...z)), on = (v) => (o.after ? { after: (p, J, hands) => o.after(p, v, J, hands) } : null), low = { armed: 1, drop: 1.4 };
   const f = (q) => front(L, { ...on("front"), ...q }), k = (q) => back(L, { ...on("back"), ...q }), r = (q) => side(L, { ...on("side"), ...low, ...q }), shot = arms === "spark" ? "bolt" : arms, bow = arms === "bow";
   const walk = [0, 1, 2, 3, 4, 5].map((i) => side(L, { ...step(i, 0.8), lean: 0.8, ...on("side"), ...o.limp?.(i) }));
   const all = {
@@ -668,6 +670,14 @@ const TOPS = {
     after: (p, v, J) => { const x = v === "front" ? CX + 4 : v === "back" ? CX - 4 : Math.round(J.hipX + 4); p.rect(x - 1, G - 7, 4, 3, C.white).rect(x + 2, G - 7, 1, 3, C.stone4).rect(x - 1, G - 6, 2, 1, C.red2); },
     limp: (i) => (i <= 2 ? { lean: 2.6, dy: 1.4 } : { lean: 0 }), more: (L, { f, k, r }) => ({ // after a swing he has to see to it
       rub: { side: [r({ drop: 2, lean: 4, head: [1, 1], na: [30, 10], fa: [40, 14], nl: [0.8, 0.1, 0.6] })], front: [f({ drop: 1, head: [1, 1], lean: 1, ar: to(4, L.b.torso + 2), al: to(-1, L.b.torso + 1) })], back: [k({ drop: 1, head: [-1, 1], lean: -1, al: to(-4, L.b.torso + 1) })] } }) }],
+  warder: ["swinglamp", { // the lantern in the good hand, always; and the other one, on its way to the whistle
+    after: (p, v, J, hands) => { if (J.o.item || J.o.items) return; const [x, y] = v === "side" ? hands.n : hands[v === "back" ? 1 : 0]; lamp(p, x, y); },
+    more: (L, { f, k, r }) => { const T = L.b.torso, pea = (p, x, y) => p.rect(x, y - 2, 5, 3, C.lamp3).rect(x, y - 2, 4, 1, C.white).px(x + 4, y - 1, C.lamp1).px(x + 1, y + 1, C.lamp1);
+      const string = (p, v, J, h) => { if (v !== "back") p.line(J.shX - (v === "front" ? 3 : 0), J.shY + 1, h[0], h[1], C.stone5); }, held = (v) => (p, J, hands) => { const b = v === "side" ? hands.f : hands[v === "back" ? 0 : 1], g = v === "side" ? hands.n : hands[v === "back" ? 1 : 0]; lamp(p, g[0], g[1]); string(p, v, J, b); p.rect(b[0] - 1, b[1] - 1, 3, 3, L.skin[2]).rect(b[0] - 1, b[1] - 1, 2, 2, L.skin[3]); if (v !== "back") pea(p, b[0] + (v === "side" ? 1 : -4), b[1]); };
+      return { reach: { // to his chest, up, to his lips, and the breath
+        side: [r({ drop: 0, fa: reach(9, T - 1, 1), after: held("side") }), r({ drop: 0, lean: -0.5, fa: reach(11, 1, 1), after: held("side") }), r({ drop: 0, lean: -1.5, head: [0, -1], fa: reach(9, -4, 1), after: held("side") }), r({ drop: 1, lean: 2.5, blink: 1, fa: reach(9, -4, 1), after: held("side") })],
+        front: [f({ ar: to(3, T - 1), after: held("front") }), f({ ar: to(4, 2), after: held("front") }), f({ ar: to(3, -3), after: held("front") }), f({ dy: 1, blink: 1, ar: to(3, -3), after: held("front") })],
+        back: [k({ al: to(-3, 5), after: held("back") }), k({ al: to(-7, 0), after: held("back") }), k({ al: to(-7, -4), after: held("back") }), k({ dy: 1, al: to(-7, -4), after: held("back") })] } }; } }],
   wren: [null, {}], wrencoat: [null, {}],
 };
 TOPS.tallbare = TOPS.tall; const BARE = { tallbare: { ...LOOK.tall, hat: null } }; // what happens to his hat
