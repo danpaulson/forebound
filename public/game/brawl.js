@@ -16,20 +16,20 @@ const turn = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= 
 // or three times on you.
 function collectors(a) {
   const { hero: h } = a, tall = a.cast.get("tall"), short = a.cast.get("short"), wren = a.cast.get("friend"), map = a.map, door = map.door, S = { st: "stalk", t: 0, cool: 2.4, way: Math.atan2(h.y - short.y, h.x - short.x) }, K = { hits: 0, safe: 0 }, T = { hits: 0, safe: 0, say: 0.3, i: 0, t: 0 }, all = [short, tall];
-  let hold = 0, met = 0, turns = 0, since = 0, first = short, dragged = null, shy = false;
+  let hold = 0, met = 0, gone = 0, turns = 0, since = 0, first = short, dragged = null, shy = false;
   const go = (b, x, y, sp, dt, act = "walk") => { const dx = x - b.x, dy = y - b.y, d = len(dx, dy); if (d < 2) { if (b.act === "walk") b.do("idle"); return true; } const k = Math.min(sp, d / dt); b.go((dx / d) * k, (dy / d) * k, dt); if (b.act !== act && b.act !== "talk") b.do(act); return false; };
   const inside = () => h.x < door.x + door.w + 1 && h.y > door.y && h.y <= door.y + door.h, mouth = { x: door.x + door.w + 14, y: door.y + door.h / 2 + 3 };
   const facing = () => [Math.cos(S.way), Math.sin(S.way)], state = (st, sec) => { S.st = st; S.t = sec; };
   // where somebody stands, as he sees it: how far in front, and how far to his left
   const seen = (x, y) => { const [fx, fy] = facing(), dx = x - short.x, dy = y - short.y, d = len(dx, dy) || 1; return { d, front: (dx * fx + dy * fy) / d, left: (dx * fy - dy * fx) / d }; };
-  const corner = () => [[184, 134], [252, 136], [186, 212], [252, 238]].sort((p, q) => len(q[0] - h.x, q[1] - h.y) - len(p[0] - h.x, p[1] - h.y))[0]; // the one furthest from you
+  const corner = () => [[184, 134], [252, 136], [186, 212], [250, 212]].sort((p, q) => len(q[0] - h.x, q[1] - h.y) - len(p[0] - h.x, p[1] - h.y))[0]; // the one furthest from you
   function shortly(dt, moving) {
     const s = short, want = Math.atan2(h.y - s.y, h.x - s.x), d = len(h.x - s.x, h.y - s.y); S.t -= dt; S.cool -= dt; K.safe -= dt; if (s.stun > 0) return; if (K.back > 0) { K.back -= dt; go(s, K.at[0], K.at[1], 62, dt); s.look(h); S.way = Math.atan2(h.y - s.y, h.x - s.x); s.pace = 13; return; }
     if (S.st !== "rub" && S.st !== "swing") { const q = turn(S.way, want), rate = (q < 0 ? 1.35 + K.hits * 0.3 : 6.5) * (S.st === "wind" ? 0.35 : 1); S.way += Math.max(-rate * dt, Math.min(rate * dt, q)); } // to his left is anticlockwise on the screen, and slow
     const [fx, fy] = facing(); s.face(fx, fy);
     if (S.st === "stalk") {
       const near = a.touched ? 21 : 46, to = hold > 0 ? mouth : h;
-      if (hold > 0 ? (first === s ? go(s, mouth.x, mouth.y, 44, dt) : go(s, mouth.x + 24, mouth.y + 14, 44, dt)) : d > near) { if (!hold) go(s, Math.min(262, to.x), Math.min(244, to.y), 33 + Math.min(16, a.time * 0.5), dt); s.pace = 8; } /* he doesn't come out after you */ else if (!hold && s.act === "walk") s.do("idle"); s.face(fx, fy);
+      if (hold > 0 ? (first === s ? go(s, mouth.x, mouth.y, 44, dt) : go(s, mouth.x + 24, mouth.y + 14, 44, dt)) : d > near) { if (!hold) go(s, Math.min(260, to.x), Math.min(232, to.y), 33 + Math.min(16, a.time * 0.5), dt); s.pace = 8; } /* he doesn't come out after you */ else if (!hold && s.act === "walk") s.do("idle"); s.face(fx, fy);
       if (a.touched && (hold ? first === s : a.idle < 7) && S.cool <= 0 && d < 31 && seen(h.x, h.y).front > 0.35 && h.blink <= 0) { state("wind", met ? 0.55 - K.hits * 0.05 : 0.75); s.do("strike"); s.i = 0; a.alarm(s); if (wren) a.alarm(wren); }
     } else if (S.st === "wind") { s.i = 0; if (S.t <= 0) { state("swing", 0.2); s.do("strike"); s.i = 1; a.sound.sfx("swing"); s.go(fx * 90, fy * 90, 0.06); const q = seen(h.x, h.y); met++;
         if (hold > 0) { a.spark(door.x + door.w + 2, h.y - 12, true); a.sound.sfx("clack"); if (exchange(s)) return; } // the doorway does half of it
@@ -69,7 +69,8 @@ function collectors(a) {
     tick(dt, moving) {
       if (dragged) { dragged.t += dt; const k = Math.min(1, dragged.t / 0.55); h.stun = 0; h.do("hurt"); h.x = dragged.x + (door.x + 9 - dragged.x) * k; h.y = dragged.y + (door.y + 18 - dragged.y) * k; h.face(1, 0); h.blink = 0; if (k < 1 && Math.floor(dragged.t * 14) !== dragged.n) { dragged.n = Math.floor(dragged.t * 14); a.dust(h.x, h.y); } go(short, mouth.x, mouth.y, 90, dt); go(tall, mouth.x + 20, mouth.y - 12, 90, dt); short.look(h); tall.look(h); if (dragged.t > 0.8) a.decide("door", short); return; }
       if (a.knocks >= 3 && h.stun <= 0) { dragged = { t: 0, x: h.x, y: h.y }; return; } // the third time puts you in the doorway whether you like it or not
-      if (map.out(h.x, h.y)) return a.decide("leave");
+      if (map.out(h.x, h.y)) { gone += dt; if (gone > 0.35) return a.decide("leave"); } else gone = 0; // meant, and not a step too far in the heat of it
+      for (const b of all) { b.y = Math.min(b.y, 252); b.x = Math.min(b.x, 276); }
       if (inside()) { hold += dt; if (!moving && h.act !== "strike") h.face(1, 0); since += dt; if (since > 2.6 && first === tall && exchange(tall)) return; if (hold > 16) return a.decide("door", null); } else hold = 0;
       shortly(dt, moving); if (!a.live) return; talks(dt);
       if (wren) { const x = Math.max(178, Math.min(262, h.x + (h.x > map.eye.cx ? -30 : 30))), y = Math.min(258, h.y + 30); wren.look(short); if (len(x - wren.x, y - wren.y) > 12 || shy) { shy = !go(wren, x, y, 52, dt); if (!shy) wren.look(short); } }
