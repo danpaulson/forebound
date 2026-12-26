@@ -15,7 +15,7 @@ const street = (from, to, friend) => { // enough of game/topdown.js to walk abou
 };
 
 test("you come out of a door on your feet, and not in anybody's doorway", () => {
-  for (const p of places) { const { x, y } = homeOf(p); const w = homeOf(p, 1); assert.ok(free(x, y) && free(w.x, w.y), p); for (const q of places) assert.ok(!inside(q, x, y), `${p} in ${q}`); }
+  for (const p of places) { const { x, y } = homeOf(p); const w = homeOf(p, 1); assert.ok(free(x, y) && free(w.x, w.y), p); for (const q of places) if (q !== p) assert.ok(!inside(q, x, y), `${p} in ${q}`); assert.ok(!inside(p, x, y, false), p); }
 });
 test("from every door to every other: following the arrow gets you there, in a few seconds, and tells it once", () => {
   for (const [from, to] of pairs) { const { a, told, play } = street(from, to, true), h = a.hero, way = wayTo(to, (x, y) => free(x, y, 10)); let t = 0;
@@ -27,6 +27,10 @@ test("somebody who does nothing but what the arrow says gets there too", () => {
   for (const [from, to] of pairs) { const { a, told, play } = street(from, to), h = a.hero, D = DOORS[to]; let d = 0, t = 0; a.sees = () => Math.hypot(D.x - h.x, D.y - h.y) < 80; a.pointer = (k) => ((d = k), null); play.tick(1 / 60);
     for (; t < 20 && !told.n; t += 1 / 60) { const seen = a.sees(), k = seen ? Math.atan2(D.y - h.y, D.x - h.x) : (d * Math.PI) / 4, x0 = h.x, y0 = h.y; go.call({ a, get x() { return h.x; }, set x(v) { h.x = v; }, get y() { return h.y; }, set y(v) { h.y = v; }, r: 6 }, Math.cos(k) * 102, Math.sin(k) * 93, 1 / 60); assert.ok(Math.hypot(h.x - x0, h.y - y0) < 3); play.tick(1 / 60); }
     assert.equal(told.n, 1, `${from} to ${to}: at ${h.x | 0},${h.y | 0}`); assert.ok(t < 9, `${from} to ${to}: ${t.toFixed(1)} s`); }
+});
+test("a little to one side of the door is at the door, and the hut on the pier is on the pier", () => {
+  for (const p of ["bar", "customs", "ropewalk"]) for (const o of [-28, -15, 15, 28]) { const { a, told, play } = street("lane", p); a.hero.x = DOORS[p].x + o; a.hero.y = DOORS[p].y + 2; play.tick(1 / 60); assert.equal(told.n, 1, `${p} ${o}`); }
+  for (const x of [330, 356, 385]) { const { a, told, play } = street("lane", "dock"); a.hero.x = x; a.hero.y = 122; play.tick(1 / 60); assert.equal(told.n, 1, `pier ${x}`); }
 });
 test("somebody else's door says whose it is, and is not where you were going", () => {
   const { a, told, play } = street("dock", "lane"); a.hero.x = DOORS.bar.x; a.hero.y = DOORS.bar.y; play.tick(1 / 60); play.tick(1 / 60); assert.deepEqual(told.others, ["bar"]); assert.equal(told.n, 0);

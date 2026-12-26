@@ -71,3 +71,12 @@ export default {
 - A room may have `things: { id: { x, y, box: [x, y, w, h] } }`, ids as in `src/things.js`. Tapping the box sends `look at <name>`; without a box a thing can only be typed.
 - `stage.things` is `[{ id, name }]`, what can be touched just now (empty in fights and on the last screens). `stage.touched` is the thing the last move was about: the hero walks to it. `""` and `null` both mean nothing to walk to.
 - Flags set by touching things, which change the picture and nothing else: bar `candleout mantelout piccrooked curtainshut lanternout firebig`, dock `blinddown saltface`, customs `signcrooked`, ropewalk `ropelampout coilsdown`, Low Lane `sockin knocked`, office `officelampon` (dark otherwise, once he's gone to his supper), harbour wall `gullgone`.
+
+## Seen from above: `public/art/top/<id>.js`
+
+`ropewalk.js`, `customs.js` and `lane.js` are the fights; `town.js` is the streets (layout only, `townpaint.js` paints it); `eel.js` and `pad.js` are the eel and the thumb controls.
+
+- A map gives `w`, `h`, `paint(look)` → `{ floor, props, over }`, `lights(look)`, `solid` (`[x, y, w, h]`, where no foot can go) and `eye`. A prop's `x, y` is where its foot stands; whoever is behind it is drawn behind it.
+- `eye` is how the side-on room was looked at (vanishing point, depth, wall height) and which bit of the map lies under it. The turn in `topdown.js` runs one camera into the other, so if the room's perspective changes, `eye` has to change too.
+- People from above are `TOP(name)` and `HEROTOP(race, class, coat)` in `people.js`: front, back and side, walking and hitting out, and `tilt`, the pictures for the turn.
+- The town is painted afresh every fifteen minutes of the clock and kept until then: windows go out, the tide comes over the quay from half past nine, the ferry is in from eleven. Every prop in the street must be in `SOLID`, and none within 14 px of a house corner, or people get wedged there.

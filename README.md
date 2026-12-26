@@ -5,6 +5,8 @@ A text game for people and bots, set in the world of Forebound. You have one nig
 **Play:** <https://forebound.dan.gg>, on a phone or a computer. An adventure in the old King's Quest style: tap to walk, tap things and people, mind the clock. [Words only](https://forebound.dan.gg/text) works too.
 
 - **No dice.** The same choices always give the same night. If it goes wrong, you did that.
+- **Fight it yourself, if you like.** Three scenes tip over into a view from above and are yours to play, with your thumbs or the arrow keys and space. "Do it in words" gives you the choices instead.
+- **Walk there.** Going somewhere takes you through the streets, seen from above. You can skip a walk, or turn them off on the map.
 - **Prices up front.** Every choice shows its cost in minutes before you make it. It doesn't show what else that time was for.
 - **Who you were matters.** Six races, six classes and six pasts change what you can do and how fast.
 - **Say what you like.** Pick from the list, or type something nobody offered you. "Don't" means don't.
@@ -41,10 +43,11 @@ curl -d "sit with the woman" https://forebound.dan.gg/g/<key>
 | `src/first.js` | The first telling, frozen, so that nights begun under it can still be finished. |
 | `src/worker.js` | The HTTP side: a Cloudflare Worker with one Durable Object per game. |
 | `public/game/` | The adventure: PixiJS (WebGL) for rooms, people, light, water and rain. It only shows and asks; the server has the rules. |
+| `public/game/topdown.js` | The view from above: the camera that tips over, walking, hitting. `brawl.js` holds the three fights and `travel.js` the walks between places. The server only hears how a fight went (`by hand: won good`); a walk it never hears of. |
 | `public/art/` | All the art and sound, as code: no image or audio files. `public/art/scenes/` holds the full pictures. See `docs/ART.md`. |
 | `public/text.html` | The words-only version, and the page for reading along. |
 | `docs/STORY.md` | What's really going on. Spoilers from the first line. |
-| `test/` | Random play with all 216 characters, every ending reached, and the odd orders people do things in. |
+| `test/` | Random play with all 216 characters, every ending reached, and the odd orders people do things in. `topdown.test.js` and `travel.test.js` play the fights and walk every route without a browser. |
 
 ```sh
 npm run dev      # http://localhost:3044

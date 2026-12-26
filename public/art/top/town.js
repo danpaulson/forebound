@@ -24,5 +24,6 @@ export default {
   id: "town", w: W, h: H, paint, lights, slide: 24,
   eye: eyeOf("bar"),
   solid: [[0, 0, P[0], QUAY], [P[0] + P[2], 0, W, QUAY], [P[0], 0, P[2], P[1]], [0, 0, 40, H], [690, 0, 30, H], ...Object.values(BUILT), [0, 380, S[0], 100], [S[0] + S[2], 380, 100, 100], [0, S[1] + S[3], W, 40], ...SOLID],
-  rainy: () => true, out: () => null,
+  rainy: (x, y) => y < 380 && !Object.values(BUILT).some(([a, b, w, h]) => x > a - 2 && x < a + w + 2 && y > b - 2 && y < b + h) && x > 40 && x < 690, // no puddles on a roof
+  out: () => null,
 };
