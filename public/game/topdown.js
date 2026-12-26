@@ -4,6 +4,7 @@
 import { Container, Sprite, Texture, RenderTexture, Filter, GlProgram, UniformGroup } from "../lib/pixi.min.mjs";
 import { Pix, C } from "../art/pix.js";
 import { TOPPER } from "../art/people.js";
+import { Fingers } from "./sure.js";
 import { tex, vertex, rimOf, rgb, mix, CALM } from "./world.js";
 
 const H = 180, MARGIN = 120, TURN = 1.25, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -90,9 +91,9 @@ class Body {
 }
 
 export class Above {
-  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0;
+  constructor(world, sound) { this.world = world; this.sound = sound; world.above = this; this.on = false; this.state = "off"; this.keys = new Set(); this.pad = null; this.wants = 0; this.fingers = new Fingers(() => this.strike(), () => this.drop());
     addEventListener("keydown", (e) => { const k = KEYS[e.code]; if (!k || !this.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.("input,button,a")) return; e.preventDefault(); if (e.repeat) return; /* a key that was down before all this doesn't count until it is pressed again */ if (k === "hit") this.wants = 0.18; else this.keys.add(k); this.woke(); });
-    addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = this.pressed = null; this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; this.wants = 0; const h = this.hero; if (h?.act === "strike" && !h.hits) h.do("idle"); /* nor a blow that hadn't got there */ }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
+    addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) this.keys.delete(k); }); const drop = () => { this.keys.clear(); this.pad = null; this.held = null; this.fingers.clear(); this.stale = true; /* and nor does a thumb that is still lying there */ this.touched = false; this.wants = 0; const h = this.hero; if (h?.act === "strike" && !h.hits) h.do("idle"); /* nor a blow that hadn't got there */ }; addEventListener("blur", drop); document.addEventListener("visibilitychange", drop); this.drop = drop;
   }
   get open() { return this.on && !this.paused && (this.state === "play" || this.state === "turn"); } // may be steered, or soon
   get live() { return this.on && this.state === "play" && !this.paused; }
@@ -103,8 +104,8 @@ export class Above {
   stick(x, y, fresh) { if (fresh) this.stale = false; this.pad = (x || y) && this.open && !this.stale ? [x, y] : null; if (this.pad) this.woke(); }
   strike() { if (this.live) { this.wants = 0.18; this.woke(); } }
   // The strike button, by a finger. In the middle of it a blow goes as soon as you press. If they were waiting for you, it goes when you let go: until then it may be no press at all.
-  press() { this.pressed = this.live ? (this.awake ? "gone" : "first") : null; if (this.pressed === "gone") this.strike(); }
-  letGo(taken) { const was = this.pressed; this.pressed = null; if (!was) return; if (taken) this.drop(); else if (was === "first") this.strike(); }
+  press(id) { if (this.live) this.fingers.down(id, this.awake); }
+  letGo(id, taken) { this.fingers.up(id, taken); }
   // A press on the picture itself: held, you walk towards it; let go of quickly, you hit out that way.
   // A mouse that only passes over it is nobody: nothing counts until it is pressed.
   listen(el) {
@@ -262,7 +263,7 @@ export class Above {
   // Stops on the blow, before anybody can tell what it did. key: the thing you did. onend sends it.
   // Somebody is down, and it shows. move: good, mid or bad, whichever did most of it.
   finish(won, move, foe) {
-    if (!this.live || !this.awake) return; const h = this.hero, b = won ? foe : h; this.state = "over"; this.keys.clear(); this.done = `by hand: ${won ? (this.knocks > this.hearts / 2 ? "won hurt" : "won") : "lost"} ${move}`; this.pending = this.done; this.ondecided?.(this.done); this.quiet(foe);
+    if (!this.live || !this.awake) return; const h = this.hero, b = won ? foe : h, line = `by hand: ${won ? (this.knocks > this.hearts / 2 ? "won hurt" : "won") : "lost"} ${move}`; if (this.ondecided?.(line) === false) return; this.state = "over"; this.keys.clear(); this.pending = this.done = line; this.quiet(foe);
     b.do(b.sheet.down ? "down" : "hurt"); b.stun = b.blink = 0; if (!won) foe.do("idle"); this.dust(b.x, b.y); this.spark(b.x, b.y - 9, true); this.world.shake(0.3); this.sound.sfx("thump"); let t = 0, told = false;
     this.last = (dt) => { t += dt; if (t > 0.3 && !told) { told = true; this.sound.sfx(won ? "fight_win" : "fight_lose"); } if (t > 1.1 && this.pending) { this.pending = null; this.onend?.(this.done); } };
   }

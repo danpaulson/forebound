@@ -2,7 +2,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fight as set, play, key, up, touch, page, doc, made, outcome } from "./helpers/fight.js";
-import { Kept, untilHeard, pageKey } from "../public/game/sure.js";
+import { Fingers, Kept, Round, untilHeard, pageKey } from "../public/game/sure.js";
 
 const realRandom = Math.random; afterEach(() => (Math.random = realRandom));
 const fight = async (o) => { Math.random = () => 0.5; const f = await set("collectors", o); await f.start(); return f; };
@@ -70,9 +70,62 @@ test("a blow and what comes of it are never apart: going away in the middle of e
 });
 
 test("a press on the strike button that is taken back was no press", async () => {
-  const f = await fight({ hearts: 1 }); f.a.press(); f.run(0.3); assert.equal(f.a.awake, false, "they wait until you let go"); f.a.letGo(true); f.run(30); assert.equal(f.a.awake, false); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []);
-  f.a.press(); f.a.letGo(false); assert.equal(f.a.awake, true); f.run(0.02); assert.equal(f.h.act, "strike", "one that isn't, is"); f.run(1);
-  f.a.woke(); f.a.press(); f.run(0.03); assert.equal(f.h.act, "strike", "in the middle of it there is no waiting"); f.a.letGo(true); assert.notEqual(f.h.act, "strike"); assert.equal(f.a.awake, false); f.run(30); assert.deepEqual(f.sent, []); f.close();
+  const f = await fight({ hearts: 1 }); f.a.press(1); f.run(0.3); assert.equal(f.a.awake, false, "they wait until you let go"); f.a.letGo(1, true); f.run(30); assert.equal(f.a.awake, false); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []);
+  f.a.press(1); f.a.letGo(1); assert.equal(f.a.awake, true); f.run(0.02); assert.equal(f.h.act, "strike", "one that isn't, is"); f.run(1);
+  f.a.woke(); f.a.press(1); f.run(0.03); assert.equal(f.h.act, "strike", "in the middle of it there is no waiting"); f.a.letGo(1, true); assert.notEqual(f.h.act, "strike"); assert.equal(f.a.awake, false); f.run(30); assert.deepEqual(f.sent, []); f.close();
+});
+
+// One mark left, you on his left with your arm back, and what happens next.
+const last = async (o) => { const f = await fight(o), s = f.a.cast.get("short"); calm(f); f.a.marks.n = 1; f.a.woke(); Object.assign(f.h, { x: s.x, y: s.y + 20 }); f.h.face(0, -1); return f; };
+test("several fingers on the button: the one that struck is the one that counts", async () => {
+  for (const other of [(f) => f.a.letGo(2), (f) => f.a.letGo(2, true), (f) => { f.a.press(2); f.a.letGo(2); }]) { // somebody else leaves, or is taken, first
+    const f = await last(); f.a.press(1); other(f); f.run(0.03); const blow = f.h.act; assert.equal(blow, "strike"); if (f.a.fingers.last === 1) { f.a.letGo(1, true); f.run(2); assert.equal(f.a.marks.n, 1, "taken back: it doesn't land"); assert.deepEqual(f.sent, []); } f.close();
+  }
+  const f = await last(); f.a.press(1); f.run(0.03); f.a.letGo(2, true); f.run(2); assert.deepEqual(f.sent, ["by hand: won good"], "another finger taken away takes nothing with it"); f.close();
+  const g = await last(); g.a.press(1); g.run(0.03); g.a.letGo(1); g.a.letGo(1, true); g.run(2); assert.deepEqual(g.sent, ["by hand: won good"], "let go is let go"); g.close();
+  const h = await last(); h.a.press(1); h.run(0.2); assert.equal(h.a.done, "by hand: won good"); h.a.letGo(1, true); page.dispatchEvent(new Event("blur")); h.run(2); assert.deepEqual(h.sent, ["by hand: won good"], "landed, and then taken away, or gone: it has landed"); h.close();
+});
+
+test("which finger struck", () => {
+  const run = (...l) => { const out = [], g = new Fingers(() => out.push("strike"), () => out.push("undo")); for (const [k, ...r] of l) g[k](...r); return out.join(); };
+  assert.equal(run(["down", 1, true], ["up", 2], ["up", 2, true]), "strike", "one that was never on it"); assert.equal(run(["down", 1, true], ["down", 2, true], ["up", 1, true]), "strike,strike", "the earlier one, taken away"); assert.equal(run(["down", 1, true], ["down", 2, true], ["up", 2, true], ["up", 1, true]), "strike,strike,undo", "the later one");
+  assert.equal(run(["down", 1, false], ["up", 2], ["up", 1]), "strike"); assert.equal(run(["down", 1, false], ["up", 1, true], ["up", 1]), ""); assert.equal(run(["down", 1, true], ["up", 1], ["up", 1, true]), "strike"); assert.equal(run(["down", 1, false], ["clear"], ["up", 1]), "");
+});
+
+// The page round a fight: what is asked and what is decided go through one Round, as in main.js, and the server answers when the test says so.
+async function desk(o) {
+  const f = o?.f || (await last()), box = o?.box || { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } }, out = [], net = [], waits = [], p = { f, box, out, turn: 1 };
+  const open = () => new Round({ box, place: () => ["/g/a.b", p.turn], post: (words) => new Promise((yes, no) => { out.push(words); net.push({ yes, no }); }), wait: () => new Promise((r) => waits.push(r)) }), some = async () => { for (let i = 0; i < 8; i++) await null; };
+  p.round = open(); p.round.join(f.a); p.move = async (words, how) => { const d = how === "decided" ? await p.round.settle() : await p.round.say(words).catch(() => ({})); if (d) { p.got = d; if (d.turn) p.turn = d.turn; else { if (how === "decided") f.a.set(); f.a.resume(); } } return d; };
+  f.a.onend = (k) => (k === "leave" ? p.move("4", "left") : p.move(null, "decided")); p.answer = async (d = { text: "x", turn: p.turn + 1 }) => { net.shift().yes(d); await some(); }; p.fail = async () => { net.shift().no(new Error("Failed to fetch")); await some(); }; p.online = async () => { waits.shift()(); await some(); }; p.again = open; p.some = some;
+  p.knock = () => { f.a.woke(); f.a.press(1); f.run(0.2); f.a.letGo(1); }; p.down = () => !!f.a.done; return p;
+}
+const LOOKED = { text: "You look.", turn: 0 }; // an answer that changes nothing
+
+test("something is asked, and somebody would go down: they don't, until it is answered", { timeout: 5000 }, async () => {
+  const p = await desk(); p.move("look"); assert.equal(p.round.state, "asking"); assert.equal(p.f.a.live, false, "it stands still at once"); p.knock(); p.f.run(3); assert.equal(p.down(), false); assert.equal(p.f.a.marks.n, 1);
+  p.f.a.paused = false; p.f.a.woke(); p.f.a.finish(true, "good", p.f.a.cast.get("short")); assert.equal(p.down(), false, "not even if it hadn't"); p.f.a.paused = true; await p.answer(LOOKED); assert.equal(p.round.state, "playing"); assert.equal(p.f.a.live, true); p.knock(); assert.equal(p.down(), true); p.f.run(2); assert.deepEqual(p.out, ["look", "by hand: won good"]); await p.answer(); assert.equal(p.round.state, "playing"); assert.deepEqual(p.box.d, {}); p.f.close();
+  const q = await desk(); q.move("look"); await q.fail(); assert.equal(q.f.a.live, true, "or it wasn't heard"); q.knock(); q.f.run(2); assert.deepEqual(q.out, ["look", "by hand: won good"]); q.f.close();
+});
+
+test("somebody is down, and then something is asked: only the one thing is sent", { timeout: 5000 }, async () => {
+  const p = await desk(); p.knock(); assert.equal(p.round.state, "decided"); assert.equal(await p.move("4"), null); p.f.run(2); assert.equal(p.round.state, "sending"); assert.equal(await p.move("4"), null); await p.fail(); assert.equal(await p.move("4"), null, "nor while the line is down"); assert.equal(await p.round.settle(), null, "nor twice"); await p.online(); assert.deepEqual(p.out, ["by hand: won good", "by hand: won good"]); await p.answer(); assert.equal(p.round.state, "playing"); p.f.close();
+});
+
+test("walking away and going down, whichever is first", { timeout: 5000 }, async () => {
+  const p = await desk(); p.f.a.woke(); p.f.a.decide("leave"); p.f.run(0.3); assert.deepEqual(p.out, ["4"]); p.knock(); assert.equal(p.down(), false, "you have gone"); await p.fail(); assert.equal(p.f.a.live, true); // back inside, everybody whole again
+  p.f.a.knocks = p.f.a.hearts - 1; p.f.a.woke(); p.f.a.knock(p.f.a.cast.get("short")); assert.match(p.f.a.done, /lost/); assert.equal(await p.move("4"), null, "thinking better of it comes too late"); p.f.a.decide("leave"); p.f.run(2); assert.equal(p.out.length, 2); assert.match(p.out[1], /^by hand: lost/); p.f.close();
+  const q = await desk(); q.f.a.woke(); q.f.a.decide("leave"); q.move("look"); q.f.run(2); assert.deepEqual(q.out, ["look"], "asked before you were gone: you hadn't gone"); await q.answer(LOOKED); assert.equal(q.f.a.live, true); q.f.close();
+  const r = await desk(); r.move("look"); r.f.a.woke(); r.f.a.decide("leave"); r.f.run(2); assert.deepEqual(r.out, ["look"]); r.f.close();
+});
+
+test("a no from the server is an answer: the fight is still to do", { timeout: 5000 }, async () => {
+  const p = await desk(); p.knock(); p.f.run(2); await p.answer({ status: 200, text: "x", error: "Not now." }); assert.equal(p.round.state, "playing"); assert.equal(p.f.a.live, true); assert.equal(p.f.a.marks.n, 4); assert.deepEqual(p.box.d, {}); p.f.close();
+});
+
+test("the page is opened again, at any moment", { timeout: 5000 }, async () => {
+  const p = await desk(), back = () => p.again().back(); assert.equal(back(), null, "playing"); p.move("look"); assert.equal(back(), null, "asking"); await p.answer(LOOKED); p.knock(); assert.equal(back(), "by hand: won good", "decided"); p.f.run(2); assert.equal(back(), "by hand: won good", "sending"); await p.fail(); assert.equal(back(), "by hand: won good", "line down");
+  const r = p.again(); r.back(); assert.equal(await r.say("4"), null, "and the new page says that first"); r.settle(); assert.equal(p.out.at(-1), "by hand: won good"); p.turn = 2; assert.equal(back(), null, "it had been heard after all"); p.f.close();
 });
 
 test("a decided fight outlives the page, and is about one night and one turn", () => {
