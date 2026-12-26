@@ -1077,7 +1077,7 @@ function settle(s, input, guess = true) {
   if (!last || at < 0 || s.scene === "words" || /^#?\d{1,2}[.)]?$/.test(low) || low === got.label.toLowerCase() || plainly(last, low)) return got;
   return /\b(hug|kiss|talk|speak|ask|tell|say|wave)\b/.test(low) && s.scene === "gang" ? "There isn't time for that. They're ringing the bell. Say which one you do want." : `That one can't be taken back. If you mean "${got.label}", say yes.`;
 }
-function understand(s, input, guess = true) {
+function understand(s, input, guess = true, old = false) {
   const list = choices(s), raw = String(input).trim();
   if (s.scene === "words" && /\)$/.test(raw)) { const it = list.find((ch) => copied(s, ch, raw)); if (it) return it; }
   if (s.scene === "words" && !/^([12]|leave it blank|blank)$/i.test(raw)) {
@@ -1133,7 +1133,8 @@ It's a while before either of you says anything else.
   }
   if (FIGHTING[s.scene] && !/who's talking/.test(low) && /\b(talk\w*|speak\w*|reason with|apologi[sz]e|calm down|peace|negotiat\w*|surrender|give up|(put|drop) (it|(the|that|your) whistle)( back)?( down)?)\b/.test(low) && !list.some((ch) => /\b(talk|speak|tell|sing|say)\b/i.test(ch.label) && !/who's talking/.test(ch.label))) return { collectors: "They've done their talking. It was mostly the tall one. Say which one you do want.", warder: "You've had the talking part. He's got the whistle in his mouth. Say which one you do want.", eel: "It's an eel. Say which one you do want." }[s.scene];
   if (s.scene === "gang" && !/\bdon't|\bnot\b/.test(low)) { const g = gangway(s, raw, low, list); if (g) return g; }
-  const mean = plainMeaning(s, raw, low, list, asking); if (mean) return mean;
+  // What was already understood stays understood, but for the few things it was known to get wrong.
+  const mean = !old && plainMeaning(s, raw, low, list, asking); if (mean) { const was = understand(s, input, guess, true); return was?.label && list.some((ch) => ch.label === was.label) && !/^(Ask Odd what|Ask Nell what's|Ask the old man|Take the crank|Pull the|Read the notice|Go to the|Say something)/.test(was.label) ? was : mean; }
   // Your own pocket.
   if (/\b(read|look at|check|open|unfold|examine|see)\b.*\b(my|the|wren'?s|this) (letter|note)\b/.test(low) && !/\b(pot|jug|mantel\w*|lid|ring)\b/.test(low) && (!s.scene || s.scene === "nellwalk")) return own(raw, 0, () => `[[letter]]\n\n"Customs house. Before midnight." You've read it often enough that it's coming apart at the fold.`);
   if (/\bmy hat\b/.test(low) && s.is[1] === "wizard" && !FIGHTING[s.scene]) return own(raw, 0, () => "It's got a point, and some stars on it, and a brim that lets in water on the left. You take it off, and look at it, and put it on again. You feel taller.");
@@ -1274,7 +1275,7 @@ function plainMeaning(s, raw, low, list, asking) {
   }
   if (at === "ropewalk") {
     const out = option(/^Have it out/);
-    if (out && !asking && !has(/\bhat\b|\b(tell|ask|order|steal|lift|nick|pinch|pickpocket|persuade|talk|trick|swipe|sneak)\b/) && ((has(/\b(hit|kick|punch|fight|attack|whack|thump|stamp|break|smash|trip)\b/) && has(/\b(short|tall|one|ones|knee|men|man|them|em|collectors?|creeps?|thugs?|both)\b/)) || (has(/^(please |oi |hey |now )*(give|gimme|hand)\b/) && !list.some((ch) => /purse/.test(ch.label) && ch !== out) && has(/\bpurse\b/) && !has(/\b(to nell|nell the|nell her)\b/)))) return out;
+    if (out && !asking && !has(/\bhat\b|\b(tell|ask|order|steal|lift|nick|pinch|pickpocket|persuade|talk|trick|swipe|sneak)\b/) && ((has(/^((i|i'll|i'm|im|gonna|let me|let's|lets|just|ok|then|go|and|now|try to|want to|going to|wanna) )*(hit|kick|punch|fight|attack|whack|thump|stamp|break|smash|trip)\b/) && !has(/\b(without|avoid|past|or)\b/) && has(/\b(short|tall|one|ones|knee|men|man|them|em|collectors?|creeps?|thugs?|both)\b/)) || (has(/^(please |oi |hey |now )*(give|gimme|hand)\b/) && !list.some((ch) => /purse/.test(ch.label) && ch !== out) && has(/\bpurse\b/) && !has(/\b(to nell|nell the|nell her)\b/)))) return out;
     if (f.handle === "have" && !asking && has(/^((i|i'll|let me|just|please|ok|then|now|try to|try) )*(use|try|put)\b.*\b(handle|crank)\b/) && has(/\b(office|marrow'?s?|box|drawers?|lock|door)\b/)) return option(/^(Let yourself into|Break into) Marrow's/) || null;
   }
   return null;

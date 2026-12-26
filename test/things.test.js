@@ -288,3 +288,10 @@ test("and in the fixes", () => {
   assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "get the eel out of the wreck") || "", /hold your lamp out/);
   assert.notEqual(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }, { past: "soldier" }), "get them to hand over the purse").state?.scene, "collectors"); assert.equal(step(at({ at: "ropewalk", t: 100, f: { nell: 2 } }), "gimme the purse back").state.scene, "collectors");
 });
+
+test("what was understood before is still understood", () => {
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "walk past them without a fight").state?.scene, "collectors");
+  const job = step(at({ at: "dock", t: 60, f: { nell: 2 } }), "get a job to earn a ticket"); assert.match(job.did || job.ask, /second ticket/);
+  assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out") || "", /say hello/);
+  const w = step(at({ at: "customs", t: 100, f: { wren: true, know: true } }), "let's go attack the warder"); assert.match(w.did || w.ask, /^Go in at the front/);
+});
