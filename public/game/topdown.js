@@ -132,7 +132,7 @@ export class Above {
     for (const [k, phase] of [["pointerup", "up"], ["pointercancel", "cancel"], ["lostpointercapture", "cancel"]]) el.addEventListener(k, (e) => this.point(e, phase));
   }
   point(e, phase) {
-    if (!this.live) { this.held = null; return; } if (phase !== "down" && this.held?.id !== e.pointerId) return; if (phase === "cancel") return this.drop(); const p = this.at(e);
+    if (!this.live) { this.held = null; return; } if (phase !== "down" && this.held?.id !== e.pointerId) return; if (phase === "cancel") return this.drop(); const p = { ...this.at(e), e: { clientX: e.clientX, clientY: e.clientY } };
     if (phase === "down") this.held = { ...p, id: e.pointerId, t: 0 }; else { if (phase === "move") Object.assign(this.held, p); else { if (phase === "up" && this.held.t < 0.2) { this.hero.face(p.x - this.hero.x, p.y - 10 - (this.hero.y - 10)); this.wants = 0.18; this.woke(); } this.held = null; } }
   }
   at(e) { const w = this.world, b = w.el.getBoundingClientRect(); return { x: ((e.clientX - b.left) * w.dpr) / w.zoom - this.plan.x, y: ((e.clientY - b.top) * w.dpr - w.root.y) / w.zoom - this.plan.y }; }
@@ -232,7 +232,7 @@ export class Above {
   }
   pips(dt) { const m = this.marks; if (!m) return; if (m.t > 0) m.t -= dt; m.view.visible = m.b.act !== "down" && this.state === "play" && !this.play?.done; const top = this.topOf(m.b) - 8, h = this.hero, over = m.b !== h && Math.abs(h.x - m.b.x) < 26 && h.y > top - 2 && h.y - 32 < top + 8; m.low = over || (m.low && Math.abs(h.x - m.b.x) < 30 && h.y > top - 6 && h.y - 36 < top + 12); m.view.position.set(Math.round(m.b.x), m.low && !(h.y - 32 < m.b.y + 10 && h.y > m.b.y + 6) ? Math.round(m.b.y) + 4 : Math.max(top, Math.ceil(this.y0 - this.plan.y + (this.roof || 0)) + 2)); /* never over your face, nor off the top */ m.view.children.forEach((s, i) => (s.texture = tex(pip(i < m.n || (i === m.n && m.t > 0 && Math.floor(m.t * 12) % 2 === 0))))); }
   step(dt) {
-    const h = this.hero, k = this.keys; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) this.held.t += dt;
+    const h = this.hero, k = this.keys; if (k.size || this.pad || this.held?.t > 0.2) this.woke(); if (this.awake !== this.was) { this.was = this.awake; if (!this.was) this.play.breathe?.(); } if (this.wants > 0) this.wants -= dt; if (this.held) { this.held.t += dt; if (!this.play.foe) Object.assign(this.held, this.at(this.held.e)); /* in the streets the picture goes with you, and a finger that stays put still means that way */ }
     let x = (k.has("right") ? 1 : 0) - (k.has("left") ? 1 : 0), y = (k.has("down") ? 1 : 0) - (k.has("up") ? 1 : 0); if (this.pad) [x, y] = this.pad; else if (this.held?.t > 0.2) { x = this.held.x - h.x; y = this.held.y - h.y; if (len(x, y) < 5) x = y = 0; }
     const d = len(x, y); if (d) { x /= d; y /= d; }
     if (d && h.stun <= 0) { const was = this.fresh; this.went += dt; if (was && !this.fresh) this.onwalk?.(); } else if (!this.fresh && this.now() - this.at0 > 6000) { this.went = 0; this.onrest?.(); }

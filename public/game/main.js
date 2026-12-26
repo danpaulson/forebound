@@ -216,7 +216,7 @@ async function travel(from, to, w, s) {
   let there, early = false; const done = new Promise((r) => (there = r)); $("said").blur(); quiet(); panel.replaceChildren(); trip = () => { if (early) return; early = true; sound.sfx("pick"); there(); if (above.turned) above.turned.sec = Math.min(above.turned.sec, 0.35); }; $("words").textContent = "Be there already"; $("list").textContent = "Be there already"; b.add("play", "trip"); clearOf(); walk(); $("where").textContent = `To ${name(to)}`; sound.ambience("rain");
   const told = { there, passed: (k) => ($("clock").textContent = hour(w.minute + (s.minute - w.minute) * k)), other: (p) => { say(`That's ${name(p)}. You're on your way to ${name(to)}.`); hush = setTimeout(() => trip && walk(), 4000); } }, look = { minute: w.minute, late: w.minute >= 240, f: w.f, room: "town" };
   try { await above.begin(mapFrom(from), look, who, journey(to, told), 0); await done; if (above.on && early) { world.snap(); above.drop(); let i = 0; for (const c of above.cast.values()) Object.assign(c, homeOf(to, i++)); above.arrow.visible = false; above.follow(0, true); await world.dissolve(0.35); } } catch (e) { console.warn("The way there:", e); if (above.on) above.close(); world.scene.visible = true; }
-  finally { trip = null; b.remove("play", "trip"); $("words").textContent = "Do it in words"; if (above.on) above.map.eye = lands(to); }
+  finally { trip = null; clearTimeout(hush); b.remove("play", "trip"); $("words").textContent = "Do it in words"; if (above.on) above.map.eye = lands(to); }
 }
 const DOORS_OF = (p) => Object.hasOwn(places, p);
 
