@@ -203,3 +203,16 @@ test("and in that one", () => {
   assert.equal(cost({ t: 280, f: { bond: "have" } }, "read the name on the bond"), 0); assert.match(say(at({ t: 20 }), "tell the barman i signed it"), /People do/);
   assert.match(say(at({}, { cls: "wizard" }), "look at my hat"), /point/);
 });
+
+test("asking about it is not owning up to it", () => {
+  const cost = (o, x) => { const s = at(o), r = step(s, x); return r.state ? r.state.t - s.t : 0; };
+  assert.notEqual(step(at({ at: "dock", t: 290 }), "board").state?.scene, "gang");
+  for (const x of ["nell have you had dinner", "nell do you want a pie", "tell nell i'm hungry", "have you got a pie"]) assert.ok(cost({ t: 280, f: { nell: 2 } }, x) < 10, x);
+  for (const x of ["eat a pie", "i'd like some food please", "order supper"]) assert.equal(cost({ t: 20 }, x), 10, x);
+  for (const x of ["ask nell about the name on the deed", "ask nell for the truth", "what did i sign", "who signed it"]) assert.equal(cost({ t: 285, f: { nell: 2, know: true } }, x), 0, x);
+  assert.equal(cost({ t: 20, f: { nell: 2 } }, "tell nell i signed it"), 5);
+  const cell = at({ at: "customs", t: 100, f: { wren: true, know: true, pen: true, bond: "have" } }), read = step(cell, "read the name on the bond"); assert.match(read.state.text, /small writing/); assert.ok(!read.state.f.tried);
+  for (const x of ["tell wren about the name on the bond", "wren, it was me who signed it", "tell wren i did it"]) assert.match(step(cell, x).state.text, /hole/, x);
+  assert.match(say(at({ at: "dock", t: 300, scene: "gang", f: { free: "drain", wren: true, wrenAboard: true, marrow: true, pen: true } }), "look at marrow"), /ink/);
+  const hill = at({ at: "lane", f: { odd: true, hill: true, lane: "woken", lanewalk: true } }); for (const x of ["look", "dance", "look at pim"]) assert.doesNotMatch(say(hill, x), /full of people|The girl puts/, x);
+});
