@@ -295,3 +295,9 @@ test("what was understood before is still understood", () => {
   assert.match(step(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out").did, /eel|Coax/i); assert.doesNotMatch(say(at({ at: "lane", t: 70, f: { odd: true } }, { cls: "ranger" }), "sing the eel out") || "", /say hello/);
   const w = step(at({ at: "customs", t: 100, f: { wren: true, know: true } }), "let's go attack the warder"); assert.match(w.did || w.ask, /^Go in at the front/);
 });
+
+test("why is not do", () => {
+  const e = at({ at: "lane", t: 270, scene: "eel", f: { odd: true } }), r = step(e, "why swing the lantern?"); assert.ok(!r.state || r.state.t === e.t);
+  assert.notEqual(step(at({ at: "ropewalk", t: 285, f: { nell: 2 } }), "give up on the purse and go to the dock").state?.scene, "collectors");
+  assert.equal(step(at({ at: "customs", t: 100, f: { wren: true } }), "let's head back to the bar").state.at, "bar"); assert.match(say(at({ at: "dock", t: 245 }), "sneak aboard"), /nothing here yet/);
+});
