@@ -42,6 +42,11 @@ export const PLAYERS = {
       else if (b.act === "strike") { x = h.x - b.x; y = h.y - b.y; if (h.x < 180 && x < 0) x = 0; if (h.x > 262 && x > 0) x = 0; if (h.y > 235 && y > 0) { y = 0; x = h.x < 224 ? 1 : -1; } if (Math.hypot(x, y) < 1) y = h.y < 170 ? 1 : -1; }
       else { const want = d < 30 ? 1 : d > 52 ? -1 : 0; x = (h.x - b.x) * want; y = (h.y - b.y) * want; if (want > 0 && (h.x < 182 || h.x > 262 || h.y > 235 || h.y < 118)) { x = 224 - h.x; y = 175 - h.y; } if (!want && rnd() < 0.03) x = rnd() - 0.5; }
       const q = Math.hypot(x, y); a.stick(q ? x / q : 0, q ? y / q : 0, true); }; },
+    // Nobody has told him anything. He hits whatever he can reach, from wherever he is, and has learnt one thing by the first knock: a raised club is coming down.
+    // When a mark goes he has seen what he did, and does that again.
+    learner: (rnd) => { const w = PLAYERS.collectors.watcher(rnd); let wob = 0, n = 0, last = 0, hurt = false; return (s, a, now, t) => {
+      if (s.marks < 4) return w(s, a, now, t); hurt ||= s.hero.act === "hurt"; if (n++ % 40 === 0) wob = (rnd() - 0.5) * 2.4; const h = now.hero, b = s.short, x = b.x - h.x, y = b.y - h.y, d = Math.hypot(x, y) || 1;
+      if (hurt && b.act === "strike" && b.i === 0) return w(s, a, now, t); const k = Math.atan2(y, x) + (d > 22 ? wob : 0); a.stick(Math.cos(k), Math.sin(k), true); if (d < (a.hero.throws ? 60 : 27) && t - last > 0.45) { a.hero.face(x, y); a.strike(); last = t; } }; },
     doorman: () => { let last = 0, t = 0, n = 0; return (s, a, now) => { t += 1 / 60; const h = now.hero, open = s.short.act === "rub", x = (open ? 160 : 147) - h.x, y = 184 - h.y, d = Math.hypot(x, y); if (d > 2.5) a.stick(x / d, y / d, true); else if (n++ % 90 === 0) a.stick(0, y >= 0 ? 1 : -1, true); else a.stick(0, 0, true); if (open && h.x > 154 && Math.hypot(s.short.x - h.x, s.short.y - h.y) < 30 && t - last > 0.4) { a.hero.face(1, 0); a.strike(); last = t; } }; },
     talker: (rnd) => { const w = PLAYERS.collectors.watcher(rnd); let n = 0; return (s, a, now, t) => { if (s.tall.act === "down") return w(s, a, now, t); const x = s.tall.x - now.hero.x, y = s.tall.y - now.hero.y, d = Math.hypot(x, y) || 1; a.stick(x / d, y / d, true); if (d < 26 && n++ % 24 === 0) a.strike(); }; },
   },
@@ -64,7 +69,7 @@ PLAYERS.warder = {
 export async function play(scene, who, seed, o = {}) {
   const was = Math.random, rnd = (Math.random = dice(seed)); try {
     const f = await fight(scene, o); await f.start(); const p = PLAYERS[scene][who](rnd), seen = [], cast = (k) => { const b = f.a.cast.get(k); return b && { x: b.x, y: b.y, act: b.act, dir: b.dir, flip: b.flip, i: b.i }; }; let t = 0;
-    for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); o.each?.(f.a, seen.length); }
+    for (; t < (o.most || 120) && !f.sent.length; t += 1 / 60) { const now = { hero: cast("hero"), back: 0, marks: f.a.marks?.n, ...Object.fromEntries([...f.a.cast.keys()].map((k) => [k, cast(k)])) }; seen.push(now); if (f.a.live) p(seen[Math.max(0, seen.length - 1 - (o.late || 15))], f.a, now, t); f.a.tick(1 / 60); o.each?.(f.a, seen.length); }
     const r = { how: f.sent[0] || "nothing", foe: f.a.play.foe.act, you: f.h.act, t, knocks: f.a.knocks, marks: f.a.marks?.n }; f.close(); return r;
   } finally { Math.random = was; }
 }

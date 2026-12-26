@@ -222,3 +222,26 @@ test("the warder: the whistle is when to hit him, hammering at the lantern isn't
 test("the warder leaves you alone while you aren't playing, and so does his whistle", async () => {
   Math.random = () => 0.5; const f = await set("warder"); await f.start(); f.a.woke(); f.run(60); assert.equal(f.a.knocks, 0); assert.deepEqual(f.sent, []); assert.equal(f.a.things.filter((t) => t.stays).length, 0, "no window lit"); assert.equal(f.a.marks.n, 5); f.close(); assert.equal(f.a.borne, null);
 });
+
+// What the second blind player couldn't tell, in the alley.
+test("the bad side is pointed at for as long as it is open, and only then", async () => {
+  const seen = { open: 0, shut: 0 }; await play("collectors", "watcher", 7919, { each: (a) => { const s = a.cast.get("short"), shown = a.arrow.visible; if (!a.live) return; if (shown) { seen.open++; assert.ok(["rub", "cover"].includes(s.act), s.act); } else { seen.shut++; assert.notEqual(s.act, "rub", "down on his knee, and nothing says so"); } } }); assert.ok(seen.open > 60 && seen.shut > 60);
+  const f = await fight(), a = f.a, s = a.cast.get("short"); a.woke(); // and hitting where it points is what does it, whichever way he is turned
+  for (const way of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { Object.assign(s, { x: 224, y: 178, stun: 0 }); a.marks.n = 4; a.play.pose("rub", way); a.play.draw(0); const dx = Math.sign(Math.round((a.arrow.x - 224) / 20)), dy = Math.abs(a.arrow.x - 224) > 12 ? 0 : a.arrow.y > 171 ? 1 : -1; f.h.x = 224 + (dy ? 0 : dx) * 20; f.h.y = 178 + dy * 18; a.play.struck(f.h.x, f.h.y, -(dy ? 0 : dx), -dy, 25); assert.equal(a.marks.n, 3, `turned ${way.toFixed(1)}, arrow at ${Math.round(a.arrow.x)},${Math.round(a.arrow.y)}`); } f.close();
+});
+test("a blow that does nothing says which nothing it was, and the first of them brings the advice", async () => {
+  for (const [name, st, at, act, says] of [["blocked", "stalk", [224, 198], "block", 1], ["the wrong side", "rub", [206, 178], "cover", 1], ["too far", "rub", [224, 216], "rub", 0]]) {
+    const f = await fight(), a = f.a, s = a.cast.get("short"); let hints = 0; a.onhint = () => hints++; f.run(0.1); a.woke(); Object.assign(s, { x: 224, y: 178 }); a.cast.get("tall").x = 170; a.play.pose(st, Math.PI / 2); f.h.x = at[0]; f.h.y = at[1]; f.h.face(224 - at[0], 178 - at[1]); a.swing(f.h);
+    assert.equal(s.act, act, name); assert.equal(a.marks.n, 4, name); assert.equal(hints, says, name); if (!says) { a.swing(f.h); assert.equal(hints, 1, "twice too far is told as well"); } f.close();
+  }
+});
+test("a raised club always comes down, and he doesn't stand about", async () => {
+  for (let seed = 1; seed <= 12; seed++) { let up = false, near = 0; const r = await play("collectors", seed % 2 ? "watcher" : "learner", seed * 7919, { each: (a) => { const s = a.cast.get("short"), h = a.hero; if (!a.live) return; const now = s.act === "strike" && s.i === 0; if (up && !now) assert.ok(s.act === "strike" || a.marks.t > 0.7 || s.act === "hurt", "up, and then " + s.act); up = now; } }); assert.ok(r); }
+  const f = await fight(), a = f.a, s = a.cast.get("short"); a.woke(); Object.assign(s, { x: 224, y: 178 }); a.play.pose("stalk", Math.PI / 2); f.h.x = 224; f.h.y = 200; let t = 0; for (; t < 5 && s.act !== "strike"; t += 1 / 60) { a.woke(); a.tick(1 / 60); } assert.ok(t < 2, "still beside him after " + t.toFixed(1)); f.close();
+});
+test("nobody is knocked off the cobbles", async () => {
+  for (const [x, y] of [[172, 172], [172, 184], [182, 126], [186, 236], [262, 126]]) { const f = await fight(), a = f.a, s = a.cast.get("short"); a.woke(); f.h.x = x; f.h.y = y; Object.assign(s, { x: x < 220 ? x + 14 : x - 14, y: y + 2 }); a.knock(s); f.run(0.5); assert.ok(f.h.x > 163 && f.h.y > 105 && f.h.y < 255, `from ${x},${y} to ${Math.round(f.h.x)},${Math.round(f.h.y)}`); f.close(); }
+});
+test("somebody who only learns from what he sees wins his first fight more often than not", async () => {
+  let won = 0; for (let seed = 1; seed <= 16; seed++) if (/won/.test((await play("collectors", "learner", seed * 7919)).how)) won++; assert.ok(won >= 11, won + " of 16");
+});

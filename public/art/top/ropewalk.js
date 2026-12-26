@@ -84,6 +84,7 @@ export default {
   eye: { vx: 162, vy: 74, down: 48, half: 74, f: 300, k: 0.865, c: 0.533, wall: 90, cx: CX, far: FAR },
   lights: (look) => [...(look.f?.ropelampout ? [] : [{ x: HANG.x, y: HANG.y, r: 96, c: "#ffcb62", a: 0.3, flicker: true }, { x: HANG.x, y: HANG.y - 32, r: 22, c: "#ffcb62", a: 0.5, flicker: true, up: true }]), ...(awake(look) ? [{ x: 197, y: FAR - 32, r: 32, c: "#f09a33", a: 0.5, flicker: true }, { x: 256, y: FAR - 30, r: 34, c: "#ffcb62", a: 0.5 }] : []), { x: 340, y: 236, r: 56, c: "#f09a33", a: 0.34, flicker: true }, { x: 340, y: 197, r: 20, c: "#ffcb62", a: 0.6, up: true }],
   // where nobody can stand: [x, y, w, h], in feet
+  open: [226, 178], // the middle of it
   solid: [[0, 0, L + 5, DOOR[0]], [0, DOOR[0], L - 18, 30], [0, DOOR[1], L + 5, 200], [0, 0, W, FAR + 7], [165, 96, 30, 10], [R - 1, 100, 5, 125], [R - 1, 252, 5, 7], [258, 104, 32, 18], [160, 108, 21, 12], [269, 148, 22, 32], [269, 188, 22, 34], [160, 228, 25, 14], [164, 246, 21, 12], [335, 230, 10, 7], [348, 160, 32, 14]],
   rainy: (x, y) => x > R + 8 || (y > 268 && x > L), drip: { x: R + 7, y0: 100, y1: 262 },
   door: { x: L - 18, y: DOOR[0], w: 21, h: 30 }, out: (x, y) => (x > R + 30 ? [1, 0] : y > 290 ? [0, 1] : null),

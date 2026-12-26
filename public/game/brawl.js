@@ -11,8 +11,8 @@ export const LEAVE = "Think better of it";
 
 // A line to begin with, for a keyboard and for thumbs, and then what else there is to say, one at a time, to somebody who is getting nowhere.
 export const LINES = {
-  collectors: { keys: "Arrows walk, space hits. One of them talks. Watch the other one.", thumbs: "Left thumb walks, right thumb hits. One of them talks. Watch the other one.", more: ["He's favouring a knee.", "Get round to his left, after he swings."] },
-  warder: { keys: "Arrows walk, space hits. He wants that whistle. Watch his hand.", thumbs: "Left thumb walks, right thumb hits. He wants that whistle. Watch his hand.", more: ["He can't swing and whistle at once.", "Let him miss, then hit him while his hand goes up."] },
+  collectors: { keys: "Arrows walk, space hits. One of them talks. Watch the other one.", thumbs: "Left thumb walks, right thumb hits. One of them talks. Watch the other one.", more: ["Get round to his left, after he swings.", "His knee goes after every swing. Hit him from that side, while he's down on it."] },
+  warder: { keys: "Arrows walk, space hits. He wants that whistle. Watch his hand.", thumbs: "Left thumb walks, right thumb hits. He wants that whistle. Watch his hand.", more: ["Let him miss, then hit him while his hand goes up to the whistle.", "He can't swing and whistle at once."] },
 };
 export const quarrel = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
@@ -29,7 +29,7 @@ function collectors(a) {
   a.mark(short, 4);
   const go = (b, x, y, sp, dt, act = "walk") => { const dx = x - b.x, dy = y - b.y, d = len(dx, dy); if (d < 2) { if (b.act === "walk") b.do("idle"); return true; } const k = Math.min(sp, d / dt); b.go((dx / d) * k, (dy / d) * k, dt); if (b.act !== act && b.act !== "talk") b.do(act); return false; };
   const inside = () => h.x < door.x + door.w + 1 && h.y > door.y && h.y <= door.y + door.h, down = () => T.hits > 2;
-  const facing = () => [Math.cos(S.way), Math.sin(S.way)], state = (st, sec) => { S.st = st; S.t = sec; }, hurt = () => 4 - a.marks.n;
+  const facing = () => [Math.cos(S.way), Math.sin(S.way)], state = (st, sec) => { S.st = st; S.t = sec; S.again = false; }, hurt = () => 4 - a.marks.n;
   // where somebody stands, as he sees it: how far in front, and how far to his left
   const seen = (x, y) => { const [fx, fy] = facing(), dx = x - short.x, dy = y - short.y, d = len(dx, dy) || 1; return { d, front: (dx * fx + dy * fy) / d, left: (dx * fy - dy * fx) / d }; };
   const corner = () => [[188, 136], [250, 138], [190, 210], [248, 210]].map((p) => [p, len(p[0] - h.x, p[1] - h.y)]).filter(([, d]) => d < 74).sort((p, q) => q[1] - p[1])[0]?.[0] || [224, 170]; // as far from you as the picture goes
@@ -40,31 +40,32 @@ function collectors(a) {
     if (S.st !== "rub" && S.st !== "swing" && S.st !== "stuck") { const q = quarrel(S.way, want), rate = (q < 0 ? 1.5 + k * 0.2 : 6.5) * (S.st === "wind" ? 0.35 : 1); S.way += Math.max(-rate * dt, Math.min(rate * dt, q)); } // to his left is anticlockwise on the screen, and slow
     const [fx, fy] = facing(); s.face(fx, fy);
     if (S.st === "stalk") {
-      const near = a.awake ? 20 : 48, to = within ? mouth : h.x > 290 ? { x: 270, y: 236 } : h, hop = k ? 0.55 + 0.75 * Math.abs(Math.sin(a.time * 5)) : 1; // he limps, once you have been at it
-      if (within ? len(s.x - mouth.x, s.y - mouth.y) > 3 : h.x > 290 ? len(s.x - 270, s.y - 236) > 3 : d > near) { go(s, Math.min(262, to.x), Math.min(236, to.y), (34 + Math.min(12, a.time * 0.4)) * quick * hop, dt); s.pace = 8; } /* he doesn't come out after you, he waits where you have to come in */ else if (s.act === "walk") s.do("idle"); s.face(fx, fy);
-      if (a.awake && S.cool <= 0 && h.blink <= 0 && seen(h.x, h.y).front > 0.35 && (a.lands(s, 5) || (within && d < 38))) { state("wind", a.knocks || k ? 0.78 : 0.95); s.do("strike"); s.i = 0; a.alarm(s); if (wren) a.alarm(wren); }
+      const d2 = a.awake && d < 40 && h.blink <= 0 ? (S.near = (S.near || 0) + dt) : (S.near = 0), near = a.awake ? 20 : 48, to = within ? mouth : h.x > 290 ? { x: 270, y: 236 } : h, hop = k ? 0.55 + 0.75 * Math.abs(Math.sin(a.time * 5)) : 1; // he limps, once you have been at it
+      if (s.act === "block") { /* let him enjoy it */ } else if (within ? len(s.x - mouth.x, s.y - mouth.y) > 3 : h.x > 290 ? len(s.x - 270, s.y - 236) > 3 : d > near) { go(s, Math.min(262, to.x), Math.min(236, to.y), (34 + Math.min(12, a.time * 0.4)) * quick * hop, dt); s.pace = 8; } /* he doesn't come out after you, he waits where you have to come in */ else if (s.act === "walk") s.do("idle"); s.face(fx, fy);
+      if (d2 > 1.1) S.cool = Math.min(S.cool, 0); /* he doesn't stand about */ if (a.awakeFor(1.1) && S.cool <= 0 && h.blink <= 0.35 && seen(h.x, h.y).front > 0.35 && (within ? d < 38 && len(s.x - mouth.x, s.y - mouth.y) < 6 : a.lands(s, d2 > 1.1 ? 9 : 5))) { state("wind", a.knocks || k ? 0.78 : 0.95); s.do("strike"); s.i = 0; a.alarm(s); if (wren) a.alarm(wren); }
     } else if (S.st === "wind") { s.i = 0; if (S.t <= 0) { state("swing", 0.22); s.do("strike"); s.i = 1; a.sound.sfx("swing"); s.go(fx * 70, fy * 70, 0.06);
-        if (a.lands(s, within && S.tries++ % 3 === 2 ? 15 : 1) && a.knock(s)) S.cool = 2; else if (within) { state("stuck", 1.35); a.spark(door.x + door.w + 1, h.y - 12, true); a.sound.sfx("clang"); a.reel(s, 1.3); } } } // the frame gets it; two times out of three
-    else if (S.st === "swing") { s.i = S.t > 0.1 ? 1 : 2; if (S.t <= 0) { state("rub", 1.65); s.do("rub"); } }
+        S.jam = within; if (a.lands(s, within && S.tries++ % 3 === 2 ? 15 : 1) && a.knock(s)) S.cool = 2; else if (within) { a.spark(door.x + door.w + 1, h.y - 12, true); a.sound.sfx("clang"); } } } // the frame gets it; two times out of three
+    else if (S.st === "swing") { s.i = S.t > 0.1 ? 1 : 2; if (S.t <= 0) { if (S.jam) { S.jam = false; state("stuck", 1.35); a.reel(s, 1.3); } else { state("rub", 1.75); s.do("rub"); if (![14, 22].every((n) => a.clear(s.x + fy * n, s.y - fx * n, h.r))) a.shove(s, map.eye.cx - s.x, 176 - s.y, 150, 0.2); } } } // never with his bad side to a wall: there has to be room to stand there
     else if (S.st === "stuck") { s.do("rub"); if (S.t <= 0) { state("stalk", 0); S.cool = 0.9; s.do("idle"); } }
-    else if (S.st === "rub" && S.t <= 0) { state("stalk", 0); S.cool = Math.max(S.cool, 1); s.do("idle"); }
+    else if (S.st === "rub") { if (S.t <= 0) { state("stalk", 0); S.cool = 0.6; s.do("idle"); } else if (s.act !== "cover") s.do("rub"); }
   }
   function talks(dt) {
     const b = tall; T.t += dt; T.safe -= dt; if (down()) return; if (b.stun > 0) return; if (T.back > 0) { T.back -= dt; go(b, T.at[0], T.at[1], 62, dt); b.look(h); return; }
     T.say -= dt; if (T.say <= 0) { T.say = 1.1 + (T.i % 3) * 0.25; if (b.act !== "hurt") { a.speak(b, T.i, 0.95); if (T.i % 2 === 0) a.sound.sfx("talk", { pitch: 0.72 }); } T.i++; }
-    // always in front of you, just past arm's length, on the other side from his friend, and never in front of his friend
-    const ax = h.x - short.x, ay = h.y - short.y, d = len(ax, ay) || 1, sway = Math.sin(T.t * 0.8) * 0.7, c = Math.cos(sway), s = Math.sin(sway), R = T.hits ? 42 : 34;
-    let x = h.x + ((ax * c - ay * s) / d) * R, y = h.y + ((ax * s + ay * c) / d) * R * 0.85; if (within) { x = mouth.x + 26; y = mouth.y - 16; } x = Math.max(176, Math.min(262, x)); y = Math.max(120, Math.min(240, y));
-    if (Math.abs(x - short.x) < 20 && y > short.y - 6 && y < short.y + 36) x = short.x + (x < short.x ? -24 : 24); if (!within && len(x - h.x, y - h.y) < 25) { x = h.x < map.eye.cx ? h.x + 34 : h.x - 34; y = Math.max(122, h.y - 12); } // nor on top of you in a corner
-    const there = go(b, x, y, 44, dt); b.look(h); if (there || len(x - b.x, y - b.y) < 9) { if (b.act !== "hurt") b.do("talk"); }
+    // Just past arm's length and well off to one side of you: he goes round you, never between the two of you, and never right under you, where he'd be drawn across you.
+    const to = Math.atan2(short.y - h.y, short.x - h.x), rel = quarrel(to, Math.atan2(b.y - h.y, b.x - h.x)), R = T.hits ? 44 : 37, bad = (x, y) => (x < 176 || x > 262 || y < 120 || y > 240 ? 30 : 0) + (Math.abs(x - h.x) < 20 && y > h.y - 2 && y < h.y + 40 ? 40 : 0) + (len(x - short.x, y - short.y) < 24 ? 40 : 0), sway = Math.sin(T.t * 0.8) * 0.3;
+    let x = b.x, y = b.y, least = 1e9; for (const side of [-1, 1]) for (const off of [1.5, 1.9, 2.4]) { const at = side * (off + sway), u = h.x + Math.cos(to + at) * R, v = h.y + Math.sin(to + at) * R * 0.9, c = bad(u, v) + (Math.sign(rel) === side ? 0 : 25) + len(u - b.x, v - b.y) * 0.3; if (c < least) { least = c; x = u; y = v; T.side = side; T.want = at; } }
+    if (Math.abs(quarrel(rel, T.want)) > 0.9 && len(b.x - h.x, b.y - h.y) < 70) { const k = rel + Math.sign(Math.sign(rel) === T.side || Math.abs(rel) > 1.2 ? (Math.sign(rel) === T.side ? T.want - rel : rel) : T.side) * 0.7; x = h.x + Math.cos(to + k) * (R + 6); y = h.y + Math.sin(to + k) * (R + 6); } // round, not through
+    if (within) { x = mouth.x + 26; y = mouth.y - 16; } x = Math.max(174, Math.min(264, x)); y = Math.max(118, Math.min(242, y));
+    const there = go(b, x, y, len(b.x - x, b.y - y) > 24 ? 62 : 44, dt); b.look(h); if (there || len(x - b.x, y - b.y) < 9) { if (b.act !== "hurt") b.do("talk"); }
   }
   // It counted: he folds, one of his marks goes, and he gets away from you as well as he can.
   function gives(way) {
     did[way]++; S.safe = 1.6; if (a.lose(short) <= 0) return a.finish(true, did.bad ? "bad" : did.mid > did.good ? "mid" : "good", short);
-    a.shove(short, short.x - h.x, short.y - h.y, 85, 0.3); short.do("rub"); state("rub", 1); S.away = 1.5; S.back = 2.2; S.at = within ? [mouth.x + 34, mouth.y + 6] : corner(); S.cool = 0.55; a.freeze = 0.12;
+    a.shove(short, short.x - h.x, short.y - h.y, 85, 0.3); short.do("hurt", 9); /* the knee is only shown when it is to be had */ state("rub", 1); S.away = 1.5; S.back = 2.2; S.at = within ? [mouth.x + 34, mouth.y + 6] : corner(); S.cool = 0.55; a.freeze = 0.12;
   }
   return {
-    breathe() { S.cool = Math.max(S.cool, 0.9); if (S.st === "wind") { state("stalk", 0); short.do("idle"); } },
+    breathe() { S.cool = Math.max(S.cool, 0.9); if (S.st === "wind" && !a.touched) { state("stalk", 0); short.do("idle"); } },
     // Somebody hits out from x, y towards dx, dy, and it reaches so far. True if it met anybody.
     struck(x, y, dx, dy, reach, flown) {
       const at = (b) => { const u = b.x - x, v = b.y - y, d = len(u, v * 1.15); return d < reach + 4 && (u * dx + v * dy) / (len(u, v) || 1) > (flown ? -0.2 : 0.4) ? d : 1e9; };
@@ -75,9 +76,11 @@ function collectors(a) {
         T.back = 1.3; T.at = corner(); a.shove(tall, dx, dy, 150, 0.35); tall.do("hurt", 0.5); T.say = 0.8; return true;
       }
       if (S.safe > 0) return true; const q = seen(h.x, h.y), low = S.st === "rub"; if (S.st === "stuck") { gives("mid"); return true; }
-      if (q.left > (low ? 0.4 : 0.6) && S.st !== "swing" && S.st !== "stuck") { gives("good"); return true; } // there
+      if (q.left > (low ? 0.5 : 0.6) && S.st !== "swing" && S.st !== "stuck") { gives("good"); return true; } // there
+      // The knee was there to be hit, and you hit the rest of him. He feels it, and he looks to the knee: that's where it hurts.
+      if (low) { a.waste(); a.dust(short.x, short.y - 8); a.sound.sfx("thump"); a.sound.sfx("talk", { pitch: 0.5 }); short.do("cover", 0.6); S.loud = 0.9; const from = Math.atan2(h.y - short.y, h.x - short.x), off = quarrel(S.way - Math.PI / 2, from); if (Math.abs(off) < 2.2) S.way -= Math.sign(off) * 0.6; /* and he turns it away from you */ if (!S.again) { S.again = true; S.t = Math.max(S.t, 1); } else S.t = Math.min(S.t, 0.3); /* once is news, twice and he's up */ return true; }
       // Anywhere else is his club, or the arm behind it.
-      a.bounce((h.x + short.x) / 2, (h.y + short.y) / 2 - 11, flown ? h.throws : null, -dx); if (!flown) a.shove(h, h.x - short.x, h.y - short.y, 80, 0.14); if (S.st === "rub" || S.st === "stuck") { S.t = Math.min(S.t, 0.25); } if (q.front < 0) S.way += Math.sign(quarrel(S.way, Math.atan2(h.y - short.y, h.x - short.x))) * 0.9; return true;
+      a.bounce((h.x + short.x) / 2, (h.y + short.y) / 2 - 11, flown ? h.throws : null, -dx); if (!flown) a.shove(h, h.x - short.x, h.y - short.y, 80, 0.14); if (S.st === "stalk") short.do("block", 0.4); if (q.front < 0) S.way += Math.sign(quarrel(S.way, Math.atan2(h.y - short.y, h.x - short.x))) * 0.9; return true;
     },
     tick(dt, moving) {
       if (left(dt, moving)) return;
@@ -88,8 +91,10 @@ function collectors(a) {
       if (moving && !down() && T.back <= 0 && len(tall.x - h.x, tall.y - h.y) < 17 && (tall.x - h.x) * moving[0] + (tall.y - h.y) * moving[1] > 4) { const s = Math.sign((tall.x - h.x) * -moving[1] + (tall.y - h.y) * moving[0]) || 1; a.shove(tall, -moving[1] * s + moving[0] * 0.4, moving[0] * s + moving[1] * 0.4, 130, 0.25); T.back = 0.5; T.at = [tall.x - moving[1] * s * 30, tall.y + moving[0] * s * 30]; } // out of the way
       if (wren) { const x = Math.max(178, Math.min(262, h.x + (h.x > map.eye.cx ? -30 : 30))), y = Math.min(258, h.y + 30); wren.look(short); if (len(x - wren.x, y - wren.y) > 12 || shy) { shy = !go(wren, x, y, 52, dt); if (!shy) wren.look(short); } }
     },
+    draw(dt) { S.loud = (S.loud || 0) - dt; const open = a.live && S.back <= 0 && S.safe <= 0.2, stuck = S.st === "stuck"; a.show(open && (stuck || S.st === "rub") ? short : null, stuck ? -Math.PI / 2 : S.way - Math.PI / 2, S.loud > 0); /* with his hand ringing it doesn't matter from where */ },
     beaten() { a.finish(false, most(), short); },
     foe: short,
+    pose(st, way) { state(st, 9); S.way = way; S.back = S.safe = 0; S.cool = 9; short.do(st === "rub" ? "rub" : "idle"); }, // for looking at it
   };
 }
 
