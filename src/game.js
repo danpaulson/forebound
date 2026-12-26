@@ -1066,8 +1066,10 @@ export function pick(s, input) {
   return `If you mean "${offered ? got.label : fixed(input).replace(/"/g, "")}", say yes.`;
 }
 const unquoted = (x) => String(x).replace(/["“”]/g, "").trim().toLowerCase(); // a button leaves the quotation marks off
+// The choice as it is written, with or without what it says it costs. Anything else in brackets is the player's own.
+const copied = (s, ch, raw) => { const x = unquoted(raw), l = ch.label, k = cost(ch.range, s, ch).trim().replace(/^\(|\)$/g, ""); return [l, l.replace(/ \(.*/, "")].some((y) => x === unquoted(y) || (k && x === unquoted(`${y} (${k})`))); };
 function settle(s, input, guess = true) {
-  const got = understand(s, input, guess); if (got?.label && unquoted(got.label.replace(/ \(.*/, "")) === unquoted(input)) return got;
+  const got = understand(s, input, guess); if (got?.label && got.range && copied(s, got, input)) return got;
   const low = (s.scene === "words" ? String(input).trim() : fixed(input, guess)).toLowerCase(); if (typeof got === "string" || !got.label) return got;
   const list = choices(s), last = FINAL.find(([label]) => label.test(got.label)), at = list.findIndex((ch) => ch.label === got.label);
   if (at >= 0 && !last && !/^#?\d{1,2}[.)]?$/.test(low) && ![got.label, got.label.replace(/ \(.*/, "")].some((l) => l.toLowerCase() === low) && ((got.range[1] >= 5 && !/^Wait/.test(got.label) && ALOUD.test(low)) || (dear(s, got) && !means(got, low)))) return `If you mean "${got.label.replace(/ \(.*/, "")}", say yes.`;
@@ -1108,7 +1110,7 @@ It's a while before either of you says anything else.
   }
   const num = raw.match(/^#?(\d{1,2})[.)]?$/);
   if (num) return list[num[1] - 1] || `There's no ${num[1]}. Pick 1 to ${list.length}.`;
-  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours").replace(/^((i|i'd|i'll|let me|let's|just|please|can|could|want to|like to|going to|and|then) )*(take|have|get|grab|steal) (a|another) (\w+ ){0,2}(look|peek|peep|glance|gander)\b/, "look"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed || unquoted(ch.label.replace(/ \(.*/, "")) === unquoted(raw));
+  const low = fixed(raw, guess).toLowerCase().replace(/(\d) ?(minutes?|mins?|m)\b/g, "$1 minutes").replace(/(\d) ?(hours?|hrs?|h)\b/g, "$1 hours").replace(/^((i|i'd|i'll|let me|let's|just|please|can|could|want to|like to|going to|and|then) )*(take|have|get|grab|steal) (a|another) (\w+ ){0,2}(look|peek|peep|glance|gander)\b/, "look"), typed = raw.toLowerCase(), exact = list.find((ch) => ch.label.toLowerCase() === typed || ch.label.toLowerCase() === low || ch.label.replace(/ \(.*/, "").toLowerCase() === typed || copied(s, ch, raw));
   if (exact) return exact;
   const asking = /\?|^(why|what|who|where|when|how|is|are|does|do|did|can|could|would|should|shall|may|might)\b(?!n't)/.test(low) && !/^do nothing/.test(low);
   const meant = list.filter((ch) => FINAL.some((x) => x[0].test(ch.label) && plainly(x, low))); if (meant.length === 1) return meant[0];

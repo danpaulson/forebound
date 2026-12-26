@@ -253,3 +253,7 @@ test("what you put in brackets counts", () => {
   assert.ok(!step(at({ at: "dock", t: 300, scene: "gang", f: { wren: true } }), "Get on the ferry (not yet)").state?.over);
   const cell = at({ at: "customs", t: 100, f: { wren: true, know: true, pen: true, bond: "have" } }); assert.ok(!step(cell, "wren, remind me who signed it").state?.f.tried);
 });
+
+test("a choice copied with its cost is that choice", () => {
+  for (const o of [{ at: "lane", t: 20 }, { at: "dock", t: 240 }, { at: "bar", t: 20 }, { at: "customs", t: 100, f: { wren: true } }]) { const s = at(o); for (const op of stage(s).options) { const x = `${op.label}${op.cost ? ` (${op.cost.replace(/^\(|\)$/g, "")})` : ""}`; assert.equal(step(s, x).did, op.label, x); } }
+});
